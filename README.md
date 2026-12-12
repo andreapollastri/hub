@@ -37,7 +37,7 @@ Il tabellone legge le sue righe dall'elenco dei terminal in `index.html`: basta 
 - `data-cod`: codice di 3 caratteri
 - `data-serv`: colonna "Servizio", massimo 26 caratteri
 - `data-st`: colonna "Stato", massimo 11 caratteri
-- il nome (`.n`) può avere al massimo 14 caratteri
+- il nome (`.n`) può avere al massimo 13 caratteri
 
 Le alette mostrano lettere senza accento, cifre e `. - / : @`.
 Il tabellone riserva lo spazio per le sue righe prima di comporle: se il numero di voci cambia, aggiorna `--n` in `.rows` dentro `assets/hub.css`.

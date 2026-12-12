@@ -101,7 +101,7 @@
     const sr = document.createElement('span');
     const sub = document.createElement('span');
     const f = {
-      cod: field(3, 'f-cod'), name: field(14, 'f-name'), serv: field(26, 'f-serv'),
+      cod: field(3, 'f-cod'), name: field(13, 'f-name'), serv: field(26, 'f-serv'),
       gate: field(2, 'f-gate'), st: field(11, 'f-st')
     };
     a.className = 'row off';
