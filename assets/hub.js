@@ -201,7 +201,7 @@
     }
     if (soundOn && audio) audio.resume();
     snd.setAttribute('aria-pressed', String(soundOn));
-    snd.textContent = soundOn ? 'Suono acceso' : 'Suono spento';
+    snd.title = soundOn ? 'Suono acceso' : 'Suono spento';
     if (soundOn) rows.forEach((r, i) => {
       if (!r.item) return;
       write(r.f.name, r.item.label, i, true);
