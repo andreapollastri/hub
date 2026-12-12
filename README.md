@@ -23,13 +23,15 @@ Il tabellone legge le sue righe dall'elenco dei terminal in `index.html`: basta 
 
 ```html
 <li id="esempio"><a class="gate" href="https://esempio.web.ap.it/"
-       data-o="16" data-t="A" data-cod="ESM" data-serv="Cosa fa in breve" data-st="Open source">
+       data-o="16" data-t="A" data-cod="ESM" data-serv="Cosa fa in breve" data-st="Open source"
+       target="_blank" rel="noopener" aria-describedby="nt">
   <span class="g">A5</span><h3 class="n">Esempio</h3>
   <p class="d">Descrizione completa.</p>
   <span class="u">…esempio.web.ap.it</span></a></li>
 ```
 
 - `id`: ancora condivisibile (`hub.ap.it/#esempio` apre la pagina sulla voce e la evidenzia)
+- `target`, `rel`, `aria-describedby`: i siti si aprono in una nuova scheda, e chi usa uno screen reader viene avvisato
 - `data-o`: posizione nel tabellone
 - `data-t`: terminal (`A` deploy, `B` sicurezza, `C` AI, `D` dati, `E` altri), usato dai filtri
 - `data-cod`: codice di 3 caratteri

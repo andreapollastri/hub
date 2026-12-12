@@ -324,6 +324,7 @@
   </svg>
 
   <a class="skip" href="#partenze">Vai al tabellone</a>
+  <span id="nt" hidden>Si apre in una nuova scheda</span>
 
   <header class="top">
    <div class="in">
@@ -380,19 +381,19 @@
         <section class="term" id="terminal-a" aria-labelledby="t-a">
           <header class="sign"><span class="box" aria-hidden="true">A</span><h2 id="t-a">Deploy e infrastruttura</h2><span class="where">Gate A1–A4</span></header>
           <ul>
-            <li id="cipi"><a class="gate" href="https://cipi.sh/" data-o="1" data-t="A" data-cod="CPI" data-serv="Deploy Laravel e PHP" data-st="Open source">
+            <li id="cipi"><a class="gate" href="https://cipi.sh/" data-o="1" data-t="A" data-cod="CPI" data-serv="Deploy Laravel e PHP" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">A1</span><h3 class="n">Cipi</h3>
               <p class="d">Piattaforma di deploy self-hosted: trasforma un VPS Ubuntu in un host per app Laravel, WordPress, Symfony e PHP. Deploy senza downtime con rollback e anteprime per branch, un ambiente isolato per ogni app, backup cifrati su S3 o SFTP. Si usa da riga di comando, pannello web, API REST e server MCP.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>cipi.sh</span></a></li>
-            <li id="johnny"><a class="gate" href="https://johnny.web.ap.it/" data-o="8" data-t="A" data-cod="JHN" data-serv="Object storage S3" data-st="Open source">
+            <li id="johnny"><a class="gate" href="https://johnny.web.ap.it/" data-o="8" data-t="A" data-cod="JHN" data-serv="Object storage S3" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">A2</span><h3 class="n">Johnny</h3>
               <p class="d">Object storage compatibile S3 da installare su un server Ubuntu, con pannello web e API. Bucket e chiavi con quattro livelli di permesso, trasferimenti da e verso altri provider S3 e server SFTP, bucket pubblici con dominio e certificato, audit log. Nessun costo a consumo: paghi solo il VPS.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>johnny.web.ap.it</span></a></li>
-            <li id="conn"><a class="gate" href="https://conn.web.ap.it/" data-o="11" data-t="A" data-cod="CNN" data-serv="Connessioni SSH" data-st="Open source">
+            <li id="conn"><a class="gate" href="https://conn.web.ap.it/" data-o="11" data-t="A" data-cod="CNN" data-serv="Connessioni SSH" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">A3</span><h3 class="n">conn</h3>
               <p class="d">Un file Bash per le connessioni SSH. Salvi utente, host, porta, chiave e jump host sotto un alias e ti colleghi con un comando. Le password restano nel portachiavi del sistema, mai nel file di configurazione.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>conn.web.ap.it</span></a></li>
-            <li id="boogle"><a class="gate" href="https://boogle.web.ap.it/" data-o="6" data-t="A" data-cod="BGL" data-serv="Errori e uptime" data-st="Open source">
+            <li id="boogle"><a class="gate" href="https://boogle.web.ap.it/" data-o="6" data-t="A" data-cod="BGL" data-serv="Errori e uptime" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">A4</span><h3 class="n">Boogle</h3>
               <p class="d">App Laravel self-hosted che raccoglie le eccezioni delle tue applicazioni e controlla ogni minuto che siano online. Ogni errore ha un codice, uno stato e uno storico; un'interruzione apre una segnalazione e avvisa il team via email.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>boogle.web.ap.it</span></a></li>
@@ -402,15 +403,15 @@
         <section class="term" id="terminal-b" aria-labelledby="t-b">
           <header class="sign"><span class="box" aria-hidden="true">B</span><h2 id="t-b">Sicurezza e accesso</h2><span class="where">Gate B1–B3</span></header>
           <ul>
-            <li id="checkpoint"><a class="gate" href="https://checkpoint.web.ap.it/" data-o="5" data-t="B" data-cod="CKP" data-serv="Audit sicurezza Laravel" data-st="Open source">
+            <li id="checkpoint"><a class="gate" href="https://checkpoint.web.ap.it/" data-o="5" data-t="B" data-cod="CKP" data-serv="Audit sicurezza Laravel" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">B1</span><h3 class="n">Checkpoint</h3>
               <p class="d">Scanner di sicurezza per applicazioni Laravel. Un comando Artisan controlla CVE nelle dipendenze, segreti nel codice, rischi di injection, supply chain e file esposti. Ogni controllo risponde PASS, WARN o FAIL e può fermare la pipeline di CI.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>checkpoint.web.ap.it</span></a></li>
-            <li id="hackly"><a class="gate" href="https://hackly.web.ap.it/" data-o="4" data-t="B" data-cod="HKY" data-serv="Scansioni domini e repo" data-st="Open source">
+            <li id="hackly"><a class="gate" href="https://hackly.web.ap.it/" data-o="4" data-t="B" data-cod="HKY" data-serv="Scansioni domini e repo" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">B2</span><h3 class="n">Hackly</h3>
               <p class="d">Scansioni di sicurezza self-hosted per domini e repository GitHub. Un dominio si scansiona solo dopo averne verificato la proprietà via DNS. I risultati di Nuclei, ZAP, Semgrep, Trivy e Gitleaks arrivano in un'unica lista ordinata per gravità.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>hackly.web.ap.it</span></a></li>
-            <li id="checkin"><a class="gate" href="https://checkin.web.ap.it/" data-o="10" data-t="B" data-cod="CKN" data-serv="Accesso unico SSO" data-st="Open source">
+            <li id="checkin"><a class="gate" href="https://checkin.web.ap.it/" data-o="10" data-t="B" data-cod="CKN" data-serv="Accesso unico SSO" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">B3</span><h3 class="n">Checkin</h3>
               <p class="d">Portale di accesso single sign-on, self-hosted. Un account per persona e un solo punto d'ingresso per le applicazioni, via OpenID Connect. Passkey e secondo fattore, ruoli diversi per ogni applicazione, blocco dei tentativi ripetuti, audit log.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>checkin.web.ap.it</span></a></li>
@@ -420,11 +421,11 @@
         <section class="term" id="terminal-c" aria-labelledby="t-c">
           <header class="sign"><span class="box" aria-hidden="true">C</span><h2 id="t-c">AI e sviluppo</h2><span class="where">Gate C1–C2</span></header>
           <ul>
-            <li id="studio"><a class="gate" href="https://studio.web.ap.it/" data-o="2" data-t="C" data-cod="STD" data-serv="Agente AI per il team" data-st="Open source">
+            <li id="studio"><a class="gate" href="https://studio.web.ap.it/" data-o="2" data-t="C" data-cod="STD" data-serv="Agente AI per il team" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">C1</span><h3 class="n">Studio</h3>
               <p class="d">Piattaforma self-hosted che riunisce su un solo server i progetti Laravel di un team. Ogni persona lavora con il proprio agente AI in un workspace dedicato. Migrazioni, push e deploy chiedono una conferma umana; i ruoli cambiano progetto per progetto.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>studio.web.ap.it</span></a></li>
-            <li id="larapilot"><a class="gate" href="https://larapilot.web.ap.it/" data-o="3" data-t="C" data-cod="LRP" data-serv="Sviluppo spec-driven" data-st="Open source">
+            <li id="larapilot"><a class="gate" href="https://larapilot.web.ap.it/" data-o="3" data-t="C" data-cod="LRP" data-serv="Sviluppo spec-driven" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">C2</span><h3 class="n">Larapilot</h3>
               <p class="d">Pacchetto Laravel per lo sviluppo guidato dalle specifiche. Da un'idea a un PRD, a storie con criteri verificabili, a un piano per storia; l'agente AI scrive il codice e i test provano ogni criterio. Prima del rilascio controlla sicurezza e dipendenze.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>larapilot.web.ap.it</span></a></li>
@@ -434,11 +435,11 @@
         <section class="term" id="terminal-d" aria-labelledby="t-d">
           <header class="sign"><span class="box" aria-hidden="true">D</span><h2 id="t-d">Statistiche e newsletter</h2><span class="where">Gate D1–D2</span></header>
           <ul>
-            <li id="indiestats"><a class="gate" href="https://indiestats.web.ap.it/" data-o="9" data-t="D" data-cod="IDS" data-serv="Statistiche senza cookie" data-st="Open source">
+            <li id="indiestats"><a class="gate" href="https://indiestats.web.ap.it/" data-o="9" data-t="D" data-cod="IDS" data-serv="Statistiche senza cookie" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">D1</span><h3 class="n">IndieStats</h3>
               <p class="d">Statistiche web da installare sul proprio server, senza cookie e senza servizi di terze parti. Più siti in una sola dashboard, dati in tempo reale, eventi e obiettivi, esportazione in Excel e API REST. I dati restano nel tuo database.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>indiestats.web.ap.it</span></a></li>
-            <li id="newsletter"><a class="gate" href="https://newsletter.web.ap.it/" data-o="7" data-t="D" data-cod="NWS" data-serv="Invio newsletter" data-st="Open source">
+            <li id="newsletter"><a class="gate" href="https://newsletter.web.ap.it/" data-o="7" data-t="D" data-cod="NWS" data-serv="Invio newsletter" data-st="Open source" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">D2</span><h3 class="n">Newsletter</h3>
               <p class="d">App Laravel self-hosted per creare e inviare newsletter con il tuo provider di posta. Gli iscritti restano nel tuo database. Editor a blocchi con anteprima, segmenti, automazioni e report scaricabili.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>newsletter.web.ap.it</span></a></li>
@@ -448,19 +449,19 @@
         <section class="term" id="terminal-e" aria-labelledby="t-e">
           <header class="sign"><span class="box" aria-hidden="true">E</span><h2 id="t-e">Altri progetti</h2><span class="where">Gate E1–E4</span></header>
           <ul>
-            <li id="127001"><a class="gate" href="https://127001.it/" data-o="12" data-t="E" data-cod="127" data-serv="Localhost con dominio vero" data-st="Gratis">
+            <li id="127001"><a class="gate" href="https://127001.it/" data-o="12" data-t="E" data-cod="127" data-serv="Localhost con dominio vero" data-st="Gratis" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">E1</span><h3 class="n">127001.it</h3>
               <p class="d">DNS wildcard gratuito: qualsiasi sottodominio di 127001.it risolve su 127.0.0.1. Usi URL reali sul tuo localhost senza toccare il file hosts, utile per app multi-tenant e microservizi.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>127001.it</span></a></li>
-            <li id="misterdev"><a class="gate" href="https://misterdev.it/" data-o="13" data-t="E" data-cod="MRD" data-serv="Strumenti per sviluppatori" data-st="Gratis">
+            <li id="misterdev"><a class="gate" href="https://misterdev.it/" data-o="13" data-t="E" data-cod="MRD" data-serv="Strumenti per sviluppatori" data-st="Gratis" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">E2</span><h3 class="n">misterdev.it</h3>
               <p class="d">Strumenti gratuiti per chi costruisce siti: controlli di sicurezza, velocità, privacy, SEO e accessibilità, un kit per la conformità GDPR, corsi, wiki e glossario.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>misterdev.it</span></a></li>
-            <li id="cernusco"><a class="gate" href="https://cernusco.city/" data-o="14" data-t="E" data-cod="CRN" data-serv="Portale cittadino" data-st="No profit">
+            <li id="cernusco"><a class="gate" href="https://cernusco.city/" data-o="14" data-t="E" data-cod="CRN" data-serv="Portale cittadino" data-st="No profit" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">E3</span><h3 class="n">cernusco.city</h3>
               <p class="d">Side project cittadino, senza scopo di lucro. Raccoglie da fonti pubbliche e locali notizie, meteo, farmacie di turno, qualità dell'aria, carburanti, eventi e mappa di Cernusco sul Naviglio.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>cernusco.city</span></a></li>
-            <li id="web"><a class="gate" href="https://web.ap.it/" data-o="15" data-t="E" data-cod="WEB" data-serv="Sito personale e blog" data-st="Personale">
+            <li id="web"><a class="gate" href="https://web.ap.it/" data-o="15" data-t="E" data-cod="WEB" data-serv="Sito personale e blog" data-st="Personale" target="_blank" rel="noopener" aria-describedby="nt">
               <span class="g">E4</span><h3 class="n">web.ap.it</h3>
               <p class="d">Il sito personale di Andrea: il blog, l'elenco di tutti i side project e il modulo per i contatti.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>web.ap.it</span></a></li>
@@ -498,39 +499,39 @@
             <h3>Sviluppatori</h3>
             <p>Dalle specifiche al rilascio: sviluppo guidato da PRD e criteri verificabili, audit di sicurezza nella pipeline, deploy senza downtime sul tuo VPS, server raggiungibili con un alias.</p>
             <ol class="route" aria-label="Percorso per sviluppatori">
-              <li class="stop"><a href="https://larapilot.web.ap.it/">Larapilot<small>Gate C2</small></a></li>
-              <li class="stop"><a href="https://checkpoint.web.ap.it/">Checkpoint<small>Gate B1</small></a></li>
-              <li class="stop"><a href="https://cipi.sh/">Cipi<small>Gate A1</small></a></li>
-              <li class="stop"><a href="https://conn.web.ap.it/">conn<small>Gate A3</small></a></li>
+              <li class="stop"><a href="https://larapilot.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Larapilot<small>Gate C2</small></a></li>
+              <li class="stop"><a href="https://checkpoint.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Checkpoint<small>Gate B1</small></a></li>
+              <li class="stop"><a href="https://cipi.sh/" target="_blank" rel="noopener" aria-describedby="nt">Cipi<small>Gate A1</small></a></li>
+              <li class="stop"><a href="https://conn.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">conn<small>Gate A3</small></a></li>
             </ol>
           </li>
           <li class="trip">
             <h3>Agenzie</h3>
             <p>I progetti Laravel del team su un solo server, con ruoli per progetto (anche per il cliente) e conferma prima di ogni deploy. Statistiche e newsletter ospitate da voi, eccezioni e uptime dei siti sotto controllo.</p>
             <ol class="route" aria-label="Percorso per agenzie">
-              <li class="stop"><a href="https://studio.web.ap.it/">Studio<small>Gate C1</small></a></li>
-              <li class="stop"><a href="https://indiestats.web.ap.it/">IndieStats<small>Gate D1</small></a></li>
-              <li class="stop"><a href="https://newsletter.web.ap.it/">Newsletter<small>Gate D2</small></a></li>
-              <li class="stop"><a href="https://boogle.web.ap.it/">Boogle<small>Gate A4</small></a></li>
+              <li class="stop"><a href="https://studio.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Studio<small>Gate C1</small></a></li>
+              <li class="stop"><a href="https://indiestats.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">IndieStats<small>Gate D1</small></a></li>
+              <li class="stop"><a href="https://newsletter.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Newsletter<small>Gate D2</small></a></li>
+              <li class="stop"><a href="https://boogle.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Boogle<small>Gate A4</small></a></li>
             </ol>
           </li>
           <li class="trip">
             <h3>Sysadmin</h3>
             <p>Connessioni SSH in ordine, controllo di uptime ed eccezioni ogni minuto, scansioni di domini e repository, storage S3 con audit log.</p>
             <ol class="route" aria-label="Percorso per sysadmin">
-              <li class="stop"><a href="https://conn.web.ap.it/">conn<small>Gate A3</small></a></li>
-              <li class="stop"><a href="https://boogle.web.ap.it/">Boogle<small>Gate A4</small></a></li>
-              <li class="stop"><a href="https://hackly.web.ap.it/">Hackly<small>Gate B2</small></a></li>
-              <li class="stop"><a href="https://johnny.web.ap.it/">Johnny<small>Gate A2</small></a></li>
+              <li class="stop"><a href="https://conn.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">conn<small>Gate A3</small></a></li>
+              <li class="stop"><a href="https://boogle.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Boogle<small>Gate A4</small></a></li>
+              <li class="stop"><a href="https://hackly.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Hackly<small>Gate B2</small></a></li>
+              <li class="stop"><a href="https://johnny.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Johnny<small>Gate A2</small></a></li>
             </ol>
           </li>
           <li class="trip">
             <h3>Hosting provider</h3>
             <p>Software open source da integrare nell'offerta. Con Cipi gli ordini WHMCS diventano app isolate con SSL; Johnny offre storage S3 senza costi a consumo; Checkin dà ai clienti un accesso unico.</p>
             <ol class="route" aria-label="Percorso per hosting provider">
-              <li class="stop"><a href="https://cipi.sh/">Cipi<small>Gate A1</small></a></li>
-              <li class="stop"><a href="https://johnny.web.ap.it/">Johnny<small>Gate A2</small></a></li>
-              <li class="stop"><a href="https://checkin.web.ap.it/">Checkin<small>Gate B3</small></a></li>
+              <li class="stop"><a href="https://cipi.sh/" target="_blank" rel="noopener" aria-describedby="nt">Cipi<small>Gate A1</small></a></li>
+              <li class="stop"><a href="https://johnny.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Johnny<small>Gate A2</small></a></li>
+              <li class="stop"><a href="https://checkin.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Checkin<small>Gate B3</small></a></li>
             </ol>
           </li>
         </ul>
@@ -546,31 +547,31 @@
             <tr><th scope="col">Prodotto</th><th scope="col">Con Cipi</th><th scope="col">Con Studio</th><th scope="col">Con Checkin</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row"><a href="https://studio.web.ap.it/">Studio</a></th>
+            <tr><th scope="row"><a href="https://studio.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Studio</a></th>
               <td data-h="Con Cipi">Gestisce app, deploy, rollback e file .env attraverso l'API di Cipi</td>
               <td data-h="Con Studio"></td>
               <td data-h="Con Checkin"><span class="sso"><span class="box" aria-hidden="true"><svg><use href="#p-check"/></svg></span>Single sign-on</span></td></tr>
-            <tr><th scope="row"><a href="https://hackly.web.ap.it/">Hackly</a></th>
+            <tr><th scope="row"><a href="https://hackly.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Hackly</a></th>
               <td data-h="Con Cipi">Postura, target e risultati delle scansioni nel pannello di Cipi</td>
               <td data-h="Con Studio">Target e risultati come scheda del progetto</td>
               <td data-h="Con Checkin"><span class="sso"><span class="box" aria-hidden="true"><svg><use href="#p-check"/></svg></span>Single sign-on</span></td></tr>
-            <tr><th scope="row"><a href="https://boogle.web.ap.it/">Boogle</a></th>
+            <tr><th scope="row"><a href="https://boogle.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Boogle</a></th>
               <td data-h="Con Cipi"></td>
               <td data-h="Con Studio">Eccezioni e uptime mostrati accanto al codice</td>
               <td data-h="Con Checkin"><span class="sso"><span class="box" aria-hidden="true"><svg><use href="#p-check"/></svg></span>Single sign-on</span></td></tr>
-            <tr><th scope="row"><a href="https://johnny.web.ap.it/">Johnny</a></th>
+            <tr><th scope="row"><a href="https://johnny.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Johnny</a></th>
               <td data-h="Con Cipi"></td>
               <td data-h="Con Studio">Bucket, chiavi, import e sincronizzazioni</td>
               <td data-h="Con Checkin"><span class="sso"><span class="box" aria-hidden="true"><svg><use href="#p-check"/></svg></span>Single sign-on</span></td></tr>
-            <tr><th scope="row"><a href="https://larapilot.web.ap.it/">Larapilot</a></th>
+            <tr><th scope="row"><a href="https://larapilot.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Larapilot</a></th>
               <td data-h="Con Cipi"></td>
               <td data-h="Con Studio">Le skill che gli agenti usano per PRD, backlog e piani</td>
               <td data-h="Con Checkin"></td></tr>
-            <tr><th scope="row"><a href="https://newsletter.web.ap.it/">Newsletter</a></th>
+            <tr><th scope="row"><a href="https://newsletter.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">Newsletter</a></th>
               <td data-h="Con Cipi">Server e app installati con un comando</td>
               <td data-h="Con Studio"></td>
               <td data-h="Con Checkin"><span class="sso"><span class="box" aria-hidden="true"><svg><use href="#p-check"/></svg></span>Single sign-on</span></td></tr>
-            <tr><th scope="row"><a href="https://indiestats.web.ap.it/">IndieStats</a></th>
+            <tr><th scope="row"><a href="https://indiestats.web.ap.it/" target="_blank" rel="noopener" aria-describedby="nt">IndieStats</a></th>
               <td data-h="Con Cipi">Deploy su un sottodominio del VPS, con HTTPS, code e scheduler</td>
               <td data-h="Con Studio"></td>
               <td data-h="Con Checkin"><span class="sso"><span class="box" aria-hidden="true"><svg><use href="#p-check"/></svg></span>Single sign-on</span></td></tr>
@@ -592,12 +593,12 @@
           <div class="grid">
             <div class="cols" aria-hidden="true"><span class="h-cod">Cod.</span><span>Dove</span><span>Cosa trovi</span></div>
             <ul class="rows" id="arr-rows">
-              <li><a href="https://web.ap.it/it" rel="me" data-cod="WEB" data-name="web.ap.it" data-info="Sito personale">web.ap.it, sito personale</a></li>
-              <li><a href="https://web.ap.it/it/blog" data-cod="BLG" data-name="Blog" data-info="Articoli">Blog, articoli</a></li>
-              <li><a href="https://web.ap.it/it/projects" data-cod="PRJ" data-name="Progetti" data-info="Side project">Progetti, tutti i side project</a></li>
-              <li><a href="https://web.ap.it/it#contact" data-cod="MSG" data-name="Contatti" data-info="Scrivimi">Contatti, scrivimi dal sito</a></li>
-              <li><a href="https://github.com/andreapollastri" rel="me" data-cod="GIT" data-name="GitHub" data-info="andreapollastri">GitHub, andreapollastri</a></li>
-              <li><a href="https://www.linkedin.com/in/andrea-pollastri" rel="me" data-cod="LNK" data-name="LinkedIn" data-info="andrea-pollastri">LinkedIn, andrea-pollastri</a></li>
+              <li><a href="https://web.ap.it/it" rel="me noopener" data-cod="WEB" data-name="web.ap.it" data-info="Sito personale" target="_blank" aria-describedby="nt">web.ap.it, sito personale</a></li>
+              <li><a href="https://web.ap.it/it/blog" data-cod="BLG" data-name="Blog" data-info="Articoli" target="_blank" rel="noopener" aria-describedby="nt">Blog, articoli</a></li>
+              <li><a href="https://web.ap.it/it/projects" data-cod="PRJ" data-name="Progetti" data-info="Side project" target="_blank" rel="noopener" aria-describedby="nt">Progetti, tutti i side project</a></li>
+              <li><a href="https://web.ap.it/it#contact" data-cod="MSG" data-name="Contatti" data-info="Scrivimi" target="_blank" rel="noopener" aria-describedby="nt">Contatti, scrivimi dal sito</a></li>
+              <li><a href="https://github.com/andreapollastri" rel="me noopener" data-cod="GIT" data-name="GitHub" data-info="andreapollastri" target="_blank" aria-describedby="nt">GitHub, andreapollastri</a></li>
+              <li><a href="https://www.linkedin.com/in/andrea-pollastri" rel="me noopener" data-cod="LNK" data-name="LinkedIn" data-info="andrea-pollastri" target="_blank" aria-describedby="nt">LinkedIn, andrea-pollastri</a></li>
             </ul>
           </div>
         </div>
