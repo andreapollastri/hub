@@ -92,7 +92,7 @@
     t: a.dataset.t,
     order: +a.dataset.o,
     gate: a.querySelector('.g').textContent.trim(),
-    url: a.href,
+    url: a.getAttribute('href') ? a.href : '',
     text: (a.textContent + ' ' + a.dataset.serv + ' ' + a.dataset.cod).toLowerCase()
   })).sort((a, b) => a.order - b.order);
 
@@ -101,21 +101,20 @@
     const sr = document.createElement('span');
     const sub = document.createElement('span');
     const f = {
-      cod: field(3, 'f-cod'), name: field(13, 'f-name'), serv: field(26, 'f-serv'),
+      cod: field(3, 'f-cod'), name: field(14, 'f-name'), serv: field(26, 'f-serv'),
       gate: field(2, 'f-gate'), st: field(11, 'f-st')
     };
     a.className = 'row off';
     a.target = '_blank';
     a.rel = 'noopener';
-    a.setAttribute('aria-describedby', 'nt');
     sr.className = 'sr';
     sub.className = 'sub';
     sub.setAttribute('aria-hidden', 'true');
     a.append(sr, f.cod.el, f.name.el, f.serv.el, f.gate.el, f.st.el, sub);
     rowsEl.appendChild(a);
     const r = { a, f, sr, sub, item: null };
-    const on = () => { if (r.item) write(f.st, 'Vai al sito', 0); };
-    const off = () => { if (r.item) write(f.st, r.item.st, 0); };
+    const on = () => { if (r.item && r.item.url) write(f.st, 'Vai al sito', 0); };
+    const off = () => { if (r.item && r.item.url) write(f.st, r.item.st, 0); };
     if (canHover) { a.addEventListener('pointerenter', on); a.addEventListener('pointerleave', off); }
     a.addEventListener('focus', on);
     a.addEventListener('blur', off);
@@ -128,14 +127,22 @@
       const wait = i * 1.5;
       r.item = it;
       r.a.classList.toggle('off', !it);
-      if (it) {
+      r.a.classList.toggle('nolink', !!it && !it.url);
+      if (it && it.url) {
         r.a.href = it.url;
-        r.a.removeAttribute('aria-hidden');
-        r.a.removeAttribute('tabindex');
-        r.sr.textContent = `${it.label}, ${it.serv.toLowerCase()}, gate ${it.gate}`;
-        r.sub.textContent = it.serv;
+        r.a.setAttribute('aria-describedby', 'nt');
       } else {
         r.a.removeAttribute('href');
+        r.a.removeAttribute('aria-describedby');
+      }
+      if (it) {
+        // le voci senza sito (in progress) restano righe non cliccabili
+        const wip = it.url ? '' : `, ${it.st.toLowerCase()}`;
+        r.a.removeAttribute('aria-hidden');
+        r.a.removeAttribute('tabindex');
+        r.sr.textContent = `${it.label}, ${it.serv.toLowerCase()}, gate ${it.gate}${wip}`;
+        r.sub.textContent = it.serv + wip;
+      } else {
         r.a.setAttribute('aria-hidden', 'true');
         r.a.tabIndex = -1;
         r.sr.textContent = '';
@@ -159,7 +166,7 @@
       write(rows[0].f.serv, 'Destinazione trovata', 0);
       hint.textContent = `Nessuna destinazione per «${input.value.trim()}». Cancella la ricerca o scegli un altro terminal.`;
     } else if (list.length === items.length) {
-      hint.textContent = `${items.length} destinazioni. Scegli una riga: il sito si apre in una nuova scheda.`;
+      hint.textContent = `${items.length} destinazioni. Scegli una riga: il sito si apre in una nuova scheda. Le voci in progress non hanno ancora un sito.`;
     } else {
       hint.textContent = `${list.length} destinazioni su ${items.length}.`;
     }
@@ -179,7 +186,7 @@
     if (e.key === '/' && el !== input) { e.preventDefault(); input.focus(); return; }
     if (e.key === 'Escape' && el === input) { input.value = ''; q = ''; apply(); input.blur(); return; }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && el && el.classList.contains('row')) {
-      const on = [...el.parentNode.querySelectorAll('.row:not(.off)')];
+      const on = [...el.parentNode.querySelectorAll('.row[href]')];
       const next = on[on.indexOf(el) + (e.key === 'ArrowDown' ? 1 : -1)];
       if (next) { e.preventDefault(); next.focus(); }
     }

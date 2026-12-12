@@ -33,16 +33,29 @@ Il tabellone legge le sue righe dall'elenco dei terminal in `index.html`: basta 
 - `id`: ancora condivisibile (`hub.ap.it/#esempio` apre la pagina sulla voce e la evidenzia)
 - `target`, `rel`, `aria-describedby`: i siti si aprono in una nuova scheda, e chi usa uno screen reader viene avvisato
 - `data-o`: posizione nel tabellone
-- `data-t`: terminal (`A` deploy, `B` sicurezza, `C` AI, `D` dati, `E` altri), usato dai filtri
+- `data-t`: terminal (`A` deploy, `B` sicurezza, `C` AI, `D` dati, `E` SaaS e piattaforme, `F` altri), usato dai filtri
 - `data-cod`: codice di 3 caratteri
 - `data-serv`: colonna "Servizio", massimo 26 caratteri
 - `data-st`: colonna "Stato", massimo 11 caratteri
-- il nome (`.n`) può avere al massimo 13 caratteri
+- il nome (`.n`) può avere al massimo 14 caratteri
 
 Le alette mostrano lettere senza accento, cifre e `. - / : @`.
-Il tabellone ha un'altezza minima calcolata su 15 righe: se il numero cambia, aggiorna il `15` in `.rows` dentro `assets/hub.css`.
+Il tabellone riserva lo spazio per le sue righe prima di comporle: se il numero di voci cambia, aggiorna `--n` in `.rows` dentro `assets/hub.css`.
 
-Ricordati anche dei dati strutturati: aggiungi la voce all'elenco `ItemList` nel blocco JSON-LD in testa a `index.html` e aggiorna `numberOfItems`.
+### Voci senza sito (in progress)
+
+Per un progetto che non ha ancora un sito usa un `<div>` al posto del link e l'etichetta di stato al posto dell'indirizzo:
+
+```html
+<li id="esempio"><div class="gate" data-o="16" data-t="E" data-cod="ESM" data-serv="Cosa fa in breve" data-st="In progress">
+  <span class="g">E4</span><h3 class="n">Esempio</h3>
+  <p class="d">Descrizione.</p>
+  <span class="u wip">In progress</span></div></li>
+```
+
+Sul tabellone la riga compare con lo stato in giallo e non è cliccabile. Quando il sito è online, trasforma il `<div>` in un link come nell'esempio sopra.
+
+Ricordati anche dei dati strutturati (solo per le voci che hanno un sito): aggiungi la voce all'elenco `ItemList` nel blocco JSON-LD in testa a `index.html` e aggiorna `numberOfItems`.
 
 ## SEO e anteprime dei link
 

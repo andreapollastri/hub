@@ -363,7 +363,8 @@
           <button type="button" data-t="B" aria-pressed="false"><span class="box" aria-hidden="true">B</span>Sicurezza</button>
           <button type="button" data-t="C" aria-pressed="false"><span class="box" aria-hidden="true">C</span>AI</button>
           <button type="button" data-t="D" aria-pressed="false"><span class="box" aria-hidden="true">D</span>Dati</button>
-          <button type="button" data-t="E" aria-pressed="false"><span class="box" aria-hidden="true">E</span>Altri</button>
+          <button type="button" data-t="E" aria-pressed="false"><span class="box" aria-hidden="true">E</span>SaaS</button>
+          <button type="button" data-t="F" aria-pressed="false"><span class="box" aria-hidden="true">F</span>Altri</button>
         </div>
         <label class="find"><span class="sr">Cerca una destinazione</span><input id="b-q" type="search" placeholder="Cerca" autocomplete="off" spellcheck="false"></label>
         <button type="button" class="snd" id="b-snd" aria-pressed="false" aria-label="Suono delle alette" title="Suono spento"><svg class="i-off" aria-hidden="true"><use href="#p-snd-off"/></svg><svg class="i-on" aria-hidden="true"><use href="#p-snd-on"/></svg></button>
@@ -449,22 +450,40 @@
         </section>
 
         <section class="term" id="terminal-e" aria-labelledby="t-e">
-          <header class="sign"><span class="box" aria-hidden="true">E</span><h2 id="t-e">Altri progetti</h2><span class="where">Gate E1–E4</span></header>
+          <header class="sign"><span class="box" aria-hidden="true">E</span><h2 id="t-e">SaaS e piattaforme</h2><span class="where">Gate E1–E3</span></header>
           <ul>
-            <li id="127001"><a class="gate" href="https://127001.it/" data-o="12" data-t="E" data-cod="127" data-serv="Localhost con dominio vero" data-st="Gratis" target="_blank" rel="noopener" aria-describedby="nt">
-              <span class="g">E1</span><h3 class="n">127001.it</h3>
+            <li id="rentalflow"><div class="gate" data-o="12" data-t="E" data-cod="RNT" data-serv="SaaS gestione noleggi" data-st="In progress">
+              <span class="g">E1</span><h3 class="n">Rentalflow</h3>
+              <p class="d">SaaS per la gestione di noleggi.</p>
+              <span class="u wip">In progress</span></div></li>
+            <li id="loyclub"><div class="gate" data-o="13" data-t="E" data-cod="LOY" data-serv="SaaS gestione loyalty" data-st="In progress">
+              <span class="g">E2</span><h3 class="n">LoyClub</h3>
+              <p class="d">SaaS per la gestione di loyalty.</p>
+              <span class="u wip">In progress</span></div></li>
+            <li id="junglesound"><div class="gate" data-o="14" data-t="E" data-cod="JGS" data-serv="Piattaforma per musicisti" data-st="In progress">
+              <span class="g">E3</span><h3 class="n">Junglesound.it</h3>
+              <p class="d">Piattaforma per musicisti.</p>
+              <span class="u wip">In progress</span></div></li>
+          </ul>
+        </section>
+
+        <section class="term" id="terminal-f" aria-labelledby="t-f">
+          <header class="sign"><span class="box" aria-hidden="true">F</span><h2 id="t-f">Altri progetti</h2><span class="where">Gate F1–F4</span></header>
+          <ul>
+            <li id="127001"><a class="gate" href="https://127001.it/" data-o="15" data-t="F" data-cod="127" data-serv="Localhost con dominio vero" data-st="Gratis" target="_blank" rel="noopener" aria-describedby="nt">
+              <span class="g">F1</span><h3 class="n">127001.it</h3>
               <p class="d">DNS wildcard gratuito: qualsiasi sottodominio di 127001.it risolve su 127.0.0.1. Usi URL reali sul tuo localhost senza toccare il file hosts, utile per app multi-tenant e microservizi.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>127001.it</span></a></li>
-            <li id="misterdev"><a class="gate" href="https://misterdev.it/" data-o="13" data-t="E" data-cod="MRD" data-serv="Strumenti per sviluppatori" data-st="Gratis" target="_blank" rel="noopener" aria-describedby="nt">
-              <span class="g">E2</span><h3 class="n">misterdev.it</h3>
+            <li id="misterdev"><a class="gate" href="https://misterdev.it/" data-o="16" data-t="F" data-cod="MRD" data-serv="Strumenti per sviluppatori" data-st="Gratis" target="_blank" rel="noopener" aria-describedby="nt">
+              <span class="g">F2</span><h3 class="n">misterdev.it</h3>
               <p class="d">Strumenti gratuiti per chi costruisce siti: controlli di sicurezza, velocità, privacy, SEO e accessibilità, un kit per la conformità GDPR, corsi, wiki e glossario.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>misterdev.it</span></a></li>
-            <li id="cernusco"><a class="gate" href="https://cernusco.city/" data-o="14" data-t="E" data-cod="CRN" data-serv="Portale cittadino" data-st="No profit" target="_blank" rel="noopener" aria-describedby="nt">
-              <span class="g">E3</span><h3 class="n">cernusco.city</h3>
+            <li id="cernusco"><a class="gate" href="https://cernusco.city/" data-o="17" data-t="F" data-cod="CRN" data-serv="Portale cittadino" data-st="No profit" target="_blank" rel="noopener" aria-describedby="nt">
+              <span class="g">F3</span><h3 class="n">cernusco.city</h3>
               <p class="d">Side project cittadino, senza scopo di lucro. Raccoglie da fonti pubbliche e locali notizie, meteo, farmacie di turno, qualità dell'aria, carburanti, eventi e mappa di Cernusco sul Naviglio.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>cernusco.city</span></a></li>
-            <li id="web"><a class="gate" href="https://web.ap.it/" data-o="15" data-t="E" data-cod="WEB" data-serv="Sito personale e blog" data-st="Personale" target="_blank" rel="noopener" aria-describedby="nt">
-              <span class="g">E4</span><h3 class="n">web.ap.it</h3>
+            <li id="web"><a class="gate" href="https://web.ap.it/" data-o="18" data-t="F" data-cod="WEB" data-serv="Sito personale e blog" data-st="Personale" target="_blank" rel="noopener" aria-describedby="nt">
+              <span class="g">F4</span><h3 class="n">web.ap.it</h3>
               <p class="d">Il sito personale di Andrea: il blog, l'elenco di tutti i side project e il modulo per i contatti.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>web.ap.it</span></a></li>
           </ul>
@@ -479,7 +498,7 @@
         <ul class="facts">
           <li class="fact"><span class="box inv" aria-hidden="true"><svg><use href="#p-server"/></svg></span>
             <h3>I dati restano sul tuo server</h3>
-            <p>Ogni prodotto si installa sulla tua infrastruttura. Database, file, log e token non passano da servizi esterni.</p></li>
+            <p>Ogni prodotto open source si installa sulla tua infrastruttura. Database, file, log e token non passano da servizi esterni.</p></li>
           <li class="fact"><span class="box inv" aria-hidden="true"><svg><use href="#p-eu"/></svg></span>
             <h3>Pensati per il GDPR</h3>
             <p>Statistiche senza cookie, iscritti nel tuo database, audit log consultabili. Decidi tu dove stanno i dati e chi li vede.</p></li>
@@ -488,7 +507,7 @@
             <p>Passkey, secondo fattore e single sign-on con Checkin. Blocco dei tentativi ripetuti e registro di ogni accesso.</p></li>
           <li class="fact"><span class="box inv" aria-hidden="true"><svg><use href="#p-code"/></svg></span>
             <h3>Codice aperto</h3>
-            <p>Gli undici prodotti hanno licenza MIT e sorgenti su GitHub. Puoi leggerli, modificarli e contribuire, senza legarti a un fornitore.</p></li>
+            <p>Gli undici prodotti open source hanno licenza MIT e sorgenti su GitHub. Puoi leggerli, modificarli e contribuire, senza legarti a un fornitore.</p></li>
         </ul>
       </div>
     </section>
