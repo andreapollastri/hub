@@ -103,7 +103,11 @@ svg.se { transform: rotate(45deg); }
 .find input::placeholder { color: var(--spento); }
 .find input:focus { outline: none; border-color: var(--giallo); }
 .find input::-webkit-search-cancel-button { filter: grayscale(1) invert(1); cursor: pointer; }
+.snd { justify-content: center; width: 38px; padding: 0; }
+.snd svg { display: block; width: 22px; height: 22px; }
+.snd .i-on, .snd[aria-pressed="true"] .i-off { display: none; }
 .snd[aria-pressed="true"] { border-color: var(--giallo); color: var(--giallo); }
+.snd[aria-pressed="true"] .i-on { display: block; }
 
 .grid { --cw: calc(100cqw / 58.2); --gap: calc(var(--cw) * .8); margin-top: clamp(16px, 2vw, 30px); }
 .cols, .row {
