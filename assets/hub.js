@@ -105,6 +105,9 @@
       gate: field(2, 'f-gate'), st: field(11, 'f-st')
     };
     a.className = 'row off';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.setAttribute('aria-describedby', 'nt');
     sr.className = 'sr';
     sub.className = 'sub';
     sub.setAttribute('aria-hidden', 'true');
@@ -156,7 +159,7 @@
       write(rows[0].f.serv, 'Destinazione trovata', 0);
       hint.textContent = `Nessuna destinazione per «${input.value.trim()}». Cancella la ricerca o scegli un altro terminal.`;
     } else if (list.length === items.length) {
-      hint.textContent = `${items.length} destinazioni. Scegli una riga per aprire il sito.`;
+      hint.textContent = `${items.length} destinazioni. Scegli una riga: il sito si apre in una nuova scheda.`;
     } else {
       hint.textContent = `${list.length} destinazioni su ${items.length}.`;
     }
