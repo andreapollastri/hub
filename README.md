@@ -11,7 +11,8 @@ Sotto, la segnaletica porta ai terminal (l'elenco completo con le descrizioni), 
 - `assets/hub.css`: stile (un solo carattere, Archivo variabile, servito da questo dominio)
 - `assets/hub.js`: tabellone a palette, filtri, ricerca, orologio, suono
 - `assets/nojs.css`: senza JavaScript nasconde il tabellone e lascia l'elenco dei terminal
-- `og.png`, `favicon.svg`, `robots.txt`, `sitemap.xml`
+- `og.png`: immagine per le anteprime dei link (1200×630); il suo modello è in `tools/og.html`
+- `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `robots.txt`, `sitemap.xml`
 - `netlify.toml`: cartella di pubblicazione e header di sicurezza
 
 Nessun build step, nessuna dipendenza, nessuna risorsa di terze parti (niente cookie, tracker o font esterni).
@@ -21,13 +22,14 @@ Nessun build step, nessuna dipendenza, nessuna risorsa di terze parti (niente co
 Il tabellone legge le sue righe dall'elenco dei terminal in `index.html`: basta aggiungere una voce `<a class="gate">`.
 
 ```html
-<li><a class="gate" href="https://esempio.web.ap.it/"
+<li id="esempio"><a class="gate" href="https://esempio.web.ap.it/"
        data-o="16" data-t="A" data-cod="ESM" data-serv="Cosa fa in breve" data-st="Open source">
-  <span class="g">A5</span><span class="n">Esempio</span>
-  <span class="d">Descrizione completa.</span>
+  <span class="g">A5</span><h3 class="n">Esempio</h3>
+  <p class="d">Descrizione completa.</p>
   <span class="u">…esempio.web.ap.it</span></a></li>
 ```
 
+- `id`: ancora condivisibile (`hub.ap.it/#esempio` apre la pagina sulla voce e la evidenzia)
 - `data-o`: posizione nel tabellone
 - `data-t`: terminal (`A` deploy, `B` sicurezza, `C` AI, `D` dati, `E` altri), usato dai filtri
 - `data-cod`: codice di 3 caratteri
@@ -37,6 +39,20 @@ Il tabellone legge le sue righe dall'elenco dei terminal in `index.html`: basta 
 
 Le alette mostrano lettere senza accento, cifre e `. - / : @`.
 Il tabellone ha un'altezza minima calcolata su 15 righe: se il numero cambia, aggiorna il `15` in `.rows` dentro `assets/hub.css`.
+
+Ricordati anche dei dati strutturati: aggiungi la voce all'elenco `ItemList` nel blocco JSON-LD in testa a `index.html` e aggiorna `numberOfItems`.
+
+## SEO e anteprime dei link
+
+- In `<head>`: titolo, description, Open Graph e Twitter Card, più un blocco JSON-LD con `WebSite`, `CollectionPage`, `Person` e l'elenco dei progetti.
+- Se cambi il titolo della pagina, aggiorna anche `tools/og.html` e rigenera `og.png`:
+
+```bash
+python3 -m http.server 8080
+npx playwright screenshot --viewport-size=1200,630 http://localhost:8080/tools/og.html og.png
+```
+
+- Quando modifichi i contenuti, aggiorna `lastmod` in `sitemap.xml`.
 
 ## Deploy
 

@@ -3,26 +3,309 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>hub.ap.it: hub di idee e progetti di Andrea Pollastri</title>
-  <meta name="description" content="Hub di idee e progetti di Andrea Pollastri, in un tabellone: Cipi, Studio, Larapilot, Hackly, Checkpoint, Boogle, Newsletter, Johnny, IndieStats, Checkin, conn. Software open source da installare sul proprio server.">
+  <title>Hub di idee e progetti di Andrea Pollastri | hub.ap.it</title>
+  <meta name="description" content="Cipi, Studio, Larapilot, Hackly, Checkpoint e gli altri progetti open source di Andrea Pollastri: deploy, sicurezza, AI e statistiche per Laravel e PHP.">
+  <meta name="author" content="Andrea Pollastri">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="https://hub.ap.it/">
   <meta name="theme-color" content="#ffd100">
+
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="hub.ap.it">
   <meta property="og:locale" content="it_IT">
   <meta property="og:url" content="https://hub.ap.it/">
-  <meta property="og:title" content="hub.ap.it: hub di idee e progetti di Andrea Pollastri">
-  <meta property="og:description" content="Software open source per chi sviluppa con Laravel e PHP, da installare sul proprio server. Un tabellone, quindici destinazioni.">
+  <meta property="og:title" content="Hub di idee e progetti di Andrea Pollastri">
+  <meta property="og:description" content="Cipi, Studio, Larapilot, Hackly, Checkpoint e altri progetti open source per Laravel e PHP, da installare sul proprio server.">
   <meta property="og:image" content="https://hub.ap.it/og.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cartello giallo con la scritta Hub di idee e progetti di Andrea Pollastri, sopra un tabellone delle partenze con Cipi, Studio, Larapilot, Hackly e Checkpoint.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hub di idee e progetti di Andrea Pollastri">
+  <meta name="twitter:description" content="Cipi, Studio, Larapilot, Hackly, Checkpoint e altri progetti open source per Laravel e PHP, da installare sul proprio server.">
+  <meta name="twitter:image" content="https://hub.ap.it/og.png">
+  <meta name="twitter:image:alt" content="Cartello giallo con la scritta Hub di idee e progetti di Andrea Pollastri, sopra un tabellone delle partenze con Cipi, Studio, Larapilot, Hackly e Checkpoint.">
+
+  <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/hub.css">
   <noscript><link rel="stylesheet" href="assets/nojs.css"></noscript>
   <script src="assets/hub.js" defer></script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebSite","name":"hub.ap.it","url":"https://hub.ap.it/","inLanguage":"it","author":{"@type":"Person","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri","https://www.linkedin.com/in/andrea-pollastri"]}}
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://hub.ap.it/#website",
+   "url": "https://hub.ap.it/",
+   "name": "hub.ap.it",
+   "alternateName": "Hub di idee e progetti di Andrea Pollastri",
+   "description": "Cipi, Studio, Larapilot, Hackly, Checkpoint e gli altri progetti open source di Andrea Pollastri: deploy, sicurezza, AI e statistiche per Laravel e PHP.",
+   "inLanguage": "it",
+   "publisher": {
+    "@id": "https://hub.ap.it/#andrea"
+   }
+  },
+  {
+   "@type": "CollectionPage",
+   "@id": "https://hub.ap.it/#webpage",
+   "url": "https://hub.ap.it/",
+   "name": "Hub di idee e progetti di Andrea Pollastri",
+   "description": "Cipi, Studio, Larapilot, Hackly, Checkpoint e gli altri progetti open source di Andrea Pollastri: deploy, sicurezza, AI e statistiche per Laravel e PHP.",
+   "inLanguage": "it",
+   "isPartOf": {
+    "@id": "https://hub.ap.it/#website"
+   },
+   "about": {
+    "@id": "https://hub.ap.it/#andrea"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://hub.ap.it/og.png",
+    "width": 1200,
+    "height": 630
+   },
+   "mainEntity": {
+    "@id": "https://hub.ap.it/#progetti"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://hub.ap.it/#andrea",
+   "name": "Andrea Pollastri",
+   "url": "https://web.ap.it/it",
+   "jobTitle": "Sviluppatore software",
+   "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Milano",
+    "addressCountry": "IT"
+   },
+   "sameAs": [
+    "https://web.ap.it/",
+    "https://github.com/andreapollastri",
+    "https://www.linkedin.com/in/andrea-pollastri"
+   ]
+  },
+  {
+   "@type": "ItemList",
+   "@id": "https://hub.ap.it/#progetti",
+   "name": "Prodotti e progetti di Andrea Pollastri",
+   "numberOfItems": 15,
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Cipi",
+      "url": "https://cipi.sh/",
+      "description": "Piattaforma di deploy self-hosted per app Laravel, WordPress, Symfony e PHP su VPS Ubuntu.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Studio",
+      "url": "https://studio.web.ap.it/",
+      "description": "Piattaforma self-hosted che riunisce su un server i progetti Laravel di un team, con un agente AI per persona.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Larapilot",
+      "url": "https://larapilot.web.ap.it/",
+      "description": "Pacchetto Laravel per lo sviluppo guidato dalle specifiche con agenti AI.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Hackly",
+      "url": "https://hackly.web.ap.it/",
+      "description": "Scansioni di sicurezza self-hosted per domini e repository GitHub.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 5,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Checkpoint",
+      "url": "https://checkpoint.web.ap.it/",
+      "description": "Scanner di sicurezza per applicazioni Laravel, da un comando Artisan.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 6,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Boogle",
+      "url": "https://boogle.web.ap.it/",
+      "description": "Raccolta delle eccezioni e controllo dell'uptime per app Laravel, self-hosted.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 7,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Newsletter",
+      "url": "https://newsletter.web.ap.it/",
+      "description": "App Laravel self-hosted per creare e inviare newsletter.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 8,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Johnny",
+      "url": "https://johnny.web.ap.it/",
+      "description": "Object storage compatibile S3 da installare su un server Ubuntu, con pannello web.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 9,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "IndieStats",
+      "url": "https://indiestats.web.ap.it/",
+      "description": "Statistiche web self-hosted, senza cookie e senza servizi di terze parti.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 10,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "Checkin",
+      "url": "https://checkin.web.ap.it/",
+      "description": "Portale di accesso single sign-on self-hosted, basato su OpenID Connect.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 11,
+     "item": {
+      "@type": "SoftwareSourceCode",
+      "name": "conn",
+      "url": "https://conn.web.ap.it/",
+      "description": "Script Bash per gestire le connessioni SSH con alias.",
+      "license": "https://opensource.org/licenses/MIT",
+      "author": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 12,
+     "item": {
+      "@type": "WebSite",
+      "name": "127001.it",
+      "url": "https://127001.it/",
+      "description": "DNS wildcard gratuito che risolve ogni sottodominio su 127.0.0.1.",
+      "publisher": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 13,
+     "item": {
+      "@type": "WebSite",
+      "name": "misterdev.it",
+      "url": "https://misterdev.it/",
+      "description": "Strumenti gratuiti per sviluppatori: controlli su sicurezza, velocità, privacy, SEO e accessibilità.",
+      "publisher": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 14,
+     "item": {
+      "@type": "WebSite",
+      "name": "cernusco.city",
+      "url": "https://cernusco.city/",
+      "description": "Portale no-profit con notizie, meteo e servizi di Cernusco sul Naviglio.",
+      "publisher": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    },
+    {
+     "@type": "ListItem",
+     "position": 15,
+     "item": {
+      "@type": "WebSite",
+      "name": "web.ap.it",
+      "url": "https://web.ap.it/",
+      "description": "Sito personale di Andrea Pollastri: blog, side project e contatti.",
+      "publisher": {
+       "@id": "https://hub.ap.it/#andrea"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
   </script>
 </head>
 <body>
@@ -60,7 +343,6 @@
     <div class="lead">
       <span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>
       <h1>Hub di idee e progetti di Andrea Pollastri</h1>
-      <p>Software open source per chi sviluppa con Laravel e PHP, da installare sul proprio server. Ogni riga del tabellone porta a un sito.</p>
     </div>
    </div>
   </header>
@@ -68,7 +350,7 @@
   <section class="board" id="partenze" aria-labelledby="b-name">
     <div class="b-in in">
       <div class="b-top">
-        <h2 class="b-name" id="b-name">Partenze<span lang="en">Departures</span></h2>
+        <h2 class="b-name" id="b-name">Partenze</h2>
         <p class="b-clock"><span id="b-date"></span><span id="b-time"></span><span>Milano</span></p>
       </div>
       <div class="b-tools">
@@ -80,7 +362,7 @@
           <button type="button" data-t="D" aria-pressed="false"><span class="box" aria-hidden="true">D</span>Dati</button>
           <button type="button" data-t="E" aria-pressed="false"><span class="box" aria-hidden="true">E</span>Altri</button>
         </div>
-        <label class="find"><span class="sr">Cerca una destinazione</span><input id="b-q" type="search" placeholder="Cerca una destinazione" autocomplete="off" spellcheck="false"></label>
+        <label class="find"><span class="sr">Cerca una destinazione</span><input id="b-q" type="search" placeholder="Cerca" autocomplete="off" spellcheck="false"></label>
         <button type="button" class="snd" id="b-snd" aria-pressed="false">Suono spento</button>
       </div>
       <div class="grid">
@@ -95,92 +377,92 @@
     <div class="dir" id="terminal">
       <div class="in">
 
-        <section class="term" aria-labelledby="t-a">
+        <section class="term" id="terminal-a" aria-labelledby="t-a">
           <header class="sign"><span class="box" aria-hidden="true">A</span><h2 id="t-a">Deploy e infrastruttura</h2><span class="where">Gate A1–A4</span></header>
           <ul>
-            <li><a class="gate" href="https://cipi.sh/" data-o="1" data-t="A" data-cod="CPI" data-serv="Deploy Laravel e PHP" data-st="Open source">
-              <span class="g">A1</span><span class="n">Cipi</span>
-              <span class="d">Piattaforma di deploy self-hosted: trasforma un VPS Ubuntu in un host per app Laravel, WordPress, Symfony e PHP. Deploy senza downtime con rollback e anteprime per branch, un ambiente isolato per ogni app, backup cifrati su S3 o SFTP. Si usa da riga di comando, pannello web, API REST e server MCP.</span>
+            <li id="cipi"><a class="gate" href="https://cipi.sh/" data-o="1" data-t="A" data-cod="CPI" data-serv="Deploy Laravel e PHP" data-st="Open source">
+              <span class="g">A1</span><h3 class="n">Cipi</h3>
+              <p class="d">Piattaforma di deploy self-hosted: trasforma un VPS Ubuntu in un host per app Laravel, WordPress, Symfony e PHP. Deploy senza downtime con rollback e anteprime per branch, un ambiente isolato per ogni app, backup cifrati su S3 o SFTP. Si usa da riga di comando, pannello web, API REST e server MCP.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>cipi.sh</span></a></li>
-            <li><a class="gate" href="https://johnny.web.ap.it/" data-o="8" data-t="A" data-cod="JHN" data-serv="Object storage S3" data-st="Open source">
-              <span class="g">A2</span><span class="n">Johnny</span>
-              <span class="d">Object storage compatibile S3 da installare su un server Ubuntu, con pannello web e API. Bucket e chiavi con quattro livelli di permesso, trasferimenti da e verso altri provider S3 e server SFTP, bucket pubblici con dominio e certificato, audit log. Nessun costo a consumo: paghi solo il VPS.</span>
+            <li id="johnny"><a class="gate" href="https://johnny.web.ap.it/" data-o="8" data-t="A" data-cod="JHN" data-serv="Object storage S3" data-st="Open source">
+              <span class="g">A2</span><h3 class="n">Johnny</h3>
+              <p class="d">Object storage compatibile S3 da installare su un server Ubuntu, con pannello web e API. Bucket e chiavi con quattro livelli di permesso, trasferimenti da e verso altri provider S3 e server SFTP, bucket pubblici con dominio e certificato, audit log. Nessun costo a consumo: paghi solo il VPS.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>johnny.web.ap.it</span></a></li>
-            <li><a class="gate" href="https://conn.web.ap.it/" data-o="11" data-t="A" data-cod="CNN" data-serv="Connessioni SSH" data-st="Open source">
-              <span class="g">A3</span><span class="n">conn</span>
-              <span class="d">Un file Bash per le connessioni SSH. Salvi utente, host, porta, chiave e jump host sotto un alias e ti colleghi con un comando. Le password restano nel portachiavi del sistema, mai nel file di configurazione.</span>
+            <li id="conn"><a class="gate" href="https://conn.web.ap.it/" data-o="11" data-t="A" data-cod="CNN" data-serv="Connessioni SSH" data-st="Open source">
+              <span class="g">A3</span><h3 class="n">conn</h3>
+              <p class="d">Un file Bash per le connessioni SSH. Salvi utente, host, porta, chiave e jump host sotto un alias e ti colleghi con un comando. Le password restano nel portachiavi del sistema, mai nel file di configurazione.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>conn.web.ap.it</span></a></li>
-            <li><a class="gate" href="https://boogle.web.ap.it/" data-o="6" data-t="A" data-cod="BGL" data-serv="Errori e uptime" data-st="Open source">
-              <span class="g">A4</span><span class="n">Boogle</span>
-              <span class="d">App Laravel self-hosted che raccoglie le eccezioni delle tue applicazioni e controlla ogni minuto che siano online. Ogni errore ha un codice, uno stato e uno storico; un'interruzione apre una segnalazione e avvisa il team via email.</span>
+            <li id="boogle"><a class="gate" href="https://boogle.web.ap.it/" data-o="6" data-t="A" data-cod="BGL" data-serv="Errori e uptime" data-st="Open source">
+              <span class="g">A4</span><h3 class="n">Boogle</h3>
+              <p class="d">App Laravel self-hosted che raccoglie le eccezioni delle tue applicazioni e controlla ogni minuto che siano online. Ogni errore ha un codice, uno stato e uno storico; un'interruzione apre una segnalazione e avvisa il team via email.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>boogle.web.ap.it</span></a></li>
           </ul>
         </section>
 
-        <section class="term" aria-labelledby="t-b">
+        <section class="term" id="terminal-b" aria-labelledby="t-b">
           <header class="sign"><span class="box" aria-hidden="true">B</span><h2 id="t-b">Sicurezza e accesso</h2><span class="where">Gate B1–B3</span></header>
           <ul>
-            <li><a class="gate" href="https://checkpoint.web.ap.it/" data-o="5" data-t="B" data-cod="CKP" data-serv="Audit sicurezza Laravel" data-st="Open source">
-              <span class="g">B1</span><span class="n">Checkpoint</span>
-              <span class="d">Scanner di sicurezza per applicazioni Laravel. Un comando Artisan controlla CVE nelle dipendenze, segreti nel codice, rischi di injection, supply chain e file esposti. Ogni controllo risponde PASS, WARN o FAIL e può fermare la pipeline di CI.</span>
+            <li id="checkpoint"><a class="gate" href="https://checkpoint.web.ap.it/" data-o="5" data-t="B" data-cod="CKP" data-serv="Audit sicurezza Laravel" data-st="Open source">
+              <span class="g">B1</span><h3 class="n">Checkpoint</h3>
+              <p class="d">Scanner di sicurezza per applicazioni Laravel. Un comando Artisan controlla CVE nelle dipendenze, segreti nel codice, rischi di injection, supply chain e file esposti. Ogni controllo risponde PASS, WARN o FAIL e può fermare la pipeline di CI.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>checkpoint.web.ap.it</span></a></li>
-            <li><a class="gate" href="https://hackly.web.ap.it/" data-o="4" data-t="B" data-cod="HKY" data-serv="Scansioni domini e repo" data-st="Open source">
-              <span class="g">B2</span><span class="n">Hackly</span>
-              <span class="d">Scansioni di sicurezza self-hosted per domini e repository GitHub. Un dominio si scansiona solo dopo averne verificato la proprietà via DNS. I risultati di Nuclei, ZAP, Semgrep, Trivy e Gitleaks arrivano in un'unica lista ordinata per gravità.</span>
+            <li id="hackly"><a class="gate" href="https://hackly.web.ap.it/" data-o="4" data-t="B" data-cod="HKY" data-serv="Scansioni domini e repo" data-st="Open source">
+              <span class="g">B2</span><h3 class="n">Hackly</h3>
+              <p class="d">Scansioni di sicurezza self-hosted per domini e repository GitHub. Un dominio si scansiona solo dopo averne verificato la proprietà via DNS. I risultati di Nuclei, ZAP, Semgrep, Trivy e Gitleaks arrivano in un'unica lista ordinata per gravità.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>hackly.web.ap.it</span></a></li>
-            <li><a class="gate" href="https://checkin.web.ap.it/" data-o="10" data-t="B" data-cod="CKN" data-serv="Accesso unico SSO" data-st="Open source">
-              <span class="g">B3</span><span class="n">Checkin</span>
-              <span class="d">Portale di accesso single sign-on, self-hosted. Un account per persona e un solo punto d'ingresso per le applicazioni, via OpenID Connect. Passkey e secondo fattore, ruoli diversi per ogni applicazione, blocco dei tentativi ripetuti, audit log.</span>
+            <li id="checkin"><a class="gate" href="https://checkin.web.ap.it/" data-o="10" data-t="B" data-cod="CKN" data-serv="Accesso unico SSO" data-st="Open source">
+              <span class="g">B3</span><h3 class="n">Checkin</h3>
+              <p class="d">Portale di accesso single sign-on, self-hosted. Un account per persona e un solo punto d'ingresso per le applicazioni, via OpenID Connect. Passkey e secondo fattore, ruoli diversi per ogni applicazione, blocco dei tentativi ripetuti, audit log.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>checkin.web.ap.it</span></a></li>
           </ul>
         </section>
 
-        <section class="term" aria-labelledby="t-c">
+        <section class="term" id="terminal-c" aria-labelledby="t-c">
           <header class="sign"><span class="box" aria-hidden="true">C</span><h2 id="t-c">AI e sviluppo</h2><span class="where">Gate C1–C2</span></header>
           <ul>
-            <li><a class="gate" href="https://studio.web.ap.it/" data-o="2" data-t="C" data-cod="STD" data-serv="Agente AI per il team" data-st="Open source">
-              <span class="g">C1</span><span class="n">Studio</span>
-              <span class="d">Piattaforma self-hosted che riunisce su un solo server i progetti Laravel di un team. Ogni persona lavora con il proprio agente AI in un workspace dedicato. Migrazioni, push e deploy chiedono una conferma umana; i ruoli cambiano progetto per progetto.</span>
+            <li id="studio"><a class="gate" href="https://studio.web.ap.it/" data-o="2" data-t="C" data-cod="STD" data-serv="Agente AI per il team" data-st="Open source">
+              <span class="g">C1</span><h3 class="n">Studio</h3>
+              <p class="d">Piattaforma self-hosted che riunisce su un solo server i progetti Laravel di un team. Ogni persona lavora con il proprio agente AI in un workspace dedicato. Migrazioni, push e deploy chiedono una conferma umana; i ruoli cambiano progetto per progetto.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>studio.web.ap.it</span></a></li>
-            <li><a class="gate" href="https://larapilot.web.ap.it/" data-o="3" data-t="C" data-cod="LRP" data-serv="Sviluppo spec-driven" data-st="Open source">
-              <span class="g">C2</span><span class="n">Larapilot</span>
-              <span class="d">Pacchetto Laravel per lo sviluppo guidato dalle specifiche. Da un'idea a un PRD, a storie con criteri verificabili, a un piano per storia; l'agente AI scrive il codice e i test provano ogni criterio. Prima del rilascio controlla sicurezza e dipendenze.</span>
+            <li id="larapilot"><a class="gate" href="https://larapilot.web.ap.it/" data-o="3" data-t="C" data-cod="LRP" data-serv="Sviluppo spec-driven" data-st="Open source">
+              <span class="g">C2</span><h3 class="n">Larapilot</h3>
+              <p class="d">Pacchetto Laravel per lo sviluppo guidato dalle specifiche. Da un'idea a un PRD, a storie con criteri verificabili, a un piano per storia; l'agente AI scrive il codice e i test provano ogni criterio. Prima del rilascio controlla sicurezza e dipendenze.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>larapilot.web.ap.it</span></a></li>
           </ul>
         </section>
 
-        <section class="term" aria-labelledby="t-d">
+        <section class="term" id="terminal-d" aria-labelledby="t-d">
           <header class="sign"><span class="box" aria-hidden="true">D</span><h2 id="t-d">Statistiche e newsletter</h2><span class="where">Gate D1–D2</span></header>
           <ul>
-            <li><a class="gate" href="https://indiestats.web.ap.it/" data-o="9" data-t="D" data-cod="IDS" data-serv="Statistiche senza cookie" data-st="Open source">
-              <span class="g">D1</span><span class="n">IndieStats</span>
-              <span class="d">Statistiche web da installare sul proprio server, senza cookie e senza servizi di terze parti. Più siti in una sola dashboard, dati in tempo reale, eventi e obiettivi, esportazione in Excel e API REST. I dati restano nel tuo database.</span>
+            <li id="indiestats"><a class="gate" href="https://indiestats.web.ap.it/" data-o="9" data-t="D" data-cod="IDS" data-serv="Statistiche senza cookie" data-st="Open source">
+              <span class="g">D1</span><h3 class="n">IndieStats</h3>
+              <p class="d">Statistiche web da installare sul proprio server, senza cookie e senza servizi di terze parti. Più siti in una sola dashboard, dati in tempo reale, eventi e obiettivi, esportazione in Excel e API REST. I dati restano nel tuo database.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>indiestats.web.ap.it</span></a></li>
-            <li><a class="gate" href="https://newsletter.web.ap.it/" data-o="7" data-t="D" data-cod="NWS" data-serv="Invio newsletter" data-st="Open source">
-              <span class="g">D2</span><span class="n">Newsletter</span>
-              <span class="d">App Laravel self-hosted per creare e inviare newsletter con il tuo provider di posta. Gli iscritti restano nel tuo database. Editor a blocchi con anteprima, segmenti, automazioni e report scaricabili.</span>
+            <li id="newsletter"><a class="gate" href="https://newsletter.web.ap.it/" data-o="7" data-t="D" data-cod="NWS" data-serv="Invio newsletter" data-st="Open source">
+              <span class="g">D2</span><h3 class="n">Newsletter</h3>
+              <p class="d">App Laravel self-hosted per creare e inviare newsletter con il tuo provider di posta. Gli iscritti restano nel tuo database. Editor a blocchi con anteprima, segmenti, automazioni e report scaricabili.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>newsletter.web.ap.it</span></a></li>
           </ul>
         </section>
 
-        <section class="term" aria-labelledby="t-e">
+        <section class="term" id="terminal-e" aria-labelledby="t-e">
           <header class="sign"><span class="box" aria-hidden="true">E</span><h2 id="t-e">Altri progetti</h2><span class="where">Gate E1–E4</span></header>
           <ul>
-            <li><a class="gate" href="https://127001.it/" data-o="12" data-t="E" data-cod="127" data-serv="Localhost con dominio vero" data-st="Gratis">
-              <span class="g">E1</span><span class="n">127001.it</span>
-              <span class="d">DNS wildcard gratuito: qualsiasi sottodominio di 127001.it risolve su 127.0.0.1. Usi URL reali sul tuo localhost senza toccare il file hosts, utile per app multi-tenant e microservizi.</span>
+            <li id="127001"><a class="gate" href="https://127001.it/" data-o="12" data-t="E" data-cod="127" data-serv="Localhost con dominio vero" data-st="Gratis">
+              <span class="g">E1</span><h3 class="n">127001.it</h3>
+              <p class="d">DNS wildcard gratuito: qualsiasi sottodominio di 127001.it risolve su 127.0.0.1. Usi URL reali sul tuo localhost senza toccare il file hosts, utile per app multi-tenant e microservizi.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>127001.it</span></a></li>
-            <li><a class="gate" href="https://misterdev.it/" data-o="13" data-t="E" data-cod="MRD" data-serv="Strumenti per sviluppatori" data-st="Gratis">
-              <span class="g">E2</span><span class="n">misterdev.it</span>
-              <span class="d">Strumenti gratuiti per chi costruisce siti: controlli di sicurezza, velocità, privacy, SEO e accessibilità, un kit per la conformità GDPR, corsi, wiki e glossario.</span>
+            <li id="misterdev"><a class="gate" href="https://misterdev.it/" data-o="13" data-t="E" data-cod="MRD" data-serv="Strumenti per sviluppatori" data-st="Gratis">
+              <span class="g">E2</span><h3 class="n">misterdev.it</h3>
+              <p class="d">Strumenti gratuiti per chi costruisce siti: controlli di sicurezza, velocità, privacy, SEO e accessibilità, un kit per la conformità GDPR, corsi, wiki e glossario.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>misterdev.it</span></a></li>
-            <li><a class="gate" href="https://cernusco.city/" data-o="14" data-t="E" data-cod="CRN" data-serv="Portale cittadino" data-st="No profit">
-              <span class="g">E3</span><span class="n">cernusco.city</span>
-              <span class="d">Side project cittadino, senza scopo di lucro. Raccoglie da fonti pubbliche e locali notizie, meteo, farmacie di turno, qualità dell'aria, carburanti, eventi e mappa di Cernusco sul Naviglio.</span>
+            <li id="cernusco"><a class="gate" href="https://cernusco.city/" data-o="14" data-t="E" data-cod="CRN" data-serv="Portale cittadino" data-st="No profit">
+              <span class="g">E3</span><h3 class="n">cernusco.city</h3>
+              <p class="d">Side project cittadino, senza scopo di lucro. Raccoglie da fonti pubbliche e locali notizie, meteo, farmacie di turno, qualità dell'aria, carburanti, eventi e mappa di Cernusco sul Naviglio.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>cernusco.city</span></a></li>
-            <li><a class="gate" href="https://web.ap.it/" data-o="15" data-t="E" data-cod="WEB" data-serv="Sito personale e blog" data-st="Personale">
-              <span class="g">E4</span><span class="n">web.ap.it</span>
-              <span class="d">Il sito personale di Andrea: il blog, l'elenco di tutti i side project e il modulo per i contatti.</span>
+            <li id="web"><a class="gate" href="https://web.ap.it/" data-o="15" data-t="E" data-cod="WEB" data-serv="Sito personale e blog" data-st="Personale">
+              <span class="g">E4</span><h3 class="n">web.ap.it</h3>
+              <p class="d">Il sito personale di Andrea: il blog, l'elenco di tutti i side project e il modulo per i contatti.</p>
               <span class="u"><span class="box" aria-hidden="true"><svg class="ne"><use href="#ar"/></svg></span>web.ap.it</span></a></li>
           </ul>
         </section>
@@ -297,7 +579,6 @@
         <p class="note">Checkpoint gira dentro ogni scansione di repository di Hackly. Prima di un rilascio, Larapilot legge i risultati di Checkpoint e Hackly e gli errori di produzione raccolti da Boogle.</p>
       </div>
     </section>
-  </main>
 
   <section class="arr" id="arrivi" aria-labelledby="s-arr">
     <div class="in">
@@ -323,6 +604,7 @@
       </div>
     </div>
   </section>
+  </main>
 
   <footer class="foot">
     <span>© <span id="y">2026</span> Andrea Pollastri</span>
