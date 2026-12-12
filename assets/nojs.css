@@ -1,0 +1,2 @@
+/* Senza JavaScript il tabellone non ha righe: resta l'elenco dei terminal, che contiene tutti i link. */
+.board { display: none; }
