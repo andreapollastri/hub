@@ -67,20 +67,18 @@ svg.se { transform: rotate(45deg); }
 .way a { padding-block: 2px; text-decoration: none; border-bottom: 2px solid transparent; }
 .way a:hover { border-bottom-color: var(--nero); }
 .lead {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 23rem);
-  column-gap: clamp(14px, 2.2vw, 36px); align-items: end;
-  margin-top: clamp(28px, 4.4vw, 72px);
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(14px, 2.4vw, 40px); align-items: center;
+  margin-top: clamp(24px, 3.6vw, 60px);
 }
-.lead .box { --b: clamp(52px, 8.6vw, 140px); }
-.lead h1 { font-weight: 700; font-size: clamp(30px, 4.6vw, 76px); line-height: .98; letter-spacing: -.03em; text-wrap: balance; }
-.lead p { font-weight: 500; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.4; }
+.lead .box { --b: clamp(58px, 11.6vw, 184px); }
+.lead h1 { font-weight: 700; font-size: clamp(29px, 6.5vw, 106px); line-height: .98; letter-spacing: -.03em; text-wrap: balance; }
 
 /* ───────── Tabellone ───────── */
 .board { background: var(--nero); color: var(--bianco); padding: clamp(18px, 2vw, 30px) var(--pad) clamp(30px, 3.6vw, 60px); }
 .b-in { container-type: inline-size; }
 .b-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; }
 .b-name { font-weight: 700; font-size: clamp(24px, 2.3vw, 36px); letter-spacing: -.02em; color: var(--giallo); }
-.b-name span { margin-left: .4em; font-weight: 500; font-size: .6em; letter-spacing: 0; color: var(--spento); }
 .b-clock { display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 15px; color: var(--tenue); }
 .b-clock .fld { --cw: 19px; }
 
@@ -98,7 +96,7 @@ svg.se { transform: rotate(45deg); }
 .tabs button[aria-pressed="true"] .box { background: var(--nero); color: var(--giallo); }
 .find { margin-left: auto; }
 .find input {
-  width: min(260px, 100%); min-height: 38px; padding: 6px 12px;
+  width: min(220px, 100%); min-height: 38px; padding: 6px 12px;
   background: #121315; color: var(--bianco); border: 1.5px solid #3b3c40; border-radius: 6px;
   font-weight: 500; font-size: 15px;
 }
@@ -164,6 +162,9 @@ svg.se { transform: rotate(45deg); }
 .gate .u .box { --b: 26px; }
 .gate:hover, .gate:focus-visible { background: var(--giallo); }
 .gate:focus-visible { outline-offset: -3px; }
+/* hub.ap.it/#cipi, #studio…: la voce richiamata dal link si evidenzia */
+li[id] { scroll-margin-top: 12px; }
+li:target > .gate { background: var(--giallo); }
 
 /* ───────── Sicurezza e dati ───────── */
 .safe { background: var(--nero); color: var(--bianco); padding: clamp(40px, 6vw, 96px) var(--pad); }
@@ -222,8 +223,6 @@ svg.se { transform: rotate(45deg); }
 /* ───────── Schermi stretti ───────── */
 @media (max-width: 1000px) {
   .way { display: none; }
-  .lead { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
-  .lead p { grid-column: 1 / -1; margin-top: 16px; max-width: 34rem; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .trip .route { grid-column: 1 / -1; margin-top: 6px; }
