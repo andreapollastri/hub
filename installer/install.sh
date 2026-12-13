@@ -10,8 +10,8 @@
 #   3. asks for the first account (name, e-mail); the password is generated, or typed,
 #      and shown in the summary, before anything is installed, and again at the end
 #   4. asks whether anyone who reaches the site may register (no, unless you say yes)
-#   5. installs Hub with what it needs: Caddy (HTTPS certificates included), PHP, Git,
-#      Composer and Node (to build the interface), in /opt/hub; the data (database and
+#   5. installs Hub with what it needs: nginx and a Let's Encrypt certificate (certbot), PHP,
+#      Git, Composer and Node (to build the interface), in /opt/hub; the data (database and
 #      repositories) is in /var/lib/hub, and a backup of both is made every night
 #
 # Run it again on an installed server and it updates Hub instead (hub-admin update).
@@ -21,7 +21,8 @@
 #   HUB_DOMAIN=hub.example.com HUB_ADMIN_NAME="Ada" HUB_ADMIN_EMAIL=ada@example.com \
 #   HUB_ADMIN_PASSWORD=...  (empty: generated)  HUB_REGISTRATION=no  HUB_ASSUME_YES=1
 #
-# Also: HUB_SKIP_DNS_CHECK=1 · HUB_HTTP_ONLY=1 (plain HTTP, for a proxy in front of Hub)
+# Also: HUB_SKIP_DNS_CHECK=1 · HUB_HTTP_ONLY=1 (plain HTTP: no certificate, for a proxy in front of Hub)
+#       HUB_ACME_EMAIL=you@example.com (told to Let's Encrypt, for expiry notices; none is sent by default)
 #       HUB_REPO / HUB_BRANCH (default: this repository, branch platform)
 #
 set -Eeuo pipefail
@@ -234,9 +235,9 @@ case "${REGISTRATION,,}" in yes|true|1) REGISTRATION=true ;; *) REGISTRATION=fal
 unset HUB_REGISTRATION
 
 if [ "${HUB_HTTP_ONLY:-}" = 1 ]; then
-    APP_URL="http://$DOMAIN"; SITE_ADDRESS="http://$DOMAIN"
+    APP_URL="http://$DOMAIN"
 else
-    APP_URL="https://$DOMAIN"; SITE_ADDRESS="$DOMAIN"
+    APP_URL="https://$DOMAIN"
 fi
 
 printf '\n'
@@ -255,7 +256,7 @@ fi
 say "Packages"
 note "The details go to $LOG."
 apt_run update
-apt_run install ca-certificates curl gnupg git unzip openssl sqlite3 cron \
+apt_run install ca-certificates curl gnupg git unzip openssl sqlite3 cron nginx certbot python3-certbot-nginx \
     php-cli php-fpm php-sqlite3 php-mbstring php-xml php-curl php-zip php-bcmath php-intl composer
 
 PHP_VERSION=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
@@ -267,20 +268,6 @@ if [ "$(node_major)" -lt 20 ]; then
     note "Installing Node.js 22 (from NodeSource)…"
     curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >>"$LOG" 2>&1
     apt_run install nodejs
-fi
-
-if ! command -v caddy >/dev/null 2>&1; then
-    note "Installing Caddy…"
-    if curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg 2>>"$LOG" \
-        && curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list 2>>"$LOG" \
-        && apt_run update; then
-        :
-    else
-        warn "Caddy's own repository is not reachable: using the one of Ubuntu"
-        rm -f /etc/apt/sources.list.d/caddy-stable.list
-        apt_run update
-    fi
-    apt_run install caddy
 fi
 
 # Building the interface wants about 1.5 GB: a small server gets some swap
@@ -329,13 +316,13 @@ chmod 640 "$DATA_DIR/database.sqlite"
 say "Web server"
 INSTALLER=$APP_DIR/installer
 render "$INSTALLER/templates/fpm-pool.conf.tpl" "/etc/php/$PHP_VERSION/fpm/pool.d/hub.conf" DATA_DIR="$DATA_DIR"
-render "$INSTALLER/templates/Caddyfile.tpl" /etc/caddy/Caddyfile.hub SITE_ADDRESS="$SITE_ADDRESS" APP_DIR="$APP_DIR"
-if [ -s /etc/caddy/Caddyfile ] && ! grep -q 'Managed by the Hub installer' /etc/caddy/Caddyfile; then
-    cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.before-hub"
-    warn "the Caddyfile that was there is kept as /etc/caddy/Caddyfile.before-hub"
+render "$INSTALLER/templates/nginx-site.conf.tpl" /etc/nginx/sites-available/hub DOMAIN="$DOMAIN" APP_DIR="$APP_DIR"
+ln -sfn /etc/nginx/sites-available/hub /etc/nginx/sites-enabled/hub
+# nginx's own welcome site would answer for every other name: take it away, as the package suggests
+if [ -L /etc/nginx/sites-enabled/default ] && [ "$(readlink /etc/nginx/sites-enabled/default)" = /etc/nginx/sites-available/default ]; then
+    rm -f /etc/nginx/sites-enabled/default
 fi
-mv /etc/caddy/Caddyfile.hub /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >>"$LOG" 2>&1 || die "the Caddyfile is not valid: see $LOG"
+nginx -t >>"$LOG" 2>&1 || die "the nginx configuration is not valid: see $LOG"
 "php-fpm$PHP_VERSION" -t >>"$LOG" 2>&1 || die "the PHP-FPM configuration is not valid: see $LOG"
 
 # Written last, so a run that stops half way is not taken for an installation
@@ -375,20 +362,35 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: 
     ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
     note "the firewall lets ports 80 and 443 in"
 fi
-systemctl enable "php$PHP_VERSION-fpm" caddy >/dev/null 2>&1
+systemctl enable "php$PHP_VERSION-fpm" nginx >/dev/null 2>&1
 systemctl restart "php$PHP_VERSION-fpm"
-systemctl restart caddy
+systemctl restart nginx
 
-note "Waiting for $APP_URL (the certificate takes a few seconds)…"
+CERTIFICATE=ok
+if [ "${HUB_HTTP_ONLY:-}" != 1 ]; then
+    note "Asking Let's Encrypt for a certificate for $DOMAIN…"
+    # certbot adds the HTTPS server to the nginx site, sends HTTP to it, and renews by itself (certbot.timer)
+    acme_email=(--register-unsafely-without-email)
+    [ -n "${HUB_ACME_EMAIL:-}" ] && acme_email=(--email "$HUB_ACME_EMAIL")
+    if certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos "${acme_email[@]}" --redirect >>"$LOG" 2>&1; then
+        note "✓ certificate issued; it renews by itself"
+    else
+        CERTIFICATE=failed
+        warn "no certificate: is $DOMAIN pointing to $SERVER_IP, with ports 80 and 443 open? The end of $LOG says why."
+        warn "Until it is there Hub works on plain HTTP: do not sign in or use a token over it. Then:  certbot --nginx -d $DOMAIN"
+    fi
+fi
+
+note "Waiting for $APP_URL…"
 UP=0
-for _ in $(seq 1 30); do
+for _ in $(seq 1 10); do
     if curl -fsS --max-time 10 "$APP_URL/up" >/dev/null 2>&1; then UP=1; break; fi
     sleep 3
 done
 if [ "$UP" = 1 ]; then
     note "✓ Hub answers on $APP_URL"
-else
-    warn "Hub does not answer on $APP_URL yet. Check that $DOMAIN points to $SERVER_IP and that ports 80 and 443 are open; then: journalctl -u caddy -n 50"
+elif [ "$CERTIFICATE" = ok ]; then
+    warn "Hub does not answer on $APP_URL yet. Look at  /var/log/nginx/error.log  and  journalctl -u php$PHP_VERSION-fpm -n 50"
 fi
 
 # ---------------------------------------------------------------- done -------

@@ -4,8 +4,8 @@ user = hub
 group = hub
 
 listen = /run/php/hub.sock
-listen.owner = caddy
-listen.group = caddy
+listen.owner = www-data
+listen.group = www-data
 listen.mode = 0660
 
 pm = dynamic
