@@ -1,0 +1,487 @@
+
+</div>
+</main>
+</div>
+</div>
+
+<!-- ============ DIALOGS ============ -->
+<style>
+.cmdk{width:min(34rem,calc(100% - 2rem));margin-top:4rem}.cmdk-in{display:flex;align-items:center;gap:.5rem;padding:0 1rem;border-bottom:1px solid var(--border)}.cmdk-in:focus-within{box-shadow:inset 0 -2px 0 var(--ring)}
+.cmdk-in input{flex:1;min-width:0;height:3rem;border:0;outline:0;background:transparent}.cmdk-list{padding:.375rem;max-height:20rem;overflow:auto}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}@media (max-width:520px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+</style>
+
+<dialog class="dialog" id="dlg-project" aria-labelledby="dlg-project-t"><form data-toast="Project created|Add a repository or import one from GitHub to get started.">
+<div><h2 id="dlg-project-t">New project</h2><p class="muted">Repositories, packages, secrets and environments live inside a project.</p></div>
+<div class="field"><label class="label" for="np-name">Name</label><input class="input" id="np-name" placeholder="Customer Portal" required></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="np-type">Stack</label><select class="select" id="np-type"><option>Laravel</option><option>Symfony</option><option>WordPress</option><option>Composer package</option><option>Other PHP</option></select></div>
+<div class="field"><label class="label" for="np-vis">Visibility</label><select class="select" id="np-vis"><option>Private</option><option>Internal, all members</option></select></div>
+</div>
+<label class="check"><input type="checkbox" id="np-ci" checked>Start with the recommended pipeline: Pest, PHPStan, Pint, Checkpoint</label>
+<label class="check"><input type="checkbox" id="np-gh">Mirror the first repository to GitHub</label>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Create project</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-clone" aria-labelledby="dlg-clone-t"><div class="dlg">
+<div><h2 id="dlg-clone-t">Clone shop-api</h2><p class="muted">Authenticate with an SSH key or an access token from your account.</p></div>
+<div class="field"><label class="label" for="cl-ssh">SSH</label><div class="row"><input class="input mono" id="cl-ssh" readonly value="git@hub.acme.dev:shop/shop-api.git"><button class="btn btn-outline" data-copy="git@hub.acme.dev:shop/shop-api.git">Copy</button></div></div>
+<div class="field"><label class="label" for="cl-https">HTTPS</label><div class="row"><input class="input mono" id="cl-https" readonly value="https://hub.acme.dev/shop/shop-api.git"><button class="btn btn-outline" data-copy="https://hub.acme.dev/shop/shop-api.git">Copy</button></div></div>
+<div class="dlg-f"><button class="btn btn-outline" data-close>Close</button></div>
+</div></dialog>
+
+<dialog class="dialog" id="dlg-commit" aria-labelledby="dlg-commit-t"><form data-run="commit">
+<div><h2 id="dlg-commit-t">Commit changes</h2><p class="muted">The pipeline starts as soon as the commit lands.</p></div>
+<div class="field"><label class="label" for="cm-msg">Commit message</label><input class="input" id="cm-msg" value="Update pipeline file" required></div>
+<label class="check"><input type="radio" name="cm-mode" id="cm-mode-branch" checked>Create a new branch and open a pull request</label>
+<div class="field"><label class="label" for="cm-branch">Branch name</label><input class="input mono" id="cm-branch" value="hub/update-pipeline-file" required></div>
+<label class="check muted"><input type="radio" name="cm-mode" id="cm-mode-main" disabled>Commit directly to main (protected branch)</label>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Commit changes</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-deploy" aria-labelledby="dlg-deploy-t"><form data-run="deploy">
+<div><h2 id="dlg-deploy-t">New deployment</h2><p class="muted">Gates run first. The release goes live only if every gate passes.</p></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="dp-project">Project</label><select class="select" id="dp-project"><option>Shop Platform · shop-api</option><option>Billing Service</option><option>Partner Portal</option></select></div>
+<div class="field"><label class="label" for="dp-env">Environment</label><select class="select" id="dp-env"><option>production · prod-01</option><option>staging · stg-01</option></select></div>
+</div>
+<div class="field"><label class="label" for="dp-ref">Branch, tag or commit</label><input class="input mono" id="dp-ref" value="main" required></div>
+<label class="check"><input type="checkbox" id="dp-snap" checked>Take a database snapshot before migrations</label>
+<label class="check"><input type="checkbox" id="dp-rb" checked>Roll back automatically if verification fails</label>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Start deployment</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-rollback" aria-labelledby="dlg-rollback-t"><form data-toast="Rolled back to r-213|Switched in 1.2 s with 0 s downtime. The database was left untouched.">
+<div><h2 id="dlg-rollback-t">Roll back production?</h2><p class="muted">Cipi points the app back at release <span class="mono">r-213</span>, which is still on the server. Migrations are not reverted.</p></div>
+<div class="field"><label class="label" for="rb-why">Reason, kept in the audit log</label><input class="input" id="rb-why" placeholder="Checkout errors after r-214"></div>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-destructive">Roll back</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-server" aria-labelledby="dlg-server-t"><form data-toast="Server connected|6 apps found on Cipi. Link them to environments to deploy from Hub.">
+<div><h2 id="dlg-server-t">Connect a Cipi server</h2><p class="muted">Create an API token on the server and paste it here. Hub encrypts it and never shows it again.</p></div>
+<div class="field"><label class="label" for="sv-name">Name</label><input class="input" id="sv-name" placeholder="prod-02" required></div>
+<div class="field"><label class="label" for="sv-url">Cipi API URL</label><input class="input mono" id="sv-url" type="url" placeholder="https://prod-02.acme.dev" required></div>
+<div class="field"><label class="label" for="sv-token">API token</label><input class="input mono" id="sv-token" type="password" autocomplete="off" placeholder="Paste the token" required><span class="hint">Needs permission to manage apps, deploys, SSL and environment files.</span></div>
+<div class="row wrap"><button type="button" class="btn btn-outline btn-sm" data-run="testconn">Test connection</button><span class="badge b-ok" id="sv-test" hidden>{i:check}Reachable, token accepted, 6 apps</span></div>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Connect server</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-package" aria-labelledby="dlg-package-t"><form data-toast="Package added|Versions are published automatically when a tag passes the pipeline.">
+<div><h2 id="dlg-package-t">Add package</h2><p class="muted">Publish from a Hub repository, mirror an upstream package, or upload a build.</p></div>
+<div class="field"><label class="label" for="pk-src">Source</label><select class="select" id="pk-src"><option>Hub repository with a composer.json</option><option>Mirror from packagist.org</option><option>Mirror from a Git URL</option><option>Upload a zip artifact</option></select></div>
+<div class="field"><label class="label" for="pk-repo">Repository or package name</label><input class="input mono" id="pk-repo" placeholder="shop/shop-contracts" required></div>
+<label class="check"><input type="checkbox" id="pk-auto" checked>Publish a version for every tag that passes the pipeline</label>
+<label class="check"><input type="checkbox" id="pk-dev">Expose branches as dev versions</label>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Add package</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-sync" aria-labelledby="dlg-sync-t"><form data-toast="Repository connected|The first sync has started. Hub keeps both sides up to date from now on.">
+<div><h2 id="dlg-sync-t">Connect a GitHub repository</h2><p class="muted">Import an existing repository, or mirror a Hub repository to GitHub.</p></div>
+<div class="field"><label class="label" for="sy-gh">GitHub repository</label><input class="input mono" id="sy-gh" placeholder="acme-oss/php-sdk" required></div>
+<div class="field"><label class="label" for="sy-hub">Hub project</label><select class="select" id="sy-hub"><option>Create a new project</option><option>PHP SDK</option><option>Shop Platform</option><option>Internal Tools</option></select></div>
+<div class="field"><label class="label" for="sy-dir">Direction</label><select class="select" id="sy-dir"><option>Two-way: work in Hub, accept GitHub contributions</option><option>Push only: Hub to GitHub</option><option>Pull only: GitHub to Hub</option></select></div>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Connect</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-secret" aria-labelledby="dlg-secret-t"><form data-toast="Secret saved|It is available to the next pipeline run. The value cannot be read back.">
+<div><h2 id="dlg-secret-t">New secret</h2><p class="muted">Encrypted before it is stored. You can replace it later, not read it.</p></div>
+<div class="field"><label class="label" for="sc-name">Name</label><input class="input mono" id="sc-name" placeholder="MAILGUN_SECRET" required></div>
+<div class="field"><label class="label" for="sc-value">Value</label><textarea class="textarea mono" id="sc-value" rows="3" required></textarea></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="sc-scope">Scope</label><select class="select" id="sc-scope"><option>Workspace</option><option>Project: Shop Platform</option><option>Environment: production</option><option>Environment: staging</option></select></div>
+<div class="field"><label class="label" for="sc-use">Available to</label><select class="select" id="sc-use"><option>Pipelines and deployments</option><option>Pipelines only</option><option>Deployments only</option></select></div>
+</div>
+<label class="check"><input type="checkbox" id="sc-prot" checked>Only on protected branches and tags</label>
+<label class="check"><input type="checkbox" id="sc-env">Write to the app's .env on Cipi at deploy time</label>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Save secret</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-webhook" aria-labelledby="dlg-webhook-t"><form data-toast="Webhook created|A ping event was queued to check the endpoint.">
+<div><h2 id="dlg-webhook-t">New webhook</h2><p class="muted">Hub signs every payload with HMAC SHA-256 in the <span class="mono">X-Hub-Signature-256</span> header.</p></div>
+<div class="field"><label class="label" for="wh-url">Payload URL</label><input class="input mono" id="wh-url" type="url" placeholder="https://example.com/hooks/hub" required></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="wh-secret">Secret</label><input class="input mono" id="wh-secret" type="password" autocomplete="off"></div>
+<div class="field"><label class="label" for="wh-scope">Scope</label><select class="select" id="wh-scope"><option>Workspace</option><option>Shop Platform</option><option>PHP SDK</option></select></div>
+</div>
+<fieldset class="col"><legend class="label" style="padding:0;margin-bottom:.375rem">Events</legend>
+<div class="fgrid">
+<label class="check"><input type="checkbox" id="wh-e1" checked><span class="mono">push</span></label>
+<label class="check"><input type="checkbox" id="wh-e2" checked><span class="mono">pull_request</span></label>
+<label class="check"><input type="checkbox" id="wh-e3" checked><span class="mono">pipeline</span></label>
+<label class="check"><input type="checkbox" id="wh-e4" checked><span class="mono">deployment</span></label>
+<label class="check"><input type="checkbox" id="wh-e5"><span class="mono">package</span></label>
+<label class="check"><input type="checkbox" id="wh-e6"><span class="mono">security_advisory</span></label>
+<label class="check"><input type="checkbox" id="wh-e7"><span class="mono">member</span></label>
+<label class="check"><input type="checkbox" id="wh-e8"><span class="mono">backup</span></label>
+</div></fieldset>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Create webhook</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-token" aria-labelledby="dlg-token-t"><form data-run="token">
+<div><h2 id="dlg-token-t">New fine-grained token</h2><p class="muted">Give it only the access it needs. You see the token once.</p></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="tk-name">Token name</label><input class="input" id="tk-name" placeholder="deploy-script" required></div>
+<div class="field"><label class="label" for="tk-exp">Expiration</label><select class="select" id="tk-exp"><option>30 days</option><option>7 days</option><option>90 days</option><option>1 year</option><option>No expiration</option></select></div>
+</div>
+<div class="field"><label class="label" for="tk-access">Project access</label><select class="select" id="tk-access"><option>All projects</option><option>Only Shop Platform</option><option>Only PHP SDK</option></select></div>
+<fieldset class="col"><legend class="label" style="padding:0;margin-bottom:.375rem">Permissions</legend>
+<div class="fgrid">
+<div class="field"><label class="hint" for="tk-p1">Contents</label><select class="select" id="tk-p1"><option>Read and write</option><option>Read-only</option><option>No access</option></select></div>
+<div class="field"><label class="hint" for="tk-p2">Pull requests</label><select class="select" id="tk-p2"><option>Read-only</option><option>Read and write</option><option>No access</option></select></div>
+<div class="field"><label class="hint" for="tk-p3">Pipelines</label><select class="select" id="tk-p3"><option>Read-only</option><option>Read and write</option><option>No access</option></select></div>
+<div class="field"><label class="hint" for="tk-p4">Deployments</label><select class="select" id="tk-p4"><option>No access</option><option>Read-only</option><option>Read and write</option></select></div>
+<div class="field"><label class="hint" for="tk-p5">Packages</label><select class="select" id="tk-p5"><option>Read-only</option><option>Read and write</option><option>No access</option></select></div>
+<div class="field"><label class="hint" for="tk-p6">Secrets</label><select class="select" id="tk-p6"><option>No access</option><option>Write-only</option></select></div>
+</div></fieldset>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Generate token</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-token-done" aria-labelledby="dlg-token-done-t"><div class="dlg">
+<div><h2 id="dlg-token-done-t">Copy your token now</h2><p class="muted">Hub stores only a hash. If you lose the token, generate a new one.</p></div>
+<pre class="code" id="tk-value"></pre>
+<div class="dlg-f"><button class="btn btn-outline" data-copy-from="#tk-value">Copy token</button><button class="btn btn-primary" data-close>Done</button></div>
+</div></dialog>
+
+<dialog class="dialog" id="dlg-invite" aria-labelledby="dlg-invite-t"><form data-toast="Invitation created|The real app emails a sign-up link that expires in 7 days.">
+<div><h2 id="dlg-invite-t">Invite member</h2><p class="muted">New members set up two-factor sign-in before they can push.</p></div>
+<div class="field"><label class="label" for="iv-email">Email</label><input class="input" id="iv-email" type="email" placeholder="name@acme.dev" required></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="iv-role">Role</label><select class="select" id="iv-role"><option>Developer</option><option>Reviewer</option><option>Admin</option><option>Guest</option></select></div>
+<div class="field"><label class="label" for="iv-proj">Projects</label><select class="select" id="iv-proj"><option>All projects</option><option>Shop Platform</option><option>PHP SDK</option></select></div>
+</div>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Create invitation</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-dest" aria-labelledby="dlg-dest-t"><form data-toast="Destination added|A test file was written and read back successfully.">
+<div><h2 id="dlg-dest-t">Add backup destination</h2><p class="muted">Backups are encrypted on this server before they are uploaded.</p></div>
+<div data-tabs>
+<div class="tabs-list" role="tablist"><button type="button" class="tab" role="tab" aria-selected="true" data-tab="s3">S3-compatible</button><button type="button" class="tab" role="tab" aria-selected="false" data-tab="sftp">SFTP</button></div>
+<div class="tab-panel" data-panel="s3">
+<div class="field"><label class="label" for="bd-endpoint">Endpoint</label><input class="input mono" id="bd-endpoint" placeholder="https://s3.example.com"></div>
+<div class="fgrid">
+<div class="field"><label class="label" for="bd-bucket">Bucket</label><input class="input mono" id="bd-bucket" placeholder="acme-hub-backups"></div>
+<div class="field"><label class="label" for="bd-region">Region</label><input class="input mono" id="bd-region" placeholder="eu-central-1"></div>
+<div class="field"><label class="label" for="bd-key">Access key ID</label><input class="input mono" id="bd-key" autocomplete="off"></div>
+<div class="field"><label class="label" for="bd-secret">Secret access key</label><input class="input mono" id="bd-secret" type="password" autocomplete="off"></div>
+</div>
+</div>
+<div class="tab-panel" data-panel="sftp" hidden>
+<div class="fgrid">
+<div class="field"><label class="label" for="bd-host">Host</label><input class="input mono" id="bd-host" placeholder="backup.acme.dev"></div>
+<div class="field"><label class="label" for="bd-port">Port</label><input class="input mono" id="bd-port" value="22"></div>
+<div class="field"><label class="label" for="bd-user">User</label><input class="input mono" id="bd-user" placeholder="hub"></div>
+<div class="field"><label class="label" for="bd-path">Path</label><input class="input mono" id="bd-path" placeholder="/srv/backups/hub"></div>
+</div>
+<div class="field"><label class="label" for="bd-auth">Authentication</label><select class="select" id="bd-auth"><option>SSH key generated by Hub</option><option>Password</option></select></div>
+</div>
+</div>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-primary">Add destination</button></div>
+</form></dialog>
+
+<dialog class="dialog" id="dlg-restore" aria-labelledby="dlg-restore-t"><form data-toast="Restore prepared|Hub enters maintenance mode, restores, verifies checksums, then comes back online.">
+<div><h2 id="dlg-restore-t">Restore from backup</h2><p class="muted">Backup of 13 Dec, 02:00 UTC · 4.8 GB · checksum verified.</p></div>
+<div class="col">
+<label class="check"><input type="checkbox" id="rs-1" checked>Git repositories</label>
+<label class="check"><input type="checkbox" id="rs-2" checked>Database</label>
+<label class="check"><input type="checkbox" id="rs-3" checked>Package registry</label>
+<label class="check"><input type="checkbox" id="rs-4">Secrets vault (needs the owner recovery key)</label>
+</div>
+<div class="field"><label class="label" for="rs-target">Restore to</label><select class="select" id="rs-target"><option>This server</option><option>A new server, for disaster recovery</option></select></div>
+<div class="dlg-f"><button type="button" class="btn btn-outline" data-close>Cancel</button><button class="btn btn-destructive">Restore</button></div>
+</form></dialog>
+
+<dialog class="dialog cmdk" id="cmdk" aria-label="Command menu">
+<div class="cmdk-in">{i:search}<input id="cmdk-q" placeholder="Type a command or search…" autocomplete="off" aria-label="Search commands"></div>
+<div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $('#app'), main = $('#main'), root = document.documentElement, run = {};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const badge = (cls, txt) => `<span class="badge ${cls}">${txt}</span>`;
+const SEP = `{i:chevron}`;
+const mobile = () => matchMedia('(max-width:860px)').matches;
+
+/* ---------- toast ---------- */
+function toast(title, desc) {
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+  const a = document.createElement('div'); a.className = 'fw'; a.textContent = title; t.append(a);
+  if (desc) { const b = document.createElement('div'); b.className = 'muted'; b.textContent = desc; t.append(b); }
+  $('#toasts').append(t); setTimeout(() => t.remove(), 5000);
+}
+
+/* ---------- syntax highlighting: highlight.js when it loaded, plain text otherwise ---------- */
+function hl(el, lang) {
+  if (!window.hljs || !lang || !hljs.getLanguage(lang)) return;
+  try { el.innerHTML = hljs.highlight(el.textContent, { language: lang, ignoreIllegals: true }).value; } catch (e) {}
+}
+const setLine = (sel, txt) => { const el = $(sel); el.textContent = txt; hl(el, 'php'); };
+
+/* ---------- views ---------- */
+function show(name) {
+  const v = document.getElementById('v-' + name); if (!v) return;
+  $$('.view.active').forEach(x => x.classList.remove('active')); v.classList.add('active');
+  $$('a[data-nav]').forEach(a => a.dataset.nav === v.dataset.nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $$('.sb-group').forEach(d => { if ($('[aria-current="page"]', d)) d.open = true; });
+  const pt = v.dataset.ptab; $('#phead').hidden = !pt;
+  $$('#phead .pnav a').forEach(a => pt && a.dataset.ptab === pt ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const parts = (v.dataset.crumbs || '').split('>');
+  $('#crumbs').innerHTML = parts.map((p, n) => { const [label, to] = p.split('|'); return n < parts.length - 1 ? `<a href="#${to}">${label}</a>` : `<b>${label}</b>`; }).join(SEP);
+  main.scrollTop = 0; app.classList.remove('open');
+}
+const go = name => { try { location.hash = name; } catch (e) {} show(name); };
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+/* ---------- tabs, copy ---------- */
+function pick(tab) {
+  const box = tab.closest('[data-tabs]'); if (!box) return;
+  $$('[role="tab"]', box).filter(t => t.closest('[data-tabs]') === box).forEach(t => t.setAttribute('aria-selected', t === tab));
+  $$('.tab-panel', box).filter(p => p.closest('[data-tabs]') === box).forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
+}
+function copy(text, b) {
+  if (b.dataset.busy) return; b.dataset.busy = '1';
+  const old = b.innerHTML, done = ok => { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.innerHTML = old; delete b.dataset.busy; }, 1400); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
+}
+const progress = (el, ms, done) => {
+  const bar = $('i', el); el.hidden = false; bar.style.width = '0%'; let p = 0;
+  const id = setInterval(() => { p += 100 / (ms / 100); bar.style.width = Math.min(p, 100) + '%'; if (p >= 100) { clearInterval(id); setTimeout(done, 250); } }, 100);
+};
+
+/* ---------- delegated events ---------- */
+document.addEventListener('click', e => {
+  if (app.classList.contains('open') && !e.target.closest('#sidebar,#sb-toggle')) app.classList.remove('open');
+  const a = e.target.closest('a[href^="#"]');
+  if (a) { const n = a.getAttribute('href').slice(1); if (document.getElementById('v-' + n)) { e.preventDefault(); go(n); } return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.matches('[role="tab"]')) pick(b);
+  if (b.matches('.switch')) b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true');
+  if (b.dataset.close !== undefined) b.closest('dialog').close();
+  if (b.dataset.open) { const d = document.getElementById(b.dataset.open); if (d && !d.open) d.showModal(); }
+  if (b.dataset.copy) copy(b.dataset.copy, b);
+  if (b.dataset.copyFrom) copy($(b.dataset.copyFrom).textContent, b);
+  if (b.dataset.toast) toast(...b.dataset.toast.split('|'));
+  if (b.dataset.run && run[b.dataset.run]) run[b.dataset.run](b);
+});
+document.addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target, d = f.closest('dialog'); if (d) d.close();
+  if (f.dataset.toast) toast(...f.dataset.toast.split('|'));
+  if (f.dataset.run && run[f.dataset.run]) run[f.dataset.run](f);
+});
+$('#sb-toggle').addEventListener('click', () => app.classList.toggle(mobile() ? 'open' : 'collapsed'));
+run.theme = () => { const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; root.dataset.theme = dark ? 'light' : 'dark'; };
+$('#theme').addEventListener('click', run.theme);
+
+/* ---------- projects filter ---------- */
+const pf = $('#project-filter');
+if (pf) pf.addEventListener('input', () => {
+  const q = pf.value.trim().toLowerCase(); let n = 0;
+  $$('#project-grid .pcard').forEach(c => { const ok = c.textContent.toLowerCase().includes(q); c.hidden = !ok; n += ok; });
+  $('#project-count').textContent = n + (n === 1 ? ' project' : ' projects');
+});
+
+/* ---------- editor ---------- */
+const ed = $('#ed-text');
+if (ed) {
+  const gut = $('#ed-gutter'), files = { '.hub.yml': ed.value };
+  files['app/Http/Controllers/RefundController.php'] = String.raw`<?php
+
+namespace App\Http\Controllers;
+
+use App\Events\RefundRequested;
+use App\Http\Requests\StoreRefundRequest;
+use App\Http\Resources\RefundResource;
+use App\Models\Order;
+use Brick\Money\Money;
+
+class RefundController extends Controller
+{
+    public function store(StoreRefundRequest $request, Order $order)
+    {
+        $amount = Money::ofMinor($request->integer('amount'), $order->currency);
+
+        abort_if($amount->isGreaterThan($order->refundableAmount()), 422, 'Amount exceeds the refundable total');
+
+        $refund = $order->refunds()->create(['amount' => $amount]);
+
+        RefundRequested::dispatch($refund);
+
+        return new RefundResource($refund);
+    }
+}
+`;
+  files['routes/api.php'] = String.raw`<?php
+
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\RefundController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware(['auth:sanctum', 'throttle:api'])->prefix('v2')->group(function () {
+    Route::apiResource('orders', OrderController::class)->only(['index', 'show', 'store']);
+    Route::post('orders/{order}/refunds', [RefundController::class, 'store']);
+});
+`;
+  files['composer.json'] = `{
+    "name": "acme/shop-api",
+    "type": "project",
+    "require": {
+        "php": "^8.4",
+        "laravel/framework": "*",
+        "acme/shop-contracts": "^1.9",
+        "acme/shop-sdk": "^2.4"
+    },
+    "require-dev": {
+        "pestphp/pest": "*",
+        "larastan/larastan": "*",
+        "laravel/pint": "*",
+        "andreapollastri/checkpoint": "*"
+    },
+    "repositories": [
+        { "type": "composer", "url": "https://hub.acme.dev/packages" }
+    ]
+}
+`;
+  let cur = '.hub.yml';
+  const code = $('#ed-code'), back = code.parentElement, langOf = f => f.endsWith('.php') ? 'php' : f.endsWith('.json') ? 'json' : 'yaml';
+  const lines = () => { gut.textContent = ed.value.split('\n').map((_, n) => n + 1).join('\n'); code.textContent = ed.value + '\n'; hl(code, langOf(cur)); };
+  ed.addEventListener('input', () => { files[cur] = ed.value; lines(); $('#ed-dirty').hidden = false; });
+  ed.addEventListener('scroll', () => { gut.scrollTop = back.scrollTop = ed.scrollTop; back.scrollLeft = ed.scrollLeft; });
+  $$('#ed-tree button').forEach(b => b.addEventListener('click', () => {
+    cur = b.dataset.file; ed.value = files[cur]; ed.scrollTop = 0; $('#ed-path').textContent = cur; lines();
+    $$('#ed-tree button').forEach(x => x.setAttribute('aria-current', x === b));
+  }));
+  lines(); back.parentElement.classList.add('hl');
+}
+run.commit = () => {
+  const d = $('#ed-dirty'); if (d) d.hidden = true;
+  toast('Changes committed', 'Branch ' + $('#cm-branch').value + ' pushed, pull request #44 opened, pipeline started.'); go('project-pulls');
+};
+
+/* ---------- pull request ---------- */
+const fixed = new Set();
+const prState = () => {
+  const ok = fixed.has('stan');
+  $('#pr-checks-d').textContent = (3 + fixed.size) + ' of 5 passed'; $('#pr-merge').disabled = !ok;
+  $('#pr-merge-d').textContent = !ok ? 'Blocked: PHPStan must pass. 1 approval of 1 received.' : fixed.has('pint') ? 'All checks passed. 1 approval of 1 received.' : 'Ready to merge. Pint still has 1 optional fix.';
+};
+run.prfix = b => {
+  const k = b.dataset.fix; b.closest('.note').hidden = true;
+  toast(k === 'pint' ? 'Pint fix applied' : 'Suggestion applied', 'Committed to feature/refunds by hub-bot. Checks are running again.');
+  if (k === 'pint') { setLine('#pr-line-pint', "        $refund = $order->refunds()->create(['amount' => $amount]);"); $('#chk-pint').innerHTML = badge('b-ok', 'Clean'); fixed.add(k); prState(); }
+  else { setLine('#pr-line-stan', "            abort(422, 'Amount exceeds the refundable total');"); $('#chk-stan').innerHTML = badge('b-info', 'Running'); setTimeout(() => { $('#chk-stan').innerHTML = badge('b-ok', '0 errors'); fixed.add(k); prState(); }, 1200); }
+};
+run.merge = b => {
+  b.disabled = true; b.textContent = 'Merged'; const s = $('#pr-state'); s.className = 'badge b-info'; s.textContent = 'Merged';
+  $('#pr-merge-d').textContent = 'Squashed into main as 9d2c4f7. The preview environment was removed.';
+  toast('Merged into main', 'Pipeline #285 started. Staging deploys automatically when the gates pass.');
+};
+
+/* ---------- deployments ---------- */
+let deploying = false, rel = 214;
+run.deploy = () => {
+  go('deployments'); const tab = $('#deploy-tabs [data-tab="flow"]'), steps = $$('#flow .step'), log = $('#flow-log');
+  if (!tab || deploying) return; pick(tab); deploying = true;
+  const next = rel + 1, lines = [
+    'gates    pest 412 passed · phpstan 0 errors · checkpoint 0 high · composer audit clean',
+    'build    r-' + next + ' built next to r-' + rel + ' (composer install --no-dev, assets compiled)',
+    'migrate  database snapshot taken · 1 migration ran in 0.4 s',
+    'warm-up  config, route and view cache · health check /up → 200 in 41 ms',
+    'switch   current → r-' + next + ' (atomic) · queue workers restarted gracefully',
+    'verify   6 smoke tests passed · error rate 0.00% over 60 s',
+    'keep     r-' + next + ' is live · downtime 0 s · last 5 releases kept'];
+  steps.forEach(s => { s.className = 'step todo'; }); log.textContent = '$ hub deploy shop-platform production --ref main\n';
+  let n = 0;
+  const tick = () => {
+    if (n > 0) steps[n - 1].className = 'step done';
+    if (n === steps.length) {
+      rel = next; deploying = false;
+      const r = $('#env-prod-rel'); if (r) r.textContent = 'r-' + rel + ' · a3f9c21';
+      $('#deploy-rows').insertAdjacentHTML('afterbegin', `<tr><td class="mono">r-${rel}</td><td>Shop Platform · production</td><td class="mono">a3f9c21</td><td>${badge('b-ok', '4 of 4 passed')}</td><td class="num">0 s</td><td class="num">1 min 12 s</td><td>Andrea P.</td><td>${badge('b-ok', 'Live')}</td><td class="r"></td></tr>`);
+      toast('r-' + rel + ' is live on production', 'All gates passed. Switched with 0 s downtime.'); return;
+    }
+    steps[n].className = 'step run'; log.textContent += lines[n] + '\n'; n++; setTimeout(tick, 850);
+  };
+  tick();
+};
+
+/* ---------- security, backups, servers, api, secrets, tokens ---------- */
+run.scan = () => {
+  go('security'); const p = $('#scan-progress'); if (!p || !p.hidden) return;
+  $('#scan-label').textContent = 'Scanning 6 projects: dependencies, code, secrets…';
+  progress(p, 2600, () => { p.hidden = true; $('#scan-label').textContent = 'Last scan: just now · 6 projects · 0 new findings'; toast('Scan complete', 'No new findings. 3 open advisories are unchanged.'); });
+};
+run.backup = () => {
+  const p = $('#bk-progress'); if (!p || !p.hidden) return;
+  $('#bk-label').textContent = 'Backing up repositories, database, packages and vault…';
+  progress(p, 3000, () => {
+    p.hidden = true; $('#bk-label').textContent = 'Last backup: just now · 4.8 GB · uploaded to S3 and SFTP';
+    $('#backup-rows').insertAdjacentHTML('afterbegin', `<tr><td class="nowrap">Just now</td><td>Manual</td><td class="num">4.8 GB</td><td>${badge('b-ok', 'Uploaded')}</td><td>${badge('b-ok', 'Uploaded')}</td><td class="num">3 min 02 s</td><td>${badge('b-ok', 'Verified')}</td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-restore">Restore</button></td></tr>`);
+    toast('Backup finished', 'The encrypted archive is on both destinations and passed verification.');
+  });
+};
+run.testconn = b => { b.disabled = true; b.textContent = 'Testing…'; setTimeout(() => { b.disabled = false; b.textContent = 'Test connection'; $('#sv-test').hidden = false; }, 900); };
+run.tryapi = () => { const r = $('#api-resp'); if (r) r.hidden = false; };
+run.reveal = b => {
+  const c = $('.val', b.closest('tr')), on = c.dataset.on === '1';
+  c.textContent = on ? '••••••••••••' : c.dataset.v; c.dataset.on = on ? '' : '1'; b.textContent = on ? 'Reveal' : 'Hide';
+  if (!on) toast('Secret revealed', 'This read was written to the audit log.');
+};
+run.revoke = b => { $('.st', b.closest('tr')).innerHTML = badge('b-err', 'Revoked'); b.disabled = true; toast('Token revoked', 'Requests that use it now get 401 Unauthorized.'); };
+run.token = () => {
+  const name = $('#tk-name').value.trim() || 'new-token', abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const tok = 'hub_pat_' + Array.from({ length: 32 }, () => abc[Math.random() * 36 | 0]).join(''), rows = $('#token-rows');
+  if (rows) rows.insertAdjacentHTML('afterbegin', `<tr><td class="fw">${esc(name)}</td><td>${esc($('#tk-access').value)}</td><td class="muted">Contents, pull requests, pipelines, packages</td><td>${esc($('#tk-exp').value)}</td><td class="muted">Never used</td><td class="st">${badge('b-ok', 'Active')}</td><td class="r"><button class="btn btn-outline btn-sm" data-run="revoke">Revoke</button></td></tr>`);
+  $('#tk-value').textContent = tok; go('tokens'); $('#dlg-token-done').showModal();
+};
+
+/* ---------- audit log ---------- */
+const aq = $('#audit-q');
+if (aq) {
+  const filter = () => {
+    const q = aq.value.trim().toLowerCase(), who = $('#audit-actor').value, cat = $('#audit-cat').value; let n = 0;
+    $$('#audit-rows tr').forEach(r => { const ok = (!q || r.textContent.toLowerCase().includes(q)) && (!who || r.dataset.actor === who) && (!cat || r.dataset.cat === cat); r.hidden = !ok; n += ok; });
+    $('#audit-count').textContent = n + (n === 1 ? ' event' : ' events');
+  };
+  ['#audit-q', '#audit-actor', '#audit-cat'].forEach(s => $(s).addEventListener('input', filter));
+}
+run.auditcsv = b => {
+  const rows = $$('#audit-rows tr').filter(r => !r.hidden).map(r => $$('td', r).map(td => '"' + td.textContent.trim().replace(/"/g, '""') + '"').join(','));
+  copy(['time_utc,actor,event,target,source,ip,result', ...rows].join('\n'), b);
+};
+
+/* ---------- command menu ---------- */
+const cmd = $('#cmdk'), q = $('#cmdk-q'), list = $('#cmdk-list');
+const items = [...$$('a[data-nav][title]').map(a => ({ label: 'Go to ' + a.title, go: a.getAttribute('href').slice(1) })),
+  { label: 'Open project: Shop Platform', go: 'project' }, { label: 'Open web editor', go: 'project-editor' }, { label: 'Open pull request #42', go: 'pull-request' },
+  { label: 'New project', open: 'dlg-project' }, { label: 'New deployment', open: 'dlg-deploy' }, { label: 'Generate access token', open: 'dlg-token' },
+  { label: 'New secret', open: 'dlg-secret' }, { label: 'Run security scan', run: 'scan' }, { label: 'Toggle light and dark theme', run: 'theme' }];
+let sel = 0, shown = [];
+const draw = () => {
+  const s = q.value.trim().toLowerCase(); shown = items.filter(it => it.label.toLowerCase().includes(s)); sel = Math.min(sel, Math.max(shown.length - 1, 0));
+  list.innerHTML = shown.length ? shown.map((it, n) => `<button type="button" class="menu-item" role="option" aria-selected="${n === sel}" data-n="${n}">${it.label}</button>`).join('') : '<div class="muted" style="padding:.75rem">No results.</div>';
+  const cur = $('[aria-selected="true"]', list); if (cur) cur.scrollIntoView({ block: 'nearest' });
+};
+const exec = it => { cmd.close(); if (it.go) go(it.go); if (it.open) document.getElementById(it.open).showModal(); if (it.run) run[it.run](); };
+$('#cmdk-open').addEventListener('click', () => { if (cmd.open) return; q.value = ''; sel = 0; draw(); cmd.showModal(); });
+q.addEventListener('input', () => { sel = 0; draw(); });
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; draw(); } }
+  else if (e.key === 'Enter' && shown[sel]) { e.preventDefault(); exec(shown[sel]); }
+});
+list.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) exec(shown[+b.dataset.n]); });
+cmd.addEventListener('click', e => { if (e.target === cmd) cmd.close(); });
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#cmdk-open').click(); } });
+
+$$('[data-lang]').forEach(el => hl(el, el.dataset.lang));
+show(location.hash.slice(1) || 'projects');
+})();
+</script>
+</body>
+</html>

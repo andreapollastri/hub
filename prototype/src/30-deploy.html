@@ -1,0 +1,168 @@
+
+<!-- ============ DEPLOYMENTS ============ -->
+<section class="view" id="v-deployments" data-nav="deployments" data-crumbs="Deployments">
+<div class="page-h">
+<div><h1>Deployments</h1><p>Zero-downtime releases on your Cipi servers. Nothing goes live until the tests, static analysis and the Checkpoint scan have passed.</p></div>
+<div class="row wrap"><a class="btn btn-outline" href="#servers">{i:server}Cipi servers</a><button class="btn btn-primary" data-open="dlg-deploy">{i:rocket}New deployment</button></div>
+</div>
+<div class="grid g4">
+<div class="card"><div class="card-c"><div class="muted">Deployments, 30 days</div><div class="stat">61</div><div class="xs muted">Across 5 projects</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Downtime caused</div><div class="stat">0 s</div><div class="xs muted">Atomic switch on every release</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Median time to live</div><div class="stat">1 min 14 s</div><div class="xs muted">From approval to traffic</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Releases stopped by a gate</div><div class="stat">4</div><div class="xs muted">3 by tests, 1 by Checkpoint</div></div></div>
+</div>
+<div data-tabs id="deploy-tabs">
+<div class="tabs-list" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="envs">Environments</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="flow">Release flow</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="history">History</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="rules">Gates and rules</button>
+</div>
+
+<div class="tab-panel" data-panel="envs">
+<div class="grid g3">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">production</h2><div class="card-d">Shop Platform · shop-api</div></div><span class="badge b-ok">Healthy</span></div>
+<div class="card-c col" style="gap:1rem"><div class="list">
+<div><span class="grow muted">Release</span><span class="mono" id="env-prod-rel">r-214 · a3f9c21</span></div>
+<div><span class="grow muted">Server</span><span class="mono">prod-01 · Cipi</span></div>
+<div><span class="grow muted">Last deploy</span><span>1 h ago, 0 s downtime</span></div>
+<div><span class="grow muted">Deploys from</span><span>main, after approval</span></div>
+</div><div class="row wrap"><button class="btn btn-primary btn-sm" data-open="dlg-deploy">Deploy</button><button class="btn btn-outline btn-sm" data-open="dlg-rollback">{i:undo}Roll back</button></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">staging</h2><div class="card-d">Shop Platform · shop-api</div></div><span class="badge b-ok">Healthy</span></div>
+<div class="card-c col" style="gap:1rem"><div class="list">
+<div><span class="grow muted">Release</span><span class="mono">r-388 · 7be04d1</span></div>
+<div><span class="grow muted">Server</span><span class="mono">stg-01 · Cipi</span></div>
+<div><span class="grow muted">Last deploy</span><span>12 min ago, 0 s downtime</span></div>
+<div><span class="grow muted">Deploys from</span><span>main, automatically</span></div>
+</div><div class="row wrap"><button class="btn btn-primary btn-sm" data-open="dlg-deploy">Deploy</button><button class="btn btn-outline btn-sm" data-open="dlg-rollback">{i:undo}Roll back</button></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">preview · pr-42</h2><div class="card-d">Shop Platform · shop-api</div></div><span class="badge b-ok">Healthy</span></div>
+<div class="card-c col" style="gap:1rem"><div class="list">
+<div><span class="grow muted">Release</span><span class="mono">r-12 · 5c1e9aa</span></div>
+<div><span class="grow muted">Server</span><span class="mono">stg-01 · Cipi</span></div>
+<div><span class="grow muted">Address</span><span class="mono">pr-42.shop-api.acme.dev</span></div>
+<div><span class="grow muted">Lifetime</span><span>Until the pull request closes</span></div>
+</div><div class="row wrap"><a class="btn btn-outline btn-sm" href="#pull-request">Open pull request</a><button class="btn btn-outline btn-sm" data-toast="Preview removed|The Cipi app, its database and its certificate were deleted.">Remove</button></div></div>
+</div>
+</div>
+</div>
+
+<div class="tab-panel" data-panel="flow" hidden>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">How a release goes live</h2><div class="card-d">Hub runs the gates. Cipi builds the release next to the live one and swaps it in atomically. A failed step stops the release and leaves the current one serving traffic.</div></div><button class="btn btn-primary btn-sm" data-run="deploy">{i:play}Run a demo deployment</button></div>
+<div class="card-c col" style="gap:1rem">
+<ol class="steps" id="flow">
+<li class="step"><span class="n">1</span><b class="fw">Gates</b><span class="xs muted">Pest, coverage, PHPStan, Pint, Checkpoint, composer audit</span></li>
+<li class="step"><span class="n">2</span><b class="fw">Build</b><span class="xs muted">New release folder, production dependencies, compiled assets</span></li>
+<li class="step"><span class="n">3</span><b class="fw">Migrate</b><span class="xs muted">Database snapshot first, then migrations</span></li>
+<li class="step"><span class="n">4</span><b class="fw">Warm up</b><span class="xs muted">Caches built, health check against the new release</span></li>
+<li class="step"><span class="n">5</span><b class="fw">Switch</b><span class="xs muted">Atomic swap, workers restart gracefully</span></li>
+<li class="step"><span class="n">6</span><b class="fw">Verify</b><span class="xs muted">Smoke tests and error-rate watch</span></li>
+<li class="step"><span class="n">7</span><b class="fw">Keep or roll back</b><span class="xs muted">Automatic rollback when verification fails</span></li>
+</ol>
+<pre class="code" id="flow-log">$ hub deploy shop-platform production --ref main
+gates    pest 412 passed · phpstan 0 errors · checkpoint 0 high · composer audit clean
+build    r-214 built next to r-213 (composer install --no-dev, assets compiled)
+migrate  database snapshot taken · no pending migrations
+warm-up  config, route and view cache · health check /up → 200 in 38 ms
+switch   current → r-214 (atomic) · queue workers restarted gracefully
+verify   6 smoke tests passed · error rate 0.00% over 60 s
+keep     r-214 is live · downtime 0 s · last 5 releases kept</pre>
+</div>
+</div>
+</div>
+
+<div class="tab-panel" data-panel="history" hidden>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Release</th><th>Project and environment</th><th>Commit</th><th>Gates</th><th>Downtime</th><th>Duration</th><th>Started by</th><th>Status</th><th></th></tr></thead>
+<tbody id="deploy-rows">
+<tr><td class="mono">r-214</td><td>Shop Platform · production</td><td class="mono">a3f9c21</td><td><span class="badge b-ok">4 of 4 passed</span></td><td class="num">0 s</td><td class="num">1 min 12 s</td><td>Andrea P.</td><td><span class="badge b-ok">Live</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-rollback">Roll back</button></td></tr>
+<tr><td class="mono">r-388</td><td>Shop Platform · staging</td><td class="mono">7be04d1</td><td><span class="badge b-ok">4 of 4 passed</span></td><td class="num">0 s</td><td class="num">47 s</td><td>Automatic</td><td><span class="badge b-ok">Live</span></td><td></td></tr>
+<tr><td class="mono">r-77</td><td>Billing Service · production</td><td class="mono">1f0b6e2</td><td><span class="badge b-ok">4 of 4 passed</span></td><td class="num">0 s</td><td class="num">1 min 31 s</td><td>Giulia Bianchi</td><td><span class="badge b-warn">Rolled back, smoke test failed</span></td><td></td></tr>
+<tr><td class="mono muted">none</td><td>Partner Portal · production</td><td class="mono">c81d0aa</td><td><span class="badge b-err">Stopped by Checkpoint</span></td><td class="num muted">n/a</td><td class="num">52 s</td><td>Marco Rossi</td><td><span class="badge b-secondary">Not released</span></td><td class="r"><a class="btn btn-outline btn-sm" href="#security">See finding</a></td></tr>
+<tr><td class="mono">r-213</td><td>Shop Platform · production</td><td class="mono">9e7d112</td><td><span class="badge b-ok">4 of 4 passed</span></td><td class="num">0 s</td><td class="num">1 min 09 s</td><td>Andrea P.</td><td><span class="badge b-secondary">Superseded</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-rollback">Redeploy</button></td></tr>
+</tbody></table></div></div></div>
+</div>
+
+<div class="tab-panel" data-panel="rules" hidden>
+<div class="row wrap"><label class="label" for="rules-env">Rules for</label><select class="select" id="rules-env" style="width:auto"><option>Shop Platform · production</option><option>Shop Platform · staging</option><option>Workspace default</option></select></div>
+<div class="grid g2">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Required gates</h2><div class="card-d">A release is refused when any enabled gate fails</div></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow"><span class="fw">Pest tests pass</span><div class="xs muted">On every PHP version in the matrix</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Pest tests pass"></button></div>
+<div><span class="grow"><span class="fw">Coverage of at least 80%</span><div class="xs muted">Measured on the merge result</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Coverage of at least 80%"></button></div>
+<div><span class="grow"><span class="fw">PHPStan level 8 has no errors</span><div class="xs muted">Baseline entries are allowed</div></span><button class="switch" role="switch" aria-checked="true" aria-label="PHPStan has no errors"></button></div>
+<div><span class="grow"><span class="fw">Pint reports no changes</span><div class="xs muted">Code style</div></span><button class="switch" role="switch" aria-checked="false" aria-label="Pint reports no changes"></button></div>
+<div><span class="grow"><span class="fw">Checkpoint finds nothing high or critical</span><div class="xs muted">CVEs, risky code, secrets, supply chain</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Checkpoint finds nothing high or critical"></button></div>
+<div><span class="grow"><span class="fw">composer audit is clean</span><div class="xs muted">No known CVEs in composer.lock</div></span><button class="switch" role="switch" aria-checked="true" aria-label="composer audit is clean"></button></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Release rules</h2><div class="card-d">How and when this environment may change</div></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow"><span class="fw">Require approval</span><div class="xs muted">1 of Andrea P., Giulia Bianchi</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Require approval"></button></div>
+<div><span class="grow"><span class="fw">Database snapshot before migrations</span><div class="xs muted">Kept for 7 days</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Database snapshot before migrations"></button></div>
+<div><span class="grow"><span class="fw">Health check before the switch</span><div class="xs muted"><span class="mono">/up</span> must answer 200 within 30 s</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Health check before the switch"></button></div>
+<div><span class="grow"><span class="fw">Smoke tests after the switch</span><div class="xs muted"><span class="mono">php artisan hub:smoke</span></div></span><button class="switch" role="switch" aria-checked="true" aria-label="Smoke tests after the switch"></button></div>
+<div><span class="grow"><span class="fw">Roll back automatically</span><div class="xs muted">When smoke tests fail or the error rate passes 2%</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Roll back automatically"></button></div>
+<div><span class="grow"><span class="fw">Deploy freeze</span><div class="xs muted">Friday 18:00 to Monday 08:00</div></span><button class="switch" role="switch" aria-checked="false" aria-label="Deploy freeze"></button></div>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ CIPI SERVERS ============ -->
+<section class="view" id="v-servers" data-nav="servers" data-crumbs="Cipi servers">
+<div class="page-h">
+<div><h1>Cipi servers</h1><p>Hub decides when a release may go out. Cipi builds it and swaps it in on your VPS. Connect a server once and every app on it can deploy from Hub.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-server">{i:plus}Connect server</button></div>
+</div>
+<div class="grid g3">
+<div class="card"><div class="card-c col">{i:key}<h2 class="card-t">Hub calls Cipi with an API token</h2><p class="muted">One token per server, kept in the vault. Hub uses it to create apps, start deploys, roll back and read status.</p></div></div>
+<div class="card"><div class="card-c col">{i:lock}<h2 class="card-t">Cipi pulls code with a deploy key</h2><p class="muted">Hub adds a read-only deploy key for each linked app, so a server can fetch that one repository and nothing else.</p></div></div>
+<div class="card"><div class="card-c col">{i:webhook}<h2 class="card-t">Cipi reports back with signed webhooks</h2><p class="muted">Deploy progress, health checks and metrics arrive as signed events and show up in Hub as they happen.</p></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Servers</h2><div class="card-d">Status is refreshed every minute</div></div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Server</th><th>Status</th><th>Apps</th><th>PHP</th><th>CPU</th><th>Memory</th><th>Disk</th><th>API token</th><th></th></tr></thead>
+<tbody>
+<tr><td><div class="fw">prod-01</div><div class="xs muted mono">prod-01.acme.dev</div></td><td><span class="badge b-ok">Connected</span></td><td class="num">6</td><td class="mono">8.4 · 8.5</td><td class="num">23%</td><td class="num">61%</td><td class="num">48%</td><td>Valid</td><td class="r"><button class="btn btn-outline btn-sm" data-toast="prod-01 synced|6 apps, 6 certificates and 3 databases are up to date.">Sync</button></td></tr>
+<tr><td><div class="fw">stg-01</div><div class="xs muted mono">stg-01.acme.dev</div></td><td><span class="badge b-ok">Connected</span></td><td class="num">9, 5 previews</td><td class="mono">8.4 · 8.5</td><td class="num">12%</td><td class="num">44%</td><td class="num">37%</td><td>Valid</td><td class="r"><button class="btn btn-outline btn-sm" data-toast="stg-01 synced|9 apps are up to date.">Sync</button></td></tr>
+<tr><td><div class="fw">edge-02</div><div class="xs muted mono">edge-02.acme.dev</div></td><td><span class="badge b-ok">Connected</span></td><td class="num">2</td><td class="mono">8.5</td><td class="num">8%</td><td class="num">31%</td><td class="num">22%</td><td><span class="badge b-warn">Expires in 9 days</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-server">Rotate token</button></td></tr>
+</tbody></table></div></div>
+</div>
+<div class="grid g21">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Apps on your servers</h2><div class="card-d">Link a Cipi app to a Hub environment to deploy it from pipelines</div></div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>App</th><th>Server</th><th>Type</th><th>Domain</th><th>Linked environment</th><th></th></tr></thead>
+<tbody>
+<tr><td class="mono">shop-api</td><td class="mono">prod-01</td><td>Laravel</td><td class="mono">api.shop.acme.dev</td><td>Shop Platform · production</td><td class="r"><a class="btn btn-ghost btn-sm" href="#deployments">Open</a></td></tr>
+<tr><td class="mono">shop-admin</td><td class="mono">prod-01</td><td>Laravel</td><td class="mono">admin.shop.acme.dev</td><td>Shop Platform · production</td><td class="r"><a class="btn btn-ghost btn-sm" href="#deployments">Open</a></td></tr>
+<tr><td class="mono">billing</td><td class="mono">prod-01</td><td>Laravel</td><td class="mono">billing.acme.dev</td><td>Billing Service · production</td><td class="r"><a class="btn btn-ghost btn-sm" href="#deployments">Open</a></td></tr>
+<tr><td class="mono">portal</td><td class="mono">prod-01</td><td>Symfony</td><td class="mono">partners.acme.dev</td><td>Partner Portal · production</td><td class="r"><a class="btn btn-ghost btn-sm" href="#deployments">Open</a></td></tr>
+<tr><td class="mono">www</td><td class="mono">edge-02</td><td>WordPress</td><td class="mono">www.acme.dev</td><td>Marketing Site · production</td><td class="r"><a class="btn btn-ghost btn-sm" href="#deployments">Open</a></td></tr>
+<tr><td class="mono">legacy-cron</td><td class="mono">prod-01</td><td>Custom PHP</td><td class="muted">none</td><td><span class="badge b-outline">Not linked</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Link legacy-cron|Pick a project and an environment. Hub then adds the deploy key and the webhook on Cipi.">Link</button></td></tr>
+</tbody></table></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">What Hub manages on Cipi</h2><div class="card-d">Applies to every connected server</div></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow">Create the Cipi app when an environment is added</span><button class="switch" role="switch" aria-checked="true" aria-label="Create the Cipi app when an environment is added"></button></div>
+<div><span class="grow">Preview app for every pull request</span><button class="switch" role="switch" aria-checked="true" aria-label="Preview app for every pull request"></button></div>
+<div><span class="grow">Write Hub secrets to the app's .env at deploy</span><button class="switch" role="switch" aria-checked="true" aria-label="Write Hub secrets to the app's .env at deploy"></button></div>
+<div><span class="grow">Issue and renew SSL certificates</span><button class="switch" role="switch" aria-checked="true" aria-label="Issue and renew SSL certificates"></button></div>
+<div><span class="grow">Show Cipi health and metrics in Hub</span><button class="switch" role="switch" aria-checked="true" aria-label="Show Cipi health and metrics in Hub"></button></div>
+<div><span class="grow">Forward Cipi alerts to Hub notifications</span><button class="switch" role="switch" aria-checked="false" aria-label="Forward Cipi alerts to Hub notifications"></button></div>
+</div></div>
+</div>
+</div>
+</section>

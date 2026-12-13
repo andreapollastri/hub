@@ -1,0 +1,321 @@
+
+<!-- ============ CODE ============ -->
+<section class="view" id="v-project-code" data-nav="projects" data-ptab="code" data-crumbs="Projects|projects>Shop Platform|project>Code">
+<div class="row wrap">
+<select class="select" id="code-repo" aria-label="Repository" style="width:auto"><option>shop-api</option><option>shop-admin</option><option>shop-sdk</option></select>
+<select class="select" id="code-branch" aria-label="Branch" style="width:auto"><option>main</option><option>feature/refunds</option><option>fix/advisory</option></select>
+<span class="muted">14 branches · 38 tags · 412 commits</span>
+<span class="ml row wrap">
+<button class="btn btn-outline" data-open="dlg-clone">{i:copy}Clone</button>
+<button class="btn btn-outline" data-toast="Preparing shop-api-main.zip|In the real app the archive downloads as soon as it is built.">{i:download}Download ZIP</button>
+<a class="btn btn-primary" href="#project-editor">{i:pencil}Open editor</a>
+</span>
+</div>
+<div class="grid g21">
+<div class="card">
+<div class="card-h" style="padding-bottom:1rem;border-bottom:1px solid var(--border)"><div class="row wrap"><span class="avatar">AP</span><span class="fw">Cache shipping rates per carrier</span><span class="mono muted">a3f9c21</span></div><a class="badge b-ok" href="#pipeline-run">{i:check}Pipeline #284 passed</a></div>
+<div class="card-c flush" style="padding-top:0"><div class="table-wrap"><table class="table">
+<thead><tr><th>Name</th><th>Last commit</th><th class="r">Updated</th></tr></thead>
+<tbody>
+<tr><td><a class="row" href="#project-editor">{i:folder}app</a></td><td class="muted">Cache shipping rates per carrier</td><td class="r muted nowrap">1 h ago</td></tr>
+<tr><td><a class="row" href="#project-editor">{i:folder}config</a></td><td class="muted">Queue refunds on a dedicated connection</td><td class="r muted nowrap">2 days ago</td></tr>
+<tr><td><a class="row" href="#project-editor">{i:folder}database</a></td><td class="muted">Add refunds table</td><td class="r muted nowrap">2 days ago</td></tr>
+<tr><td><a class="row" href="#project-editor">{i:folder}routes</a></td><td class="muted">Orders API v2</td><td class="r muted nowrap">5 days ago</td></tr>
+<tr><td><a class="row" href="#project-editor">{i:folder}tests</a></td><td class="muted">Cover VAT calculation with Pest</td><td class="r muted nowrap">1 h ago</td></tr>
+<tr><td><a class="row mono" href="#project-editor">{i:file}.hub.yml</a></td><td class="muted">Add Checkpoint gate before deploy</td><td class="r muted nowrap">1 week ago</td></tr>
+<tr><td><a class="row mono" href="#project-editor">{i:file}composer.json</a></td><td class="muted">Update dependencies</td><td class="r muted nowrap">3 days ago</td></tr>
+<tr><td><a class="row mono" href="#project-editor">{i:file}README.md</a></td><td class="muted">Document local setup</td><td class="r muted nowrap">3 weeks ago</td></tr>
+</tbody></table></div></div>
+</div>
+<div class="col" style="gap:1rem">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">PHP profile</h2></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow muted">PHP</span><span class="mono">8.4 · 8.5</span></div>
+<div><span class="grow muted">Framework</span><span>Laravel</span></div>
+<div><span class="grow muted">Extensions</span><span class="mono">intl gd redis</span></div>
+<div><span class="grow muted">Tests</span><span>Pest, 412 cases</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">GitHub sync</h2><div class="card-d">Push mirror, in sync 2 min ago</div></div><a class="btn btn-ghost btn-sm" href="#github-sync">Configure</a></div>
+<div class="card-c"><div class="row">{i:refresh}<span class="mono">acme/shop-api</span><span class="badge b-ok ml">In sync</span></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Pipeline file</h2><div class="card-d mono">.hub.yml</div></div><a class="btn btn-ghost btn-sm" href="#project-editor">Edit</a></div>
+<div class="card-c"><pre class="code" data-lang="yaml">php: [8.4, 8.5]
+services: [mariadb, redis]
+stages:
+  test:
+    - pest: { min_coverage: 80 }
+  security:
+    - checkpoint: { fail_on: high }
+deploy:
+  production:
+    target: cipi://prod-01/shop-api</pre></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<section class="view" id="v-project-editor" data-nav="projects" data-ptab="code" data-crumbs="Projects|projects>Shop Platform|project>Code|project-code>Editor">
+<style>
+.editor{display:grid;grid-template-columns:16rem minmax(0,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.tree{border-right:1px solid var(--border);padding:.5rem;display:flex;flex-direction:column;gap:2px}.tree .menu-item{font:13px var(--font-mono);overflow:hidden;white-space:nowrap}
+.ed{display:flex;min-width:0;font:13px/1.6 var(--font-mono)}.ed:focus-within{box-shadow:inset 0 0 0 2px var(--ring)}
+.ed>pre{margin:0;padding:1rem .75rem 1rem 1rem;text-align:right;color:var(--muted-foreground);user-select:none;height:30rem;overflow:hidden;flex:none}
+.ed-stack{position:relative;flex:1;min-width:0;height:30rem}
+.ed-hl,.ed-stack textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:1rem 1rem 1rem 0;border:0;font:inherit;white-space:pre;tab-size:4;font-variant-ligatures:none}
+.ed-hl{overflow:hidden;pointer-events:none}.ed-stack textarea{overflow:auto;outline:0;resize:none;background:transparent;caret-color:var(--foreground)}.ed-stack.hl textarea{color:transparent}
+@media (max-width:860px){.editor{grid-template-columns:minmax(0,1fr)}.tree{border-right:0;border-bottom:1px solid var(--border)}}
+</style>
+<div class="card">
+<div class="card-h" style="padding-bottom:1rem"><div class="row wrap"><span class="badge b-outline">{i:branch}main</span><span class="mono fw" id="ed-path">.hub.yml</span><span class="badge b-warn" id="ed-dirty" hidden>Unsaved changes</span></div>
+<div class="row wrap"><button class="btn btn-outline btn-sm" data-toast="Formatted with Pint|No style changes were needed.">Format with Pint</button><button class="btn btn-outline btn-sm" data-toast="Pipeline file is valid|4 stages, 2 deploy targets, 2 secrets referenced.">Validate</button><button class="btn btn-primary btn-sm" data-open="dlg-commit">{i:check}Commit changes</button></div></div>
+<div class="editor">
+<div class="tree" id="ed-tree" role="listbox" aria-label="Files">
+<button class="menu-item" data-file=".hub.yml" aria-current="true">{i:file}.hub.yml</button>
+<button class="menu-item" data-file="app/Http/Controllers/RefundController.php">{i:file}RefundController.php</button>
+<button class="menu-item" data-file="routes/api.php">{i:file}routes/api.php</button>
+<button class="menu-item" data-file="composer.json">{i:file}composer.json</button>
+</div>
+<div class="ed"><pre id="ed-gutter" aria-hidden="true">1</pre><div class="ed-stack"><pre class="ed-hl" aria-hidden="true"><code id="ed-code"></code></pre><textarea id="ed-text" spellcheck="false" aria-label="File contents">php: [8.4, 8.5]
+services: [mariadb, redis]
+secrets: [STRIPE_KEY, SENTRY_DSN]
+
+stages:
+  build:
+    - composer
+    - npm: build
+  test:
+    - pest: { parallel: true, min_coverage: 80 }
+  quality:
+    - phpstan: { level: 8 }
+    - pint
+  security:
+    - checkpoint: { fail_on: high }
+    - composer-audit
+
+deploy:
+  staging:
+    on: main
+    target: cipi://stg-01/shop-api
+  production:
+    target: cipi://prod-01/shop-api
+    approval: required
+    health: /up
+    smoke: php artisan hub:smoke
+    rollback: auto</textarea></div></div>
+</div>
+<div class="card-c row wrap xs muted" style="padding-top:.75rem;padding-bottom:.75rem">{i:lock}<span>main is protected: commits from the editor go to a new branch and open a pull request.</span><span class="ml">UTF-8 · LF · spaces: 2</span></div>
+</div>
+</section>
+
+<!-- ============ PULL REQUESTS ============ -->
+<section class="view" id="v-project-pulls" data-nav="projects" data-ptab="pulls" data-crumbs="Projects|projects>Shop Platform|project>Pull requests">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Open pull requests</h2><div class="card-d">Checks from the pipeline are shown on each one</div></div><button class="btn btn-primary btn-sm" data-toast="New pull request|Pick a source branch and a target; Hub runs the pipeline right away.">{i:plus}New pull request</button></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Title</th><th>Author</th><th>Branch</th><th>Checks</th><th>Review</th><th class="r">Updated</th></tr></thead>
+<tbody>
+<tr><td><a class="link" href="#pull-request">Add partial refunds endpoint</a> <span class="muted">#42</span></td><td>Marco Rossi</td><td class="mono">feature/refunds</td><td><span class="badge b-err">{i:x}3 of 5</span></td><td><span class="badge b-secondary">Review requested</span></td><td class="r muted nowrap">20 min ago</td></tr>
+<tr><td><a class="link" href="#pull-request">Bump example/http-client to a patched release</a> <span class="muted">#43</span></td><td>hub-bot</td><td class="mono">fix/advisory</td><td><span class="badge b-ok">{i:check}5 of 5</span></td><td><span class="badge b-ok">Approved</span></td><td class="r muted nowrap">2 h ago</td></tr>
+<tr><td><a class="link" href="#pull-request">Fix typo in README</a> <span class="muted">#40</span> <span class="badge b-outline">{i:refresh}From GitHub</span></td><td>Tom Becker</td><td class="mono">patch-1</td><td><span class="badge b-ok">{i:check}5 of 5</span></td><td><span class="badge b-secondary">Needs review</span></td><td class="r muted nowrap">yesterday</td></tr>
+</tbody></table></div></div>
+</div>
+</section>
+
+<!-- ============ PULL REQUEST ============ -->
+<section class="view" id="v-pull-request" data-nav="projects" data-ptab="pulls" data-crumbs="Projects|projects>Shop Platform|project>Pull requests|project-pulls>#42">
+<style>
+.diff{font:13px/1.7 var(--font-mono);overflow-x:auto;padding:.25rem 0}.diff-in{display:inline-block;min-width:100%;vertical-align:top}
+.dl{display:flex;white-space:pre;padding-right:1rem}
+.dl .n{width:2.75rem;flex:none;text-align:right;padding-right:.625rem;color:var(--muted-foreground);user-select:none}
+.dl .s{width:1.25rem;flex:none;text-align:center;user-select:none;font-weight:600}
+.dl.add{background:var(--ok-bg)}.dl.add .s{color:var(--ok)}.dl.add .n{background:color-mix(in oklab,var(--ok) 14%,transparent)}
+.dl.del{background:var(--err-bg)}.dl.del .s{color:var(--err)}.dl.del .n{background:color-mix(in oklab,var(--err) 14%,transparent)}
+.dl.hunk{background:var(--info-bg);color:var(--info);padding:.125rem 1rem .125rem 6.75rem}
+.note{margin:.5rem 1rem .5rem 6.75rem;padding:.75rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);font:14px/1.5 var(--font-sans);white-space:normal;max-width:46rem;display:flex;flex-direction:column;gap:.375rem}
+details.dfile{display:block}details.dfile>summary{cursor:pointer;list-style:none;padding-bottom:1rem}details.dfile>summary::-webkit-details-marker{display:none}details.dfile[open]>summary{border-bottom:1px solid var(--border)}
+</style>
+<div class="col">
+<div class="row wrap"><h2 style="font-size:20px;font-weight:600">Add partial refunds endpoint <span class="muted" style="font-weight:400">#42</span></h2><span class="badge b-ok" id="pr-state">{i:pr}Open</span></div>
+<div class="row wrap muted"><span><b class="fw" style="color:var(--foreground)">Marco Rossi</b> wants to merge 4 commits from</span><span class="badge b-outline mono">feature/refunds</span><span>into</span><span class="badge b-outline mono">main</span></div>
+</div>
+<div class="grid g21">
+<div class="col" style="gap:1rem">
+<div class="row wrap muted"><span class="fw" style="color:var(--foreground)">2 files changed</span><span class="c-ok fw">+26</span><span class="c-err fw">−1</span><span class="ml xs">Notes come from PHPStan and Pint in the pipeline</span></div>
+<details class="card dfile" open>
+<summary class="card-h"><div class="row wrap"><span class="mono fw">app/Http/Controllers/RefundController.php</span><span class="c-ok fw xs">+8</span><span class="c-err fw xs">−1</span></div><span class="badge b-warn">2 notes</span></summary>
+<div class="diff"><div class="diff-in">
+<div class="dl hunk">@@ -21,6 +21,13 @@ class RefundController extends Controller</div>
+<div class="dl"><span class="n">21</span><span class="n">21</span><span class="s"> </span><code data-lang="php">    public function store(StoreRefundRequest $request, Order $order)</code></div>
+<div class="dl"><span class="n">22</span><span class="n">22</span><span class="s"> </span><code data-lang="php">    {</code></div>
+<div class="dl del"><span class="n">23</span><span class="n"></span><span class="s">-</span><code data-lang="php">        $amount = $request-&gt;amount;</code></div>
+<div class="dl add"><span class="n"></span><span class="n">23</span><span class="s">+</span><code data-lang="php">        $amount = Money::ofMinor($request-&gt;integer('amount'), $order-&gt;currency);</code></div>
+<div class="dl add"><span class="n"></span><span class="n">24</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">25</span><span class="s">+</span><code data-lang="php">        if ($amount-&gt;isGreaterThan($order-&gt;refundableAmount())) {</code></div>
+<div class="dl add"><span class="n"></span><span class="n">26</span><span class="s">+</span><code data-lang="php" id="pr-line-stan">            return $this-&gt;error('Amount exceeds the refundable total');</code></div>
+<div class="note"><div class="row wrap"><span class="badge b-err">PHPStan</span><span class="muted xs">level 8 · line 26 · blocks merge</span><button class="btn btn-outline btn-sm ml" data-run="prfix" data-fix="stan">Apply suggestion</button></div><div>Call to an undefined method <span class="mono">RefundController::error()</span>. Suggested: <span class="mono">abort(422, …)</span>.</div></div>
+<div class="dl add"><span class="n"></span><span class="n">27</span><span class="s">+</span><code data-lang="php">        }</code></div>
+<div class="dl add"><span class="n"></span><span class="n">28</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">29</span><span class="s">+</span><code data-lang="php" id="pr-line-pint">        $refund = $order-&gt;refunds()-&gt;create(['amount'=&gt;$amount]);</code></div>
+<div class="note"><div class="row wrap"><span class="badge b-warn">Pint</span><span class="muted xs">binary_operator_spaces · line 29</span><button class="btn btn-outline btn-sm ml" data-run="prfix" data-fix="pint">Apply fix</button></div><div>Expected one space around <span class="mono">=&gt;</span>.</div></div>
+<div class="dl add"><span class="n"></span><span class="n">30</span><span class="s">+</span><code data-lang="php">        RefundRequested::dispatch($refund);</code></div>
+<div class="dl"><span class="n">24</span><span class="n">31</span><span class="s"> </span><code data-lang="php"></code></div>
+<div class="dl"><span class="n">25</span><span class="n">32</span><span class="s"> </span><code data-lang="php">        return new RefundResource($refund);</code></div>
+<div class="dl"><span class="n">26</span><span class="n">33</span><span class="s"> </span><code data-lang="php">    }</code></div>
+</div></div>
+</details>
+<details class="card dfile">
+<summary class="card-h"><div class="row wrap"><span class="mono fw">tests/Feature/RefundTest.php</span><span class="c-ok fw xs">+18</span></div><span class="badge b-secondary">New file</span></summary>
+<div class="diff"><div class="diff-in">
+<div class="dl hunk">@@ -0,0 +1,18 @@</div>
+<div class="dl add"><span class="n"></span><span class="n">1</span><span class="s">+</span><code data-lang="php">&lt;?php</code></div>
+<div class="dl add"><span class="n"></span><span class="n">2</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">3</span><span class="s">+</span><code data-lang="php">use App\Models\Order;</code></div>
+<div class="dl add"><span class="n"></span><span class="n">4</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">5</span><span class="s">+</span><code data-lang="php">it('creates a partial refund', function () {</code></div>
+<div class="dl add"><span class="n"></span><span class="n">6</span><span class="s">+</span><code data-lang="php">    $order = Order::factory()-&gt;paid(12000)-&gt;create();</code></div>
+<div class="dl add"><span class="n"></span><span class="n">7</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">8</span><span class="s">+</span><code data-lang="php">    $this-&gt;postJson("/api/v2/orders/{$order-&gt;id}/refunds", ['amount' =&gt; 4000])</code></div>
+<div class="dl add"><span class="n"></span><span class="n">9</span><span class="s">+</span><code data-lang="php">        -&gt;assertCreated()</code></div>
+<div class="dl add"><span class="n"></span><span class="n">10</span><span class="s">+</span><code data-lang="php">        -&gt;assertJsonPath('data.amount', 4000);</code></div>
+<div class="dl add"><span class="n"></span><span class="n">11</span><span class="s">+</span><code data-lang="php">});</code></div>
+<div class="dl add"><span class="n"></span><span class="n">12</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">13</span><span class="s">+</span><code data-lang="php">it('rejects an amount above the order total', function () {</code></div>
+<div class="dl add"><span class="n"></span><span class="n">14</span><span class="s">+</span><code data-lang="php">    $order = Order::factory()-&gt;paid(12000)-&gt;create();</code></div>
+<div class="dl add"><span class="n"></span><span class="n">15</span><span class="s">+</span><code data-lang="php"></code></div>
+<div class="dl add"><span class="n"></span><span class="n">16</span><span class="s">+</span><code data-lang="php">    $this-&gt;postJson("/api/v2/orders/{$order-&gt;id}/refunds", ['amount' =&gt; 99000])</code></div>
+<div class="dl add"><span class="n"></span><span class="n">17</span><span class="s">+</span><code data-lang="php">        -&gt;assertStatus(422);</code></div>
+<div class="dl add"><span class="n"></span><span class="n">18</span><span class="s">+</span><code data-lang="php">});</code></div>
+</div></div>
+</details>
+</div>
+<div class="col" style="gap:1rem">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Checks</h2><div class="card-d" id="pr-checks-d">3 of 5 passed</div></div><a class="btn btn-ghost btn-sm" href="#pipeline-run">Pipeline</a></div>
+<div class="card-c"><div class="list">
+<div><span class="grow">Pest · PHP 8.4 and 8.5</span><span class="badge b-ok">418 passed</span></div>
+<div><span class="grow">Coverage</span><span class="badge b-ok">88%</span></div>
+<div><span class="grow">PHPStan level 8</span><span id="chk-stan"><span class="badge b-err">1 error</span></span></div>
+<div><span class="grow">Pint</span><span id="chk-pint"><span class="badge b-warn">1 fix</span></span></div>
+<div><span class="grow">Checkpoint scan</span><span class="badge b-ok">No findings</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Preview environment</h2><div class="card-d">Created on Cipi for this branch, removed on merge</div></div></div>
+<div class="card-c row wrap">{i:external}<span class="mono">pr-42.shop-api.acme.dev</span><span class="badge b-ok ml">Healthy</span></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Merge</h2><div class="card-d" id="pr-merge-d">Blocked: PHPStan must pass. 1 approval of 1 received.</div></div></div>
+<div class="card-c col">
+<label class="label" for="pr-strategy">Strategy</label>
+<select class="select" id="pr-strategy"><option>Squash and merge</option><option>Merge commit</option><option>Rebase and merge</option></select>
+<button class="btn btn-primary" id="pr-merge" data-run="merge" disabled>Merge into main</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ PIPELINES ============ -->
+<section class="view" id="v-project-pipelines" data-nav="projects" data-ptab="pipelines" data-crumbs="Projects|projects>Shop Platform|project>Pipelines">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Pipelines</h2><div class="card-d">Build, test, quality, security and deploy, defined in <span class="mono">.hub.yml</span></div></div><button class="btn btn-outline btn-sm" data-toast="Pipeline #286 started|Running on main with PHP 8.4 and 8.5.">{i:play}Run pipeline</button></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Run</th><th>Status</th><th>Commit</th><th>Branch</th><th>Trigger</th><th class="r">Duration</th><th class="r">Started</th></tr></thead>
+<tbody>
+<tr><td><a class="link mono" href="#pipeline-run">#284</a></td><td><span class="badge b-warn">{i:clock}Waiting for approval</span></td><td>Cache shipping rates per carrier</td><td class="mono">main</td><td>Push</td><td class="r num">5 min 32 s</td><td class="r muted nowrap">1 h ago</td></tr>
+<tr><td><a class="link mono" href="#pipeline-run">#283</a></td><td><span class="badge b-err">{i:x}Failed at quality</span></td><td>Add partial refunds endpoint</td><td class="mono">feature/refunds</td><td>Pull request #42</td><td class="r num">3 min 48 s</td><td class="r muted nowrap">20 min ago</td></tr>
+<tr><td><a class="link mono" href="#pipeline-run">#282</a></td><td><span class="badge b-ok">{i:check}Passed</span></td><td>Release 2.4.1</td><td class="mono">v2.4.1</td><td>Tag, package published</td><td class="r num">2 min 05 s</td><td class="r muted nowrap">2 h ago</td></tr>
+<tr><td><a class="link mono" href="#pipeline-run">#281</a></td><td><span class="badge b-ok">{i:check}Passed</span></td><td>Nightly security scan</td><td class="mono">main</td><td>Schedule</td><td class="r num">1 min 12 s</td><td class="r muted nowrap">02:30 UTC</td></tr>
+<tr><td><a class="link mono" href="#pipeline-run">#280</a></td><td><span class="badge b-ok">{i:check}Passed</span></td><td>Cover VAT calculation with Pest</td><td class="mono">main</td><td>Push</td><td class="r num">5 min 10 s</td><td class="r muted nowrap">yesterday</td></tr>
+</tbody></table></div></div>
+</div>
+</section>
+
+<!-- ============ PIPELINE RUN ============ -->
+<section class="view" id="v-pipeline-run" data-nav="projects" data-ptab="pipelines" data-crumbs="Projects|projects>Shop Platform|project>Pipelines|project-pipelines>#284">
+<style>
+details.job{border-bottom:1px solid var(--border)}details.job:last-child{border-bottom:0}
+details.job summary{display:flex;align-items:center;gap:.75rem;padding:.75rem 1.5rem;cursor:pointer;list-style:none}details.job summary::-webkit-details-marker{display:none}
+details.job summary:hover{background:color-mix(in oklab,var(--muted) 60%,transparent)}details.job .code{margin:0 1.5rem 1rem}
+</style>
+<div class="page-h">
+<div class="col"><div class="row wrap"><h2 style="font-size:20px;font-weight:600">Pipeline #284</h2><span class="badge b-warn">{i:clock}Waiting for approval</span></div>
+<div class="row wrap muted"><span>Cache shipping rates per carrier</span><span class="mono">a3f9c21</span><span>on <span class="mono">main</span></span><span>pushed by Andrea P.</span></div></div>
+<div class="row wrap"><button class="btn btn-outline" data-toast="Pipeline #284 restarted|All stages run again from build.">{i:undo}Re-run</button><button class="btn btn-primary" data-run="deploy">{i:rocket}Approve and deploy to production</button></div>
+</div>
+<ol class="steps">
+<li class="step done"><span class="n">{i:check}</span><b class="fw">Build</b><span class="xs muted">composer, npm · 0:34</span></li>
+<li class="step done"><span class="n">{i:check}</span><b class="fw">Test</b><span class="xs muted">Pest on PHP 8.4, 8.5 · 2:41</span></li>
+<li class="step done"><span class="n">{i:check}</span><b class="fw">Quality</b><span class="xs muted">PHPStan, Pint · 0:52</span></li>
+<li class="step done"><span class="n">{i:check}</span><b class="fw">Security</b><span class="xs muted">Checkpoint, audit · 0:38</span></li>
+<li class="step done"><span class="n">{i:check}</span><b class="fw">Deploy staging</b><span class="xs muted">Cipi stg-01 · 0 s downtime</span></li>
+<li class="step run"><span class="n">6</span><b class="fw">Approval</b><span class="xs muted">1 of Andrea, Giulia</span></li>
+<li class="step todo"><span class="n">7</span><b class="fw">Deploy production</b><span class="xs muted">Cipi prod-01</span></li>
+</ol>
+<div class="grid g21">
+<div class="card">
+<div class="card-h" style="padding-bottom:1rem;border-bottom:1px solid var(--border)"><div><h2 class="card-t">Jobs</h2><div class="card-d">Each job runs in a fresh container from a prebuilt PHP image</div></div><span class="badge b-secondary">Composer cache hit, saved 48 s</span></div>
+<details class="job" open><summary><span class="dot ok"></span><span class="grow fw">test · PHP 8.5 · mariadb, redis</span><span class="muted num">2 min 41 s</span></summary>
+<pre class="code">$ pest --parallel --coverage --min=80
+
+  PASS  Tests\Feature\RefundTest
+  ✓ it creates a partial refund                        0.21s
+  ✓ it rejects an amount above the order total         0.08s
+  PASS  Tests\Unit\VatCalculatorTest
+  ✓ it applies the right rate per country              0.02s
+
+  Tests:    412 passed, 3 skipped (1312 assertions)
+  Coverage: 87.2% (minimum 80%)</pre></details>
+<details class="job"><summary><span class="dot ok"></span><span class="grow fw">security · Checkpoint scan</span><span class="muted num">38 s</span></summary>
+<pre class="code">$ php artisan checkpoint:scan
+
+  Dependencies ....... no known CVEs in composer.lock
+  Supply chain ....... no package younger than 3 days
+  Secrets ............ none found
+  SQL injection ...... pass
+  XSS ................ pass
+  Mass assignment .... 1 medium, suppressed with a reason
+
+  Result: PASS (0 critical, 0 high)</pre></details>
+<details class="job"><summary><span class="dot ok"></span><span class="grow fw">deploy · staging on Cipi stg-01</span><span class="muted num">47 s</span></summary>
+<pre class="code">release r-388 built next to r-387
+database snapshot taken (212 MB)
+migrations: 1 ran in 0.4 s
+health check /up → 200 in 38 ms
+current → r-388 (atomic switch)
+smoke tests: 6 passed
+downtime: 0 s</pre></details>
+</div>
+<div class="col" style="gap:1rem">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Results</h2></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow">Tests</span><span class="c-ok fw">412 passed</span></div>
+<div><span class="grow">Coverage</span><span class="fw num">87.2%</span></div>
+<div><span class="grow">PHPStan level 8</span><span class="c-ok fw">0 errors</span></div>
+<div><span class="grow">Checkpoint</span><span class="c-ok fw">0 high</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Secrets used</h2><div class="card-d">Values are masked in every log line</div></div><a class="btn btn-ghost btn-sm" href="#secrets">Manage</a></div>
+<div class="card-c"><div class="list">
+<div>{i:lock}<span class="grow mono">STRIPE_KEY</span><span class="mono muted">••••••</span></div>
+<div>{i:lock}<span class="grow mono">SENTRY_DSN</span><span class="mono muted">••••••</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Artifacts</h2><div class="card-d">Kept for 30 days</div></div></div>
+<div class="card-c"><div class="list">
+<div>{i:file}<span class="grow mono">junit.xml</span><span class="muted xs">84 KB</span></div>
+<div>{i:file}<span class="grow mono">coverage.html</span><span class="muted xs">1.2 MB</span></div>
+<div>{i:file}<span class="grow mono">checkpoint-report.json</span><span class="muted xs">12 KB</span></div>
+</div></div>
+</div>
+</div>
+</div>
+</section>

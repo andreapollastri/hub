@@ -1,0 +1,283 @@
+
+<!-- ============ SECRETS ============ -->
+<section class="view" id="v-secrets" data-nav="secrets" data-crumbs="Secrets">
+<div class="page-h">
+<div><h1>Secrets</h1><p>Encrypted values for pipelines and deployments, scoped to the workspace, a project or a single environment.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-secret">{i:plus}New secret</button></div>
+</div>
+<div class="alert">{i:lock}<div><div class="fw">How secrets are protected</div><div class="muted">Encrypted at rest with a key that stays on this server, passed only to jobs that ask for them, masked in logs, and every read or change is written to the audit log.</div></div></div>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Name</th><th>Value</th><th>Scope</th><th>Available to</th><th>Protection</th><th>Rotated</th><th>Last used</th><th></th></tr></thead>
+<tbody>
+<tr><td class="mono fw">COMPOSER_AUTH</td><td class="mono val" data-v="sample-value-7f3a91c2">••••••••••••</td><td>Workspace</td><td>Pipelines</td><td class="muted">All branches</td><td class="muted">34 days ago</td><td class="muted">4 min ago</td><td class="r nowrap"><button class="btn btn-ghost btn-sm" data-run="reveal">Reveal</button><button class="btn btn-outline btn-sm" data-open="dlg-secret">Rotate</button></td></tr>
+<tr><td class="mono fw">STRIPE_KEY</td><td class="mono val" data-v="sample-value-c81d0aa4">••••••••••••</td><td>Shop Platform · production</td><td>Deployments, written to .env</td><td><span class="badge b-secondary">Protected branches</span></td><td class="muted">12 days ago</td><td class="muted">1 h ago</td><td class="r nowrap"><button class="btn btn-ghost btn-sm" data-run="reveal">Reveal</button><button class="btn btn-outline btn-sm" data-open="dlg-secret">Rotate</button></td></tr>
+<tr><td class="mono fw">STRIPE_KEY</td><td class="mono val" data-v="sample-value-2c9d04ab">••••••••••••</td><td>Shop Platform · staging</td><td>Pipelines and deployments</td><td class="muted">All branches</td><td class="muted">12 days ago</td><td class="muted">12 min ago</td><td class="r nowrap"><button class="btn btn-ghost btn-sm" data-run="reveal">Reveal</button><button class="btn btn-outline btn-sm" data-open="dlg-secret">Rotate</button></td></tr>
+<tr><td class="mono fw">SENTRY_DSN</td><td class="mono val" data-v="sample-value-e410fa36">••••••••••••</td><td>Shop Platform</td><td>Pipelines and deployments</td><td class="muted">All branches</td><td class="muted">3 months ago</td><td class="muted">12 min ago</td><td class="r nowrap"><button class="btn btn-ghost btn-sm" data-run="reveal">Reveal</button><button class="btn btn-outline btn-sm" data-open="dlg-secret">Rotate</button></td></tr>
+<tr><td class="mono fw">CIPI_TOKEN_PROD_01</td><td class="mono">••••••••••••</td><td>Workspace</td><td>Deployments</td><td><span class="badge b-secondary">Managed by Hub</span></td><td class="muted">21 days ago</td><td class="muted">1 h ago</td><td class="r"><a class="btn btn-ghost btn-sm" href="#servers">Server</a></td></tr>
+<tr><td class="mono fw">NPM_TOKEN</td><td class="mono val" data-v="sample-value-5b0e77d1">••••••••••••</td><td>Workspace</td><td>Pipelines</td><td><span class="badge b-warn">Expires in 5 days</span></td><td class="muted">85 days ago</td><td class="muted">4 min ago</td><td class="r nowrap"><button class="btn btn-ghost btn-sm" data-run="reveal">Reveal</button><button class="btn btn-outline btn-sm" data-open="dlg-secret">Rotate</button></td></tr>
+</tbody></table></div></div></div>
+<div class="grid g2">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Use a secret in a pipeline</h2><div class="card-d">List it in <span class="mono">.hub.yml</span>. Jobs get it as an environment variable.</div></div></div>
+<div class="card-c"><pre class="code" data-lang="yaml">secrets: [STRIPE_KEY, SENTRY_DSN]
+
+stages:
+  test:
+    - pest
+
+deploy:
+  production:
+    target: cipi://prod-01/shop-api
+    env: [STRIPE_KEY]   # written to .env on Cipi</pre></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Rules</h2><div class="card-d">Apply to every secret in the workspace</div></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow fw">Mask secret values in all logs</span><button class="switch" role="switch" aria-checked="true" aria-label="Mask secret values in all logs"></button></div>
+<div><span class="grow fw">Keep secrets away from pipelines started by outside contributors</span><button class="switch" role="switch" aria-checked="true" aria-label="Keep secrets away from outside contributors"></button></div>
+<div><span class="grow fw">A second owner must approve every reveal</span><button class="switch" role="switch" aria-checked="false" aria-label="A second owner must approve every reveal"></button></div>
+<div><span class="grow fw">Remind owners to rotate after 90 days</span><button class="switch" role="switch" aria-checked="true" aria-label="Remind owners to rotate after 90 days"></button></div>
+</div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ WEBHOOKS ============ -->
+<section class="view" id="v-webhooks" data-nav="webhooks" data-crumbs="Webhooks">
+<div class="page-h">
+<div><h1>Webhooks</h1><p>Send signed events to your own services when something happens in Hub.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-webhook">{i:plus}New webhook</button></div>
+</div>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Payload URL</th><th>Scope</th><th>Events</th><th>Last delivery</th><th>Status</th><th></th></tr></thead>
+<tbody>
+<tr><td class="mono fw">https://ops.acme.dev/hooks/hub</td><td>Workspace</td><td class="mono">deployment, pipeline</td><td class="muted">200 in 142 ms, 2 min ago</td><td><span class="badge b-ok">Active</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Ping sent|ops.acme.dev answered 200 in 131 ms.">Ping</button></td></tr>
+<tr><td class="mono fw">https://chat.acme.dev/hooks/engineering</td><td>Shop Platform</td><td class="mono">push, pull_request</td><td class="muted">200 in 88 ms, 12 min ago</td><td><span class="badge b-ok">Active</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Ping sent|chat.acme.dev answered 200 in 92 ms.">Ping</button></td></tr>
+<tr><td class="mono fw">https://erp.acme.dev/api/hub</td><td>Workspace</td><td class="mono">package</td><td class="muted">500, 3 failures in a row</td><td><span class="badge b-warn">Failing</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Ping failed|erp.acme.dev answered 500. Hub pauses a webhook after 10 failures in a row.">Ping</button></td></tr>
+</tbody></table></div></div></div>
+<div class="grid g21">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Recent deliveries</h2><div class="card-d mono">https://ops.acme.dev/hooks/hub</div></div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Event</th><th>Delivery</th><th>Response</th><th>Duration</th><th>Sent</th><th></th></tr></thead>
+<tbody>
+<tr><td class="mono">deployment.succeeded</td><td class="mono muted">7f3a91c2</td><td><span class="badge b-ok">200</span></td><td class="num">142 ms</td><td class="muted">2 min ago</td><td class="r"><button class="btn btn-ghost btn-sm" data-toast="Redelivered 7f3a91c2|The endpoint answered 200 in 138 ms.">Redeliver</button></td></tr>
+<tr><td class="mono">pipeline.failed</td><td class="mono muted">e410fa36</td><td><span class="badge b-err">504</span></td><td class="num">10 s</td><td class="muted">20 min ago</td><td class="r"><button class="btn btn-ghost btn-sm" data-toast="Redelivered e410fa36|The endpoint answered 200 in 151 ms.">Redeliver</button></td></tr>
+<tr><td class="mono">pipeline.waiting_for_approval</td><td class="mono muted">5b0e77d1</td><td><span class="badge b-ok">200</span></td><td class="num">131 ms</td><td class="muted">1 h ago</td><td class="r"><button class="btn btn-ghost btn-sm" data-toast="Redelivered 5b0e77d1|The endpoint answered 200 in 129 ms.">Redeliver</button></td></tr>
+<tr><td class="mono">deployment.started</td><td class="mono muted">2c9d04ab</td><td><span class="badge b-ok">200</span></td><td class="num">120 ms</td><td class="muted">1 h ago</td><td class="r"><button class="btn btn-ghost btn-sm" data-toast="Redelivered 2c9d04ab|The endpoint answered 200 in 117 ms.">Redeliver</button></td></tr>
+</tbody></table></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">What your endpoint receives</h2><div class="card-d">Check the signature with your webhook secret</div></div></div>
+<div class="card-c col" style="gap:1rem"><pre class="code" data-lang="json">POST /hooks/hub
+X-Hub-Event: deployment.succeeded
+X-Hub-Delivery: 7f3a91c2
+X-Hub-Signature-256: sha256=9b1c…
+
+{
+  "event": "deployment.succeeded",
+  "project": "shop-platform",
+  "environment": "production",
+  "release": "r-214",
+  "commit": "a3f9c21",
+  "downtime_seconds": 0
+}</pre>
+<p class="xs muted">Failed deliveries are retried 5 times with growing delays. A webhook is paused after 10 failures in a row and its owner is notified.</p></div>
+</div>
+</div>
+</section>
+
+<!-- ============ ACCESS TOKENS ============ -->
+<section class="view" id="v-tokens" data-nav="tokens" data-crumbs="Access tokens">
+<div class="page-h">
+<div><h1>Access tokens</h1><p>Fine-grained tokens, SSH keys and deploy keys. Give each one only the projects and permissions it needs, and an expiry date.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-token">{i:plus}Generate new token</button></div>
+</div>
+<div data-tabs>
+<div class="tabs-list" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="pat">Personal tokens</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="proj">Project tokens</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="ssh">SSH keys</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="deploy">Deploy keys</button>
+</div>
+<div class="tab-panel" data-panel="pat">
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Name</th><th>Project access</th><th>Permissions</th><th>Expires</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+<tbody id="token-rows">
+<tr><td class="fw">laptop-cli</td><td>All projects</td><td class="muted">Contents: write · Pull requests: write</td><td>in 23 days</td><td class="muted">4 min ago</td><td class="st"><span class="badge b-ok">Active</span></td><td class="r"><button class="btn btn-outline btn-sm" data-run="revoke">Revoke</button></td></tr>
+<tr><td class="fw">composer-read</td><td>Shop Platform, PHP SDK</td><td class="muted">Packages: read</td><td>in 81 days</td><td class="muted">yesterday</td><td class="st"><span class="badge b-ok">Active</span></td><td class="r"><button class="btn btn-outline btn-sm" data-run="revoke">Revoke</button></td></tr>
+<tr><td class="fw">release-script</td><td>Only PHP SDK</td><td class="muted">Contents: write · Packages: write</td><td class="c-warn">in 6 days</td><td class="muted">2 days ago</td><td class="st"><span class="badge b-ok">Active</span></td><td class="r"><button class="btn btn-outline btn-sm" data-run="revoke">Revoke</button></td></tr>
+<tr><td class="fw">old-ci</td><td>All projects</td><td class="muted">Everything, classic token</td><td>12 Nov</td><td class="muted">5 weeks ago</td><td class="st"><span class="badge b-secondary">Expired</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Token deleted|old-ci was removed from your account.">Delete</button></td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="proj" hidden>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Name</th><th>Project</th><th>Permissions</th><th>Used by</th><th>Last used</th></tr></thead>
+<tbody>
+<tr><td class="fw">ci-shop</td><td>Shop Platform</td><td class="muted">Pipelines: write · Packages: write</td><td>Hub pipelines</td><td class="muted">4 min ago</td></tr>
+<tr><td class="fw">cipi-prod-01</td><td>Shop Platform, Billing Service</td><td class="muted">Deployments: write</td><td>Cipi webhooks</td><td class="muted">1 h ago</td></tr>
+<tr><td class="fw">github-sync</td><td>PHP SDK</td><td class="muted">Contents: write · Pull requests: write</td><td>GitHub App</td><td class="muted">2 min ago</td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="ssh" hidden>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Your SSH keys</h2><div class="card-d">Used for git over SSH and for signing commits</div></div><button class="btn btn-outline btn-sm" data-toast="Add SSH key|Paste a public key. Hub shows its fingerprint and asks you to confirm.">{i:plus}Add key</button></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Key</th><th>Type</th><th>Fingerprint</th><th>Added</th><th>Last used</th><th></th></tr></thead>
+<tbody>
+<tr><td class="fw">MacBook Pro</td><td class="mono">ED25519</td><td class="mono muted">SHA256:Qm3v…9xLk</td><td class="muted">4 months ago</td><td class="muted">12 min ago</td><td class="r"><button class="btn btn-ghost btn-sm" data-toast="Key removed|MacBook Pro can no longer push or pull.">Remove</button></td></tr>
+<tr><td class="fw">Security key</td><td class="mono">ED25519-SK</td><td class="mono muted">SHA256:t8Rw…c21P</td><td class="muted">2 months ago</td><td class="muted">3 days ago</td><td class="r"><button class="btn btn-ghost btn-sm" data-toast="Key removed|Security key can no longer push or pull.">Remove</button></td></tr>
+</tbody></table></div></div>
+</div>
+</div>
+<div class="tab-panel" data-panel="deploy" hidden>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Key</th><th>Repository</th><th>Access</th><th>Created by</th><th>Last used</th></tr></thead>
+<tbody>
+<tr><td class="fw">Cipi prod-01</td><td class="mono">shop/shop-api</td><td><span class="badge b-secondary">Read-only</span></td><td>Hub, automatically</td><td class="muted">1 h ago</td></tr>
+<tr><td class="fw">Cipi stg-01</td><td class="mono">shop/shop-api</td><td><span class="badge b-secondary">Read-only</span></td><td>Hub, automatically</td><td class="muted">12 min ago</td></tr>
+<tr><td class="fw">GitHub mirror</td><td class="mono">sdk/php-sdk</td><td><span class="badge b-outline">Read and write</span></td><td>Hub, automatically</td><td class="muted">2 min ago</td></tr>
+</tbody></table></div></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ API ============ -->
+<section class="view" id="v-api" data-nav="api" data-crumbs="API">
+<style>
+.api{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:1.5rem;align-items:start}
+.api .tabs-list{flex-direction:column;align-items:stretch;background:transparent;padding:0;gap:2px}
+.api .tab{justify-content:flex-start;height:2rem;border-bottom:0;margin-bottom:0;padding:0 .5rem;border-radius:calc(var(--radius) - 2px)}.api .tab[aria-selected="true"]{background:var(--accent);color:var(--foreground);box-shadow:none}.api .tab-panel{margin-top:0;gap:0}
+.ep{display:flex;align-items:center;gap:.75rem;padding:.5rem 0;border-bottom:1px solid var(--border);min-width:0}.ep:last-of-type{border-bottom:0}
+.ep .badge{width:3.75rem;flex:none;justify-content:center;font-family:var(--font-mono)}.ep .mono{flex:1;min-width:0;overflow-wrap:anywhere}.ep .muted{text-align:right}
+@media (max-width:860px){.api{grid-template-columns:minmax(0,1fr)}.api .tabs-list{flex-direction:row}.ep{flex-wrap:wrap}.ep .muted{text-align:left;width:100%}}
+</style>
+<div class="page-h">
+<div><h1>API</h1><p>Everything you can do in Hub is available over REST. The web app uses the same API, so nothing is left out.</p></div>
+<div class="row wrap"><button class="btn btn-outline" data-copy="https://hub.acme.dev/api/v1/openapi.json">{i:copy}Copy OpenAPI URL</button><a class="btn btn-primary" href="#tokens">{i:key}Get a token</a></div>
+</div>
+<div class="grid g3">
+<div class="card"><div class="card-c col"><span class="muted">Base URL</span><span class="mono">https://hub.acme.dev/api/v1</span></div></div>
+<div class="card"><div class="card-c col"><span class="muted">Authentication</span><span class="mono">Authorization: Bearer hub_pat_…</span></div></div>
+<div class="card"><div class="card-c col"><span class="muted">Limits and format</span><span>5,000 requests per hour per token · JSON · cursor pagination</span></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Reference</h2><div class="card-d">Pick a resource. A token needs the matching permission for each call.</div></div></div>
+<div class="card-c"><div class="api" data-tabs>
+<div class="tabs-list" role="tablist" aria-orientation="vertical">
+<button class="tab" role="tab" aria-selected="false" data-tab="projects">Projects</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="repos">Repositories</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="pulls">Pull requests</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="pipelines">Pipelines</button>
+<button class="tab" role="tab" aria-selected="true" data-tab="deployments">Deployments</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="packages">Packages</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="secrets">Secrets</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="security">Security</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="webhooks">Webhooks</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="tokens">Tokens and keys</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="members">Members</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="audit">Audit log</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="backups">Backups</button>
+</div>
+<div class="tab-panel" data-panel="projects" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/projects</span><span class="muted xs">List projects</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/projects</span><span class="muted xs">Create a project</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/projects/{project}</span><span class="muted xs">Repositories, environments, members</span></div>
+<div class="ep"><span class="badge b-warn">PATCH</span><span class="mono">/projects/{project}</span><span class="muted xs">Rename, change visibility, archive</span></div>
+<div class="ep"><span class="badge b-err">DELETE</span><span class="mono">/projects/{project}</span><span class="muted xs">Delete after a 7-day grace period</span></div>
+</div>
+<div class="tab-panel" data-panel="repos" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/projects/{project}/repositories</span><span class="muted xs">List repositories</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/projects/{project}/repositories</span><span class="muted xs">Create or import a repository</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/repositories/{repo}/tree/{ref}</span><span class="muted xs">Browse files</span></div>
+<div class="ep"><span class="badge b-warn">PUT</span><span class="mono">/repositories/{repo}/contents/{path}</span><span class="muted xs">Create or update a file, as the editor does</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/repositories/{repo}/archive/{ref}.zip</span><span class="muted xs">Download as ZIP</span></div>
+<div class="ep"><span class="badge b-warn">PUT</span><span class="mono">/repositories/{repo}/github-sync</span><span class="muted xs">Set direction and what syncs</span></div>
+</div>
+<div class="tab-panel" data-panel="pulls" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/repositories/{repo}/pulls</span><span class="muted xs">List pull requests</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/repositories/{repo}/pulls</span><span class="muted xs">Open a pull request</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/pulls/{id}/checks</span><span class="muted xs">Pipeline checks and inline notes</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/pulls/{id}/reviews</span><span class="muted xs">Approve or request changes</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/pulls/{id}/merge</span><span class="muted xs">Merge, squash or rebase</span></div>
+</div>
+<div class="tab-panel" data-panel="pipelines" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/projects/{project}/pipelines</span><span class="muted xs">List runs</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/projects/{project}/pipelines</span><span class="muted xs">Start a run on a branch or tag</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/pipelines/{id}</span><span class="muted xs">Stages, jobs, results</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/pipelines/{id}/jobs/{job}/log</span><span class="muted xs">Stream a job log</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/pipelines/{id}/approve</span><span class="muted xs">Approve a waiting deployment</span></div>
+</div>
+<div class="tab-panel" data-panel="deployments">
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/projects/{project}/deployments</span><span class="muted xs">List deployments</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/projects/{project}/deployments</span><span class="muted xs">Start a deployment, gates run first</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/deployments/{id}</span><span class="muted xs">Status, steps, log</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/deployments/{id}/rollback</span><span class="muted xs">Switch back to the previous release</span></div>
+<div class="ep"><span class="badge b-warn">PUT</span><span class="mono">/environments/{environment}/rules</span><span class="muted xs">Gates, approvals, freeze windows</span></div>
+<div class="col" style="gap:.75rem;margin-top:1rem">
+<div class="row wrap between"><span class="fw">Example: start a deployment</span><button class="btn btn-outline btn-sm" data-run="tryapi">{i:play}Try it</button></div>
+<pre class="code" data-lang="bash">curl -X POST https://hub.acme.dev/api/v1/projects/shop-platform/deployments \
+  -H "Authorization: Bearer $HUB_TOKEN" \
+  -d '{"environment": "production", "ref": "main"}'</pre>
+<pre class="code" id="api-resp" data-lang="json" hidden>HTTP/1.1 202 Accepted
+
+{
+  "id": "dep_01JF4M8Q",
+  "release": "r-215",
+  "status": "running_gates",
+  "gates": ["pest", "phpstan", "checkpoint", "composer-audit"],
+  "links": { "self": "/api/v1/deployments/dep_01JF4M8Q" }
+}</pre>
+</div>
+</div>
+<div class="tab-panel" data-panel="packages" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/packages</span><span class="muted xs">List private and mirrored packages</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/packages</span><span class="muted xs">Add from a repository, a mirror or an upload</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/packages/{vendor}/{name}/versions</span><span class="muted xs">Versions and their advisories</span></div>
+<div class="ep"><span class="badge b-err">DELETE</span><span class="mono">/packages/{vendor}/{name}/versions/{version}</span><span class="muted xs">Unpublish a version</span></div>
+</div>
+<div class="tab-panel" data-panel="secrets" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/secrets</span><span class="muted xs">Names and scopes, never values</span></div>
+<div class="ep"><span class="badge b-warn">PUT</span><span class="mono">/secrets/{name}</span><span class="muted xs">Create or rotate</span></div>
+<div class="ep"><span class="badge b-err">DELETE</span><span class="mono">/secrets/{name}</span><span class="muted xs">Delete</span></div>
+</div>
+<div class="tab-panel" data-panel="security" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/security/advisories</span><span class="muted xs">Open advisories per project</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/security/findings</span><span class="muted xs">Checkpoint code and secret findings</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/security/scans</span><span class="muted xs">Start a scan</span></div>
+<div class="ep"><span class="badge b-warn">PATCH</span><span class="mono">/security/findings/{id}</span><span class="muted xs">Suppress with a reason, or reopen</span></div>
+</div>
+<div class="tab-panel" data-panel="webhooks" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/webhooks</span><span class="muted xs">List webhooks</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/webhooks</span><span class="muted xs">Create a webhook</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/webhooks/{id}/deliveries</span><span class="muted xs">Recent deliveries with responses</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/webhooks/{id}/deliveries/{delivery}/redeliver</span><span class="muted xs">Send it again</span></div>
+</div>
+<div class="tab-panel" data-panel="tokens" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/tokens</span><span class="muted xs">Your tokens, without the secrets</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/tokens</span><span class="muted xs">Create a fine-grained token</span></div>
+<div class="ep"><span class="badge b-err">DELETE</span><span class="mono">/tokens/{id}</span><span class="muted xs">Revoke</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/ssh-keys</span><span class="muted xs">Add an SSH key</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/repositories/{repo}/deploy-keys</span><span class="muted xs">Add a deploy key</span></div>
+</div>
+<div class="tab-panel" data-panel="members" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/members</span><span class="muted xs">People, roles, two-factor status</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/invitations</span><span class="muted xs">Invite by email</span></div>
+<div class="ep"><span class="badge b-warn">PATCH</span><span class="mono">/members/{id}</span><span class="muted xs">Change role or teams</span></div>
+<div class="ep"><span class="badge b-err">DELETE</span><span class="mono">/members/{id}</span><span class="muted xs">Remove and revoke their tokens</span></div>
+</div>
+<div class="tab-panel" data-panel="audit" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/audit/events</span><span class="muted xs">Filter by actor, event, target, time</span></div>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/audit/export</span><span class="muted xs">Signed JSON or CSV export</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/audit/verify</span><span class="muted xs">Check the hash chain</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/audit/subject-requests</span><span class="muted xs">Open an access or erasure request</span></div>
+</div>
+<div class="tab-panel" data-panel="backups" hidden>
+<div class="ep"><span class="badge b-info">GET</span><span class="mono">/backups</span><span class="muted xs">History with checks</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/backups</span><span class="muted xs">Run a backup now</span></div>
+<div class="ep"><span class="badge b-ok">POST</span><span class="mono">/backups/{id}/restore</span><span class="muted xs">Restore, owners only</span></div>
+<div class="ep"><span class="badge b-warn">PUT</span><span class="mono">/backup-destinations/{id}</span><span class="muted xs">S3 or SFTP settings</span></div>
+</div>
+</div></div>
+</div>
+</section>
