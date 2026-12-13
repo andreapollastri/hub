@@ -288,7 +288,9 @@ chown hub:hub "$HUB_HOME" "$DATA_DIR" "$DATA_DIR/repositories"
 chmod 755 "$HUB_HOME"; chmod 750 "$DATA_DIR"
 
 if [ -d "$APP_DIR/.git" ]; then
-    note "$APP_DIR is there from an earlier run: keeping it"
+    note "$APP_DIR is there from an earlier run: bringing it up to date"
+    as_hub git -C "$APP_DIR" fetch -q --depth 1 origin "$HUB_BRANCH" && as_hub git -C "$APP_DIR" reset -q --hard FETCH_HEAD \
+        || die "could not update $APP_DIR from branch $HUB_BRANCH of $HUB_REPO"
 else
     rm -rf "$APP_DIR"
     as_hub git clone -q -c advice.detachedHead=false --depth 1 --branch "$HUB_BRANCH" "$HUB_REPO" "$APP_DIR" 2>>"$LOG" \
