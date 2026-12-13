@@ -1,7 +1,7 @@
 # Managed by the Hub installer. Edit it, then run: nginx -t && systemctl reload nginx
 server {
     listen 80;
-    listen [::]:80;
+__LISTEN6__
     server_name __DOMAIN__;
 
     root __APP_DIR__/public;

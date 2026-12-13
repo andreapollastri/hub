@@ -316,7 +316,10 @@ chmod 640 "$DATA_DIR/database.sqlite"
 say "Web server"
 INSTALLER=$APP_DIR/installer
 render "$INSTALLER/templates/fpm-pool.conf.tpl" "/etc/php/$PHP_VERSION/fpm/pool.d/hub.conf" DATA_DIR="$DATA_DIR"
-render "$INSTALLER/templates/nginx-site.conf.tpl" /etc/nginx/sites-available/hub DOMAIN="$DOMAIN" APP_DIR="$APP_DIR"
+# a server without IPv6 (some have it switched off) cannot listen on [::]
+LISTEN6="    listen [::]:80;"
+[ -e /proc/net/if_inet6 ] || LISTEN6="    # no IPv6 on this server"
+render "$INSTALLER/templates/nginx-site.conf.tpl" /etc/nginx/sites-available/hub DOMAIN="$DOMAIN" APP_DIR="$APP_DIR" LISTEN6="$LISTEN6"
 ln -sfn /etc/nginx/sites-available/hub /etc/nginx/sites-enabled/hub
 # nginx's own welcome site would answer for every other name: take it away, as the package suggests
 if [ -L /etc/nginx/sites-enabled/default ] && [ "$(readlink /etc/nginx/sites-enabled/default)" = /etc/nginx/sites-available/default ]; then
