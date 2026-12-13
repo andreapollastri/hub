@@ -54,4 +54,16 @@ class RegistrationTest extends TestCase
 
         $this->get('/login')->assertInertia(fn ($page) => $page->where('canRegister', false));
     }
+
+    public function test_the_setting_reads_yes_and_no_as_well_as_true_and_false(): void
+    {
+        foreach (['no' => false, 'off' => false, 'false' => false, '0' => false, 'yes' => true, 'true' => true] as $value => $expected) {
+            putenv("HUB_REGISTRATION={$value}");
+            $config = require config_path('hub.php');
+
+            $this->assertSame($expected, $config['registration'], "HUB_REGISTRATION={$value}");
+        }
+
+        putenv('HUB_REGISTRATION');
+    }
 }

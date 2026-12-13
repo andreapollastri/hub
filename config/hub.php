@@ -27,7 +27,7 @@ return [
     |
     */
 
-    'registration' => (bool) env('HUB_REGISTRATION', true),
+    'registration' => filter_var(env('HUB_REGISTRATION', true), FILTER_VALIDATE_BOOLEAN),
 
     /*
     |--------------------------------------------------------------------------

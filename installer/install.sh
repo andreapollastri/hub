@@ -230,6 +230,8 @@ if [ -z "$REGISTRATION" ]; then
     if [ "$HAVE_TTY" = 1 ] && confirm_no "Let anyone who reaches the site register?"; then REGISTRATION=yes; else REGISTRATION=no; fi
 fi
 case "${REGISTRATION,,}" in yes|true|1) REGISTRATION=true ;; *) REGISTRATION=false ;; esac
+# the answer is kept in .env; the variable itself must not reach the artisan commands that run below
+unset HUB_REGISTRATION
 
 if [ "${HUB_HTTP_ONLY:-}" = 1 ]; then
     APP_URL="http://$DOMAIN"; SITE_ADDRESS="http://$DOMAIN"
