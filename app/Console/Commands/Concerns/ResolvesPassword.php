@@ -25,6 +25,12 @@ trait ResolvesPassword
             $password = rtrim((string) stream_get_contents(STDIN), "\r\n");
         } elseif ($this->input->isInteractive()) {
             $password = (string) $this->secret('Password (leave empty to generate one)');
+
+            if ($password !== '' && $password !== (string) $this->secret('Again')) {
+                $this->error('The two passwords differ.');
+
+                return null;
+            }
         } else {
             $this->error('Give the password on standard input with --password-stdin.');
 
