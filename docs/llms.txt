@@ -1,0 +1,40 @@
+# Hub
+
+> Hub is a private, self-hosted Git platform for PHP teams, built with Laravel, Inertia and React (andreapollastri/hub, branch platform). Today it has accounts, projects with four roles (owner, maintainer, developer, reporter), bare Git repositories stored on your server, clone, fetch and push over HTTPS with personal access tokens that are stored as hashes, a code browser with syntax highlighting and the last commit of every entry, ZIP downloads of any branch, tag or commit, and a web editor that commits to the current branch or to a new one without overwriting a push made in the meantime. Pull requests, pipelines, deployments through Cipi, a private Composer registry, security scans, webhooks, an API, the audit log and backups are planned: the roadmap page says what is built and what is not.
+
+Install: `git clone -b platform https://github.com/andreapollastri/hub.git && cd hub && composer run setup` on a server with PHP 8.2, Git and Node. The whole documentation as one text file: https://hub.web.ap.it/llms-full.txt
+
+## Start
+
+- [Overview](https://hub.web.ap.it/docs/): Everything Hub does today, and where each part is explained.
+- [How it works](https://hub.web.ap.it/docs/how-it-works/): One Laravel application, bare repositories on disk, and the git command line behind both doors.
+- [Requirements](https://hub.web.ap.it/docs/requirements/): PHP 8.2 or newer, with the extensions Laravel asks forGit 2.28 or newer on the server, with git http-backend (on Debian and Ubuntu it is part of the git pa…
+- [Installation](https://hub.web.ap.it/docs/installation/): From an empty folder to the first push.
+
+## Using Hub
+
+- [Projects and roles](https://hub.web.ap.it/docs/projects/): Repositories and people, kept together, with four roles.
+- [Repositories](https://hub.web.ap.it/docs/repositories/): Creating one, its name, its default branch.
+- [Git over HTTPS](https://hub.web.ap.it/docs/git/): Clone, fetch and push with an access token as the password.
+- [Access tokens](https://hub.web.ap.it/docs/tokens/): Shown once, stored as a hash, with an expiration, revoked in one click.
+- [Code browser and ZIP downloads](https://hub.web.ap.it/docs/code/): Branches, the last commit of every entry, highlighted files, and any revision as an archive.
+- [Web editor](https://hub.web.ap.it/docs/editor/): Edit a file in the browser and commit to the current branch or to a new one.
+
+## Run
+
+- [Configuration](https://hub.web.ap.it/docs/configuration/): The three settings of Hub in .env.
+- [Production](https://hub.web.ap.it/docs/production/): The web server, large pushes, the directory of the repositories, backups, and who can register.
+- [Security](https://hub.web.ap.it/docs/security/): What Hub protects today, how, and the known gaps.
+- [Testing](https://hub.web.ap.it/docs/testing/): Terminalphp artisan test # feature tests, the Git layer against real repositories included vendor/bin/pint --test # PHP code style npx tsc --noEmit # TypeS…
+
+## Project
+
+- [Roadmap](https://hub.web.ap.it/docs/roadmap/): What works today, what comes next, and what is still a design.
+- [Deploying with Cipi](https://hub.web.ap.it/docs/cipi/): The design of the integration: an API token, a deploy key, signed webhooks.
+- [Where things live](https://hub.web.ap.it/docs/code-map/): A map of the code, for whoever wants to read or change it.
+
+## Elsewhere
+
+- [Source and README](https://github.com/andreapollastri/hub/tree/platform): Hub on GitHub, on the platform branch
+- [Design preview](https://hub.web.ap.it/preview/): the navigable prototype of the whole platform, with sample data
+- [Cipi](https://cipi.sh/): servers and deploys for Laravel and PHP, where Hub is meant to deploy to

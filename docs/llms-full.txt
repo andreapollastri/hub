@@ -1,0 +1,906 @@
+# Hub — the documentation
+
+Source: https://hub.web.ap.it/
+
+# Hub — Your code, on your server
+
+URL: https://hub.web.ap.it/
+
+Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads and a web editor. Pull requests, pipelines, a Composer registry and deploys with Cipi are on the roadmap.
+
+PreviewProjects, Git over HTTPS, code browser and web editor work today
+ Your code.On your server.
+
+ Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser and a web editor today. Pull requests, pipelines, a Composer registry and zero-downtime deploys with Cipi are on the way.
+
+ Install Hub
+ Watch it work
+
+ $git clone -b platform https://github.com/andreapollastri/hub.git && cd hub && composer run setup
+ then push your first repository
+
+ Push it. Browse it. Keep it yours.
+
+ real screens, in motion
+
+ Clone it with
+ the git command line
+PhpStorm
+VS Code
+a deploy script
+anything that speaks Git over HTTPS
+
+ Why
+ Your source code is the company.
+Keep it where you can see it.
+
+ Every line your team writes ends up on somebody else's servers, under somebody else's terms, at a price per seat that somebody else decides. Hub is the other way round: one application on a server you already know how to run, and repositories that are plain Git on your own disk.
+
+ “who else can read our repositories?”
+
+ Your server, your code
+
+ Repositories are bare Git repositories in a directory you choose. Hub calls nobody: no telemetry, no assets from other servers.
+
+ “do we need a whole platform team for this?”
+
+ Small on purpose
+
+ One Laravel application, SQLite by default, and Git doing the Git part. If you run a PHP site, you can run Hub and read its code.
+
+ “and when the price per seat changes?”
+
+ No seats
+
+ Open source, on your hardware. As many people, projects and repositories as the server holds, and standard Git to leave with on the day you want to.
+
+WatchHub, in a minute
+A hand-drawn explainer, then the real screens and a real terminal at work. Pick one, sound on.
+
+What is Hub? Your code on somebody else's servers, at a price per seat. Then one Laravel app on your own: projects, roles, standard Git, a code browser and a web editor.
+
+ 01 — Projects
+ Repositories and people, kept together
+
+ One project per product, client or team. A project holds its repositories and its members, and each member has one role in it. The role means the same thing in the browser, in Git and in the web editor.
+
+ Reporter reads, clones and downloads
+
+ Developer pushes and edits in the browser
+
+ Maintainer and owner create repositories
+
+ Not a member? The project answers not found
+
+ Projects and roles
+
+ a client as reporter: reads, cannot push
+
+ 02 — Git over HTTPS
+ Standard Git, at your own address
+
+ Clone, fetch and push with the Git you already use. Hub checks the access token and the role, then lets git http-backend, the server that ships with Git, do the rest: the protocol is Git's own, so every client and every IDE works.
+
+ Tokens shown once, stored as SHA-256 hashes
+
+ An expiration of 7, 30, 90 or 365 days, or none
+
+ Revoked in one click, with the date of the last use
+
+ Git over HTTPS
+
+ laptop — clone and push
+~$ git clone https://hub.example.com/git/acme-shop/shop-api.git
+Cloning into 'shop-api'…
+Username for 'https://hub.example.com': andrea
+Password for 'https://andrea@hub.example.com': ••••••••••••
+Receiving objects: 100% (41/41) done.
+~$ cd shop-api && git push origin fix/unpaid-refunds
+To https://hub.example.com/git/acme-shop/shop-api.git
+ * [new branch] fix/unpaid-refunds -> fix/unpaid-refunds
+
+ 03 — Code browser
+ Read the code where it lives
+
+ Every folder lists its entries with the last commit that touched each one. Files open with line numbers and syntax highlighting for what a PHP project is made of, from Twig to .env. Any branch, tag or commit comes down as a ZIP.
+
+ PHP, Twig, JavaScript, YAML, SQL, Markdown and more
+
+ Branches with slashes in their name, tags and commit ids
+
+ Download ZIP for every member, reporters included
+
+ Code browser and ZIP downloads
+
+ who changed it last, and when
+
+ 04 — Web editor
+ A fix from the browser, on a branch of its own
+
+ Open a file, change it, say what changed. The commit goes to the branch you are on, or to a new one that Hub names for you. It is made without a working copy and only if the branch has not moved: a push that arrived in the meantime is never overwritten.
+
+ The same highlighting as the code browser
+
+ A new branch for the commit, in one click
+
+ The commit carries your name and your email
+
+ The web editor
+
+ 05 — The interface
+ Quiet screens, built with shadcn/ui
+
+ One short sidebar, the breadcrumb of where you are, and the code. Light or dark.
+
+ Your projects, with their stack, their repositories and your role in each.
+
+ A branch of a repository: folders, files, and the last commit of every entry.
+
+ A file with line numbers and syntax highlighting, and the Edit button for whoever may write.
+
+ The web editor: the file, its changes, and the commit form under it.
+
+ A new access token, shown once, and the ones that exist with their last use.
+
+ Light, dark, or the system’s.
+
+ Planned · not built yet
+ Where Hub is going
+
+ The rest of the platform is designed and drawn, screen by screen. These pictures are the design, with sample data: none of it runs yet. The roadmap says in which order it will be built.
+
+ Planned. Coloured diffs, review, and the notes of the checks next to the lines they are about.
+
+ Planned. Tests, static analysis and code style on every push, for PHP only, with masked secrets.
+
+ Planned. Zero-downtime releases on your own servers, with gates, approvals and a way back.
+
+ Planned. Your private packages served to Composer from your server, with a mirror of the public ones.
+
+ Planned. Known vulnerabilities, secrets and risky code found on every push with Checkpoint.
+
+ Planned. Who did what, when and from where, kept the way the GDPR asks.
+
+ Open the design preview Read the roadmap
+
+Security · GDPR · ownershipYour code never has to
+leave the building.
+A Git platform sees everything: the code, who wrote it, who read it and from where. A hosted one keeps all of that on its servers. Hub keeps it in a directory and a database on yours, under your rules.
+
+ You own the code
+Repositories are plain bare Git repositories on your disk, and the rest is one database. No vendor in between, and nothing to export on the day you leave.
+ Self-hosted and open source
+ No seats, no plan to outgrow
+ Leaving is a git clone
+
+ GDPR, the short way
+You run it, so the data goes to nobody but the server you chose: Hub adds no vendor to sign an agreement with. What it holds about a person fits in one table of the docs.
+ No telemetry, nothing loaded from other servers
+ A name, an email address, sessions and tokens
+ Deleting an account removes its roles and tokens
+
+ Careful by default
+Permissions are checked on every request, from the browser and from Git alike, and Git never runs through a shell.
+ Tokens shown once, hashed at rest
+ Outsiders cannot tell a project exists
+ Branch names and paths checked before Git sees them
+ A commit from the browser never overwrites a push
+
+Built forOne Git server,
+four ways to use it
+From three developers to the repositories of every customer: Hub has no seats, no price per user and no plan to outgrow.
+
+ ForDevelopers
+Push, browse, and fix a line from the browser, with the Git and the IDE you already use.
+ Plain Git over HTTPS
+ Highlighting for PHP, Twig, YAML, SQL
+ A new branch from the web editor
+
+ ForAgencies
+One project per client, and each person only in the projects they work on.
+ A role per person, per project
+ A client as reporter: reads, cannot push
+ Other clients’ projects do not exist for them
+
+ ForHosting providers
+Offer private Git next to the servers you already run, on your own infrastructure.
+ One Laravel application per team
+ SQLite by default, nothing else to operate
+ Repositories in a directory you choose
+
+ ForSysadmins
+Nothing exotic to keep alive: PHP, Git, and two things to back up.
+ Git’s own http-backend does the transport
+ A database and a directory hold everything
+ Three settings in .env
+
+Works withMade to sit next to
+the tools you host yourself
+Hub speaks standard Git today. The connectors to the rest of the family are designed, and labelled here for what they are.
+
+ Any Git client
+Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.
+Git over HTTPS Cipi
+Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.
+The design of the integration Checkpoint
+Planned: every push scanned for known vulnerabilities, secrets left in the code and risky patterns, and a gate that can stop a release.
+On the roadmap
+
+ And also
+ What running it needs
+
+ Access tokensShown once, hashed, with an expiration
+ Four rolesReporter, developer, maintainer, owner
+ ZIP downloadsAny branch, tag or commit
+ RepositoriesNames, the first README, the default branch
+ ConfigurationThree settings of its own in .env
+ Productionnginx, large pushes, backups
+ SecurityWhat is protected, and the known gaps
+ RoadmapWhat is built, and what comes next
+
+ Quickstart
+ Five steps, a few minutes
+
+ Clone it, set it up, start it. Then a project and a token from the browser, and the first push from your laptop.
+
+Click the terminal to skip to the end of a step. The full walkthrough is in Installation, production in Production.
+
+hub — clone
+~$ git clone -b platform https://github.com/andreapollastri/hub.git && cd hub
+Cloning into 'hub'…
+Receiving objects: 100% done.
+
+ Read the full guide
+
+ QuestionsAsked before installing
+
+ Is Hub ready for my team?
+Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no SSH, no protected branches, and members are added from the command line. Read the roadmap and the known gaps, then decide.
+Is Hub free?
+Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.
+How is it different from Gitea, Forgejo or GitLab?
+They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: Composer packages, PHP pipelines and deploys with Cipi. Those parts are planned, not built.
+Where is my code stored?
+In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: how it works.
+How do people sign in to Git?
+With a personal access token as the password, over HTTPS. A token is shown once, stored as a SHA-256 hash, can expire and can be revoked. Git over SSH with keys is next on the roadmap. Git over HTTPS.
+Will my GitHub Actions workflows run on it?
+No, by design. Hub has no pipelines yet, and the ones that are planned are for PHP only, with their own format.
+Can I keep my open-source projects on GitHub?
+Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.
+What do I back up?
+Two things: the database and the directory of the repositories. Production has the commands. Encrypted backups to S3 and SFTP, made by Hub, are planned.
+
+ Your code. On your server.
+
+ Open source. One Laravel application, your server, your team.
+
+ $git clone -b platform https://github.com/andreapollastri/hub.git && cd hub && composer run setup
+
+ Get started Star on GitHub
+
+---
+
+# Overview
+
+URL: https://hub.web.ap.it/docs/
+
+Everything Hub does today, and where each part is explained.
+
+Install itPHP, Git and Node: one command sets it up, the next one starts it.
+ Clone and pushStandard Git over HTTPS, with an access token as the password.
+ Give out rolesReporter, developer, maintainer, owner: per project and per person.
+ Know what is protectedHashed tokens, checks on every request, and the list of known gaps.
+
+Hub is one Laravel application on a server you own. People sign in, group their repositories into projects, and work on them from Git or from the browser.
+
+PartWhat it doesRead more
+ProjectsA project keeps its repositories and its people together. Each member has one of four roles.Projects and roles
+RepositoriesBare Git repositories stored on your server, created from the project page.Repositories
+Git over HTTPSClone, fetch and push with an access token as the password.Git over HTTPS
+Access tokensPersonal tokens, shown once, stored as a hash, with an optional expiration.Access tokens
+Code browserBranches, directories with the last commit of every entry, files with syntax highlighting.Code browser and ZIP downloads
+ZIP downloadsAny branch, tag or commit as an archive.Code browser and ZIP downloads
+Web editorEdit a text file in the browser and commit to the current branch or to a new one.Web editor
+
+What is not built yet
+
+Git over SSH, pull requests, pipelines, deployments through Cipi, the Composer registry, security scans, GitHub sync, webhooks, the public API, the audit log, backups and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
+
+---
+
+# How it works
+
+URL: https://hub.web.ap.it/docs/how-it-works/
+
+One Laravel application, bare repositories on disk, and the git command line behind both doors.
+
+Hub has two doors onto the same repositories: the browser, and Git itself.
+
+The browser
+
+The interface is a Laravel application with Inertia and React, built from shadcn/ui components. Every page that shows code asks the git command line for it: ls-tree for a directory, cat-file for a file, log for the last commit, archive for a ZIP. No command goes through a shell: each one is a list of arguments, and every branch name and path that arrives in an address is checked before it reaches Git.
+
+Git over HTTPS
+
+git clone, fetch and push talk to /git/<project>/<repository>.git. Hub checks the access token and the role of its owner, then hands the request to git http-backend, the HTTP server that ships with Git, and streams the answer back. Hub adds who you are and what you may do; the protocol is Git's own. Git over HTTPS has the details.
+
+Where repositories live
+
+Each repository is a bare Git repository under storage/app/repositories, or under the directory named in HUB_REPOSITORIES_PATH. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, and the hashes of the access tokens.
+
+Commits from the browser
+
+The web editor makes a commit without a working copy. It stores the new file as a Git object, builds the tree and the commit, and moves the branch only if the branch still points at the commit the editor was opened on. If somebody pushed in the meantime, the branch is left alone and the editor says so.
+
+---
+
+# Requirements
+
+URL: https://hub.web.ap.it/docs/requirements/
+
+PHP 8.2 or newer, with the extensions Laravel asks forGit 2.28 or newer on the server, with git http-backend (on Debian and Ubuntu it is part of the git pa…
+
+PHP 8.2 or newer, with the extensions Laravel asks for
+Git 2.28 or newer on the server, with git http-backend (on Debian and Ubuntu it is part of the git package)
+Composer, and Node with npm to build the interface
+A database. SQLite is the default and needs no setup. The migrations use nothing specific to SQLite, but the other databases Laravel supports have not been tested yet.
+HTTPS in production: an access token travels with every Git request
+
+---
+
+# Installation
+
+URL: https://hub.web.ap.it/docs/installation/
+
+From an empty folder to the first push.
+
+Install
+
+Terminal
+git clone -b platform https://github.com/andreapollastri/hub.git
+cd hub
+composer run setup
+
+composer run setup installs the PHP and Node dependencies, creates .env with its application key, creates the SQLite database, runs the migrations and builds the interface. Running it again is safe: it keeps the .env and the key it finds.
+
+Start it
+
+Terminal
+php artisan serve
+
+Open the address it prints and register. Every account is equal: there are no administrators yet, only roles inside projects.
+
+For development, composer run dev starts the PHP server, the queue worker, the log viewer and Vite together.
+
+First project, first push
+
+New project: a name, a description and the stack (Laravel, Symfony, WordPress, Composer package, other PHP). You become its owner.
+New repository on the project page. Leave Start with a README ticked, so it can be cloned right away.
+Settings › Access tokens: create a token and copy it. It is shown once.
+Clone with the address of the repository's Clone dialog. Git asks for a user name and a password: type any user name, and paste the token as the password.Terminal
+git clone https://hub.example.com/git/acme-shop/shop-api.git
+
+Read Production before real code goes on it.
+
+---
+
+# Projects and roles
+
+URL: https://hub.web.ap.it/docs/projects/
+
+Repositories and people, kept together, with four roles.
+
+A project keeps repositories and people together: one project per product, client or team. Whoever creates a project becomes its owner. Every repository of a project is open to every member of it, according to their role.
+
+Roles
+
+RoleBrowse, clone, downloadPush and edit in the browserCreate repositories
+ReporterYesNoNo
+DeveloperYesYesNo
+MaintainerYesYesYes
+OwnerYesYesYes
+
+A role means the same thing everywhere: the browser, Git over HTTPS and the web editor ask the same question. Someone who is not a member of a project cannot tell that it exists: its pages and its repositories answer not found, never forbidden.
+
+Owners and maintainers can do the same things today. They are two roles because the settings still to come (members, protected branches, deployments) will belong to owners.
+
+Adding people
+
+There is no screen for members yet. Until there is one, add a person who already has an account from the server:
+
+Terminal
+php artisan tinker --execute="App\Models\Project::firstWhere('slug', 'acme-shop')->addMember(App\Models\User::firstWhere('email', 'sara@example.com'), App\Enums\ProjectRole::Developer);"
+
+The roles are Owner, Maintainer, Developer and Reporter. The same command with another role changes the role of someone who is already a member.
+
+Stacks
+
+The stack of a project (Laravel, Symfony, WordPress, Composer package, other PHP) is a label today. Pipelines and deployments will read it to choose their defaults.
+Projects and people, in motion
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
+---
+
+# Repositories
+
+URL: https://hub.web.ap.it/docs/repositories/
+
+Creating one, its name, its default branch.
+
+Creating one
+
+New repository on the project page, for owners and maintainers. The name is also the address: lowercase letters, digits, dots, dashes and underscores, starting with a letter or a digit, not ending in .git, unique in its project. repositories, members, settings and new are reserved.
+
+With Start with a README ticked, Hub makes the first commit in your name, and the repository can be cloned at once. Without it the repository is empty, and its page shows the commands for the first push.
+
+The default branch
+
+New repositories start on main. If the first push brings other branches instead, Hub points the repository at one that exists: main, else master, else the first one.
+
+What is missing
+
+Renaming, moving and deleting a repository or a project are not in the interface yet.
+
+---
+
+# Git over HTTPS
+
+URL: https://hub.web.ap.it/docs/git/
+
+Clone, fetch and push with an access token as the password.
+
+Hub speaks Git's own smart HTTP protocol. The Git command line, an IDE, a deploy script: anything that clones from an HTTPS address works with it.
+
+The address
+
+Text
+https://hub.example.com/git/<project>/<repository>.git
+
+The Clone button of a repository shows it and copies it.
+
+Signing in
+
+Git asks for a user name and a password. The password is an access token, never the password of your account. The user name can be anything.
+
+Terminal
+git clone https://hub.example.com/git/acme-shop/shop-api.git
+
+Text
+Username for 'https://hub.example.com': andrea
+Password for 'https://andrea@hub.example.com': hub_pat_…
+
+To stop typing it, let Git keep the token in the keychain of your system:
+
+Terminal
+git config --global credential.helper osxkeychain # macOS
+git config --global credential.helper manager # Windows, Git Credential Manager
+git config --global credential.helper cache # Linux: in memory, for a while
+
+On a server, a script can pass the token from the environment. Give that script a token of its own, with an expiration, so it can be revoked without touching anybody's laptop:
+
+Terminal
+git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
+
+Who can do what
+
+RoleClone and fetchPush
+ReporterYesNo
+Developer, maintainer, ownerYesYes
+
+When Git says no
+
+What you seeWhy
+Authentication failedNo token, a wrong one, or one that expired or was revoked
+repository … not foundThe repository does not exist, or you are not a member of its project. Hub does not say which of the two.
+The requested URL returned error: 403The token is fine, but its owner is a reporter in this project and cannot push
+
+Under the hood
+
+Hub answers three addresses per repository: info/refs, git-upload-pack for clones and fetches, and git-receive-pack for pushes. For each request it checks the token and the role, then runs git http-backend on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
+
+After a push, Hub records when it happened. After the first push, it points the repository at a branch that exists.
+
+Large pushes
+
+A push travels through the web server and PHP, so their limits apply to it: Production lists the ones to raise.
+
+Not yet
+
+Git over SSH, with keys, is next on the roadmap. Git LFS is not supported.
+
+---
+
+# Access tokens
+
+URL: https://hub.web.ap.it/docs/tokens/
+
+Shown once, stored as a hash, with an expiration, revoked in one click.
+
+Git over HTTPS signs in with a personal access token, never with the password of your account.
+
+Creating a token
+
+Settings › Access tokens: a name that says where the token will live (a laptop, a server, a script) and an expiration of 7, 30, 90 or 365 days, or none. The token starts with hub_pat_ and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
+
+What a token can do
+
+Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. A token does not sign in to the web interface. Tokens limited to one repository or to reading are on the roadmap.
+
+Revoking
+
+Revoke deletes a token at once, and the next Git request that carries it is refused. The list says when each token was last used, so the ones nobody uses are easy to find. An expired token stops working by itself.
+A token and a clone address, in motion
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
+---
+
+# Code browser and ZIP downloads
+
+URL: https://hub.web.ap.it/docs/code/
+
+Branches, the last commit of every entry, highlighted files, and any revision as an archive.
+
+Directories
+
+The page of a repository lists a directory at a branch: folders first, and next to every entry the last commit that touched it. The bar above the list is the last commit of the directory itself. In a directory with more than 100 entries only the first 100 get their last commit, so the page stays fast.
+
+The branch selector lists every branch, names with slashes included (feature/partial-refunds). In the address of a page, a tag or a commit id works in place of the branch.
+
+Files
+
+Text files are shown with line numbers and syntax highlighting: PHP, Twig, JavaScript and TypeScript, JSON, YAML and NEON, Markdown, shell scripts, CSS and SCSS, HTML and XML, SQL, INI and .env files, diffs and Dockerfiles. Binary files and files larger than 1 MB are not shown; HUB_MAX_BLOB_BYTES moves the limit.
+
+ZIP downloads
+
+Download ZIP sends the branch on screen as <repository>-<branch>.zip, with everything inside one folder of the same name. The address takes a tag or a commit id too:
+
+Text
+/projects/<project>/<repository>/archive/<branch, tag or commit>.zip
+
+Every member can download, reporters included.
+The code browser, in motion
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
+---
+
+# Web editor
+
+URL: https://hub.web.ap.it/docs/editor/
+
+Edit a file in the browser and commit to the current branch or to a new one.
+
+Edit on a text file opens it in the browser, with the same highlighting as the code browser. It is for developers, maintainers and owners; only files on a branch can be edited, and binary files or files over 1 MB cannot.
+
+Committing
+
+Write a commit message, then choose where the commit goes:
+
+Commit directly to the branch you are on.
+Create a new branch for this commit. Hub suggests a name; the branch starts from the commit the editor was opened on.
+
+The commit is made in your name, with the name and the email of your account.
+
+When somebody pushed in the meantime
+
+A commit to the current branch goes through only if the branch still points where it did when you opened the editor. If it moved, Hub changes nothing and tells you: open the file again, or commit to a new branch instead. A push is never overwritten.
+
+What it does not do yet
+
+One file per commit. Creating, renaming and deleting files from the browser, and branch protection, are not built: today a developer can commit straight to main from the editor, as they can with git push.
+A fix from the browser, in motion
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
+---
+
+# Configuration
+
+URL: https://hub.web.ap.it/docs/configuration/
+
+The three settings of Hub in .env.
+
+Everything is in .env. Besides the settings of every Laravel application (APP_URL, the database, the mailer for password resets), Hub reads:
+
+SettingDefaultWhat it is
+HUB_REPOSITORIES_PATHstorage/app/repositoriesWhere the bare repositories live. The user that runs PHP must own it. Back it up with the database.
+HUB_GIT_BINARYgitThe Git to run, when the one on the PATH is not the one you want
+HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in bytes
+
+Set APP_URL to the public HTTPS address of the installation, and APP_ENV=production with APP_DEBUG=false on a server.
+
+---
+
+# Production
+
+URL: https://hub.web.ap.it/docs/production/
+
+The web server, large pushes, the directory of the repositories, backups, and who can register.
+
+Hub is a Laravel application and runs wherever one runs. It has two needs of its own: Git on the server, and a directory of repositories that must outlive every deploy.
+
+Checklist
+
+APP_ENV=production, APP_DEBUG=false, and APP_URL set to the public HTTPS address
+HTTPS, always: an access token travels with every Git request
+The dependencies and the interface, built for production:Terminal
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+php artisan migrate --force
+php artisan optimize
+
+The user that runs PHP owns storage/ and the directory of the repositories
+A mailer in .env, for password resets
+
+Web server
+
+nginx with PHP-FPM, configured as for any Laravel application: the document root is public/, and every address goes to index.php. Git requests use the same entry point, so there is nothing to add for them besides the limits below.
+
+Large pushes
+
+A push is one HTTP request whose body is the pack of the new objects, and a first push of an old repository can be hundreds of megabytes. Raise the limits that stand in its way:
+
+nginx
+client_max_body_size 2g;
+fastcgi_read_timeout 600s;
+
+ini
+; php.ini
+post_max_size = 2G
+
+Hub streams the body to Git, so memory_limit does not need to grow with it.
+
+The directory of the repositories
+
+By default the repositories are in storage/app/repositories, inside the application. Deploy tools that work with releases usually share storage/ between them: check that yours does, or point HUB_REPOSITORIES_PATH at a directory outside the releases.
+
+.env
+HUB_REPOSITORIES_PATH=/home/hub/repositories
+
+A deploy that starts from an empty storage/ would show every repository as missing. The data would still be on disk in the old release, but do not rely on finding it there.
+
+Backups
+
+Two things hold everything: the database and the directory of the repositories. Back them up together.
+
+Terminal
+sqlite3 database/database.sqlite ".backup '/var/backups/hub/database.sqlite'"
+tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories
+
+The first line needs the sqlite3 command-line tool, which makes a consistent copy of a database in use. A push that arrives while the archive is being made can be incomplete in that copy. Run the backup when nobody pushes, or take a snapshot of the filesystem.
+
+To restore, put both back and run php artisan migrate --force. Encrypted backups to S3 and SFTP, made by Hub itself, are on the roadmap.
+
+Who can register
+
+Registration is open: whoever reaches the sign-in page can create an account. A new account sees no project until someone adds it to one, but it can create projects of its own and fill your disk.
+
+Until invitations exist, keep Hub on a private network or behind a VPN, or close the registration page at the web server once your team is in:
+
+nginx
+location = /register { return 404; }
+
+Updating
+
+Terminal
+git pull
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+php artisan migrate --force
+php artisan optimize
+
+Back up first. Hub has no releases yet: the platform branch is the latest state of the work.
+
+---
+
+# Security
+
+URL: https://hub.web.ap.it/docs/security/
+
+What Hub protects today, how, and the known gaps.
+
+What Hub protects today, how, and what it does not protect yet. The last section is the list of known gaps: read it before real code goes on an installation.
+
+Your code stays on your server
+
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure.
+
+Accounts
+
+Passwords are hashed with bcrypt and never stored or logged in clear.
+Five wrong passwords for the same email address from the same IP address lock the sign-in for a minute.
+Password resets go by email, with a link that expires.
+Sessions are kept in the database, and signing out ends them.
+
+There is no second factor yet, and no single sign-on.
+
+Access tokens
+
+A token is 40 random characters after the hub_pat_ prefix. It is shown once.
+Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
+A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
+Tokens work for Git only. They do not sign in to the web interface.
+The list of your tokens says when each one was last used.
+
+Permissions
+
+Every request, from the browser and from Git alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets not found for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+
+How Hub runs Git
+
+No command goes through a shell. Each one is a list of arguments, so nothing in a file name or a branch name can become a command.
+Branch names, tags and commit ids from an address are checked before Git sees them: no spaces, no .., no @{, no leading dash, none of the characters Git gives a meaning to.
+Paths are checked too: no .., no .git folder, no backslash, no empty part. Git then takes them literally, not as patterns.
+A repository is found on disk through a random key stored in the database, never through a name typed by a person.
+
+The web editor
+
+A commit from the browser moves its branch only if the branch still points at the commit the editor was opened on. A push that arrived in the meantime is never overwritten. The commit carries the name and the email address of the account that made it.
+
+Personal data and the GDPR
+
+Hub is software you run: you are the controller of the data in it, and Hub adds no vendor of its own. The data goes to nobody but the server you chose. What it holds about a person:
+
+DataWhereUntil
+Name, email address, password hashThe databaseThe account is deleted
+Sessions, with IP address and browserThe databaseThey expire, or the person signs out
+Access tokens: name, hash, last useThe databaseRevoked, or the account is deleted
+Membership and role in each projectThe databaseThe account is deleted
+Name and email address in commitsThe repositoriesFor as long as the history exists
+
+A person deletes their own account under Settings › Profile. Their memberships and tokens go with it. Their commits stay as they are, as in every Git history.
+
+An audit log with a retention period, exports for access requests and erasure are on the roadmap. They do not exist yet.
+
+Known gaps
+
+Registration is open. Close it at the web server or keep Hub on a private network: see Production.
+No second factor, no passkeys, no single sign-on.
+Tokens are not scoped. A token can do with Git everything its owner can.
+No protected branches. A developer can push or commit to any branch, main included, and can force-push.
+No audit log. Hub does not record who read or changed what, beyond the Git history itself.
+No screen for members. Roles are given from the command line: see Projects and roles.
+
+Reporting a vulnerability
+
+Please do not open a public issue for a vulnerability. Write to the author first, through web.ap.it.
+
+---
+
+# Testing
+
+URL: https://hub.web.ap.it/docs/testing/
+
+Terminalphp artisan test # feature tests, the Git layer against real repositories included vendor/bin/pint --test # PHP code style npx tsc --noEmit # TypeS…
+
+Terminal
+php artisan test # feature tests, the Git layer against real repositories included
+vendor/bin/pint --test # PHP code style
+npx tsc --noEmit # TypeScript
+npx eslint resources/js
+
+The tests create their repositories in a temporary directory and never touch storage/app/repositories. The Git transport is tested through git http-backend itself, so the server that runs them needs Git.
+
+---
+
+# Roadmap
+
+URL: https://hub.web.ap.it/docs/roadmap/
+
+What works today, what comes next, and what is still a design.
+
+Hub is being built in the open, one block at a time. This page is the plain list: what works today, what comes next, and what is still a design.
+
+Built
+
+Accounts: registration, sign-in, password reset, profile, light and dark
+Projects with four roles: owner, maintainer, developer, reporter
+Repositories created from the browser, stored as bare Git repositories on your server
+Git over HTTPS with personal access tokens, hashed and with an expiration
+Code browser with syntax highlighting and the last commit of every entry
+ZIP downloads of any branch, tag or commit
+Web editor with commits to the current branch or to a new one
+
+All of it is covered by tests, the Git transport included.
+
+Next: the rest of the core
+
+Git over SSH, with keys
+Members: invitations, a screen for roles, and registration that can be closed
+Renaming and deleting projects and repositories
+Protected branches
+
+Planned
+
+What follows is designed, not built. The pictures come from the design preview, a navigable mock with sample data.
+
+Pull requests
+
+Coloured diffs, review and approval, and the notes of the checks next to the lines they are about.
+
+Pipelines
+
+Pipelines for PHP only, with their own format: no compatibility with the workflow files of other platforms, on purpose. Tests, static analysis and code style on every push, with secrets that never appear in a log.
+
+Deployments through Cipi
+
+Zero-downtime releases on your own servers. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes the design.
+
+A private Composer registry
+
+Your own packages, served to Composer from your server, with a mirror of the public ones your projects depend on.
+
+Security scans
+
+Known vulnerabilities in dependencies, secrets left in the code and risky patterns, found on every push with Checkpoint and able to stop a release.
+
+GitHub sync, webhooks, tokens and the API
+
+A mirror towards GitHub, to keep open-source projects there while working here. Signed webhooks, tokens limited to a repository or to reading, and an API for everything the interface does.
+
+Audit log, backups and notifications
+
+An audit log kept the way the GDPR asks, with a retention period. Encrypted backups to S3 and SFTP. Notifications by email.
+
+The design preview
+
+The design preview is the whole platform as a navigable page with sample data. It is the reference for the screens that are not built yet, and it lives in prototype/ in the repository. Nothing in it is connected to anything: it is a drawing you can click.
+
+---
+
+# Deploying with Cipi
+
+URL: https://hub.web.ap.it/docs/cipi/
+
+The design of the integration: an API token, a deploy key, signed webhooks.
+
+This integration is designed, not built. This page says how it is meant to work, so the design can be discussed before the code exists.
+
+Cipi installs and runs PHP applications on your own VPS, with zero-downtime releases. Hub is meant to be the place where a release is decided, and Cipi the place where it happens.
+
+How the two will talk
+
+Hub calls Cipi with an API token. One token per server, stored encrypted in Hub. Hub uses it to create applications, start deploys, roll back and read their status.
+Cipi pulls the code with a deploy key. Hub adds a read-only key for each linked application, so a server can fetch that one repository and nothing else.
+Cipi reports back with signed webhooks. Progress, health checks and the outcome of a deploy arrive as signed events and show up next to the commit that caused them.
+
+A release, step by step
+
+A push, or a merged pull request, starts the pipeline: build, tests, static analysis, and a security scan with Checkpoint.
+The gates decide. If a test fails or the scan finds something serious, nothing is deployed.
+Staging is deployed by itself. Production waits for the approval of the people the project names.
+Cipi builds the new release next to the running one, checks its health and switches the traffic in one step. If the check fails the traffic never moves, and going back to the previous release is one click.
+
+What Hub will manage on Cipi
+
+The Cipi application of each environment, created when the environment is added
+A preview application for a pull request, removed when it closes
+The secrets of the project, written to the .env of the application at deploy time
+
+Today
+
+None of this exists in Hub yet. What exists is Git over HTTPS: a deploy script on any server can clone and pull a repository with an access token of its own.
+
+---
+
+# Where things live
+
+URL: https://hub.web.ap.it/docs/code-map/
+
+A map of the code, for whoever wants to read or change it.
+
+PathContents
+app/Services/Git/GitRepository.phpEverything that talks to the git command line
+app/Http/Controllers/GitHttpController.phpGit over HTTPS: the token, the role, the hand-off to git http-backend
+app/Http/Controllers/Repository*.phpThe code browser, ZIP downloads and the web editor
+app/Models, app/EnumsProjects, repositories, the roles of members, access tokens
+routes/web.php, routes/git.phpThe routes of the browser and the routes of Git
+resources/js/pagesThe Inertia pages (React, shadcn/ui components)
+config/hub.phpThe storage path, the Git binary and the size limits
+prototype/The design preview: a navigable, single-file mock of the whole platform with sample data
+tools/docs-site/, docs/The documentation site: its sources, and what Netlify publishes
+
+To change the design preview, edit the parts in prototype/src/ and run sh prototype/build.sh.

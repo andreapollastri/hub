@@ -1,0 +1,69 @@
+{
+  "what-is-hub": {
+    "title": "What is Hub?",
+    "kind": "explainer",
+    "summary": "Your code on somebody else's servers, at a price per seat. Then one Laravel app on your own: projects, roles, standard Git, a code browser and a web editor.",
+    "transcript": "Meet Hub: a private Git platform for PHP teams, on your own server. Today the code of a team lives on somebody else's servers, under somebody else's terms, at a price per seat. Hub keeps it at home: one Laravel application on a server you own, with repositories that are plain Git on your own disk. Projects keep repositories and people together, and each person has a role: a reporter reads, a developer pushes, maintainers and owners create repositories. You clone and push with standard Git over HTTPS, with an access token instead of your password, shown once and stored as a hash. You read the code in the browser, every file with its last commit and syntax highlighting, and download any branch as a ZIP. You fix a line in the web editor and commit it to a branch of its own, and a push made in the meantime is never overwritten. Next on the roadmap, designed and not built yet: pull requests, pipelines for PHP, a Composer registry and deploys with Cipi. Self-hosted, open source, and no price per seat. Your code, on your server.",
+    "poster": 3.6,
+    "thumb": 33.0,
+    "music": {
+      "style": "bright",
+      "seed": 211
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 75.4
+  },
+  "demo-panel": {
+    "title": "Push it, browse it, fix it",
+    "kind": "demo",
+    "label": "Demo · Web interface",
+    "summary": "The real screens in about a minute: projects and roles, a token and a clone address, the code browser, and a commit from the web editor.",
+    "transcript": "The projects of a team and a new project with its stack; a project with its repositories and its members, each with a role, and a new repository with a first README. An access token with a name and an expiration, shown once, the HTTPS clone address of a repository and the commands of the first push. The code browser: every file and folder with its last commit, the branches, a folder, a file with syntax highlighting and the ZIP download. The web editor: a change to a file, a commit message, and a new branch for the commit.",
+    "poster": 3.0,
+    "thumb": 14,
+    "music": {
+      "style": "calm",
+      "seed": 223
+    },
+    "pages": [
+      "/docs/how-it-works/"
+    ],
+    "seconds": 82.0
+  },
+  "demo-terminal": {
+    "title": "Install it, clone, push",
+    "kind": "demo",
+    "label": "Demo · Terminal",
+    "summary": "The real commands: install Hub with one command, clone a repository with an access token, push a branch, and what a reporter gets when they try.",
+    "transcript": "Cloning Hub and running composer run setup, which installs the dependencies, creates the environment file and its key, the database and the interface, then php artisan serve. Cloning a repository from Hub over HTTPS with any user name and an access token as the password. A new branch, a commit and a push. And the same push from a reporter, which Hub refuses: a reporter reads and cannot push.",
+    "poster": 3.0,
+    "thumb": 24.0,
+    "music": {
+      "style": "calm",
+      "seed": 227
+    },
+    "pages": [
+      "/docs/installation/",
+      "/docs/git/"
+    ],
+    "seconds": 49.9
+  },
+  "whose-code": {
+    "title": "Who else has a copy of your code?",
+    "kind": "explainer",
+    "summary": "A directory and a database on your server, tokens stored as hashes, a role checked on every request, and no vendor between you and the GDPR.",
+    "transcript": "Who else has a copy of your code? On a hosted platform your repositories, their history and the record of who reads them live on somebody else's servers. With Hub they live in a directory and a database on your server, and Hub sends nothing anywhere. Access tokens are shown once and stored as hashes, they expire, and they are revoked in one click. Every request, from the browser and from Git, is checked against a role, and to anyone who is not a member a project does not exist. For the GDPR you are the controller and Hub adds no vendor in between: it holds a name, an email address, sessions and access tokens, in your database, and deleting an account removes its roles and its tokens. Your code stays home.",
+    "poster": 3.2,
+    "thumb": 18.0,
+    "music": {
+      "style": "steady",
+      "seed": 229
+    },
+    "pages": [
+      "/docs/security/"
+    ],
+    "seconds": 50.4
+  }
+}

@@ -1,0 +1,222 @@
+{
+ "install": {
+  "title": "server — install Hub",
+  "prompt": "~ $",
+  "script": [
+   {
+    "c": "git clone -b platform https://github.com/andreapollastri/hub.git && cd hub"
+   },
+   {
+    "o": [
+     "Cloning into 'hub'…"
+    ],
+    "d": 300
+   },
+   {
+    "o": [
+     [
+      "Receiving objects: 100%",
+      "dim"
+     ],
+     [
+      " done.",
+      "ok"
+     ]
+    ],
+    "d": 500
+   },
+   {
+    "c": "composer run setup",
+    "p": "~/hub $"
+   },
+   {
+    "bar": "Installing dependencies from lock file",
+    "ms": 1300
+   },
+   {
+    "o": [
+     [
+      "INFO",
+      "ok"
+     ],
+     " Application key set successfully."
+    ],
+    "d": 300
+   },
+   {
+    "bar": "Running migrations",
+    "ms": 900
+   },
+   {
+    "o": [
+     [
+      "✓ interface built",
+      "ok"
+     ]
+    ],
+    "d": 300
+   },
+   {
+    "c": "php artisan serve",
+    "p": "~/hub $"
+   },
+   {
+    "o": [
+     [
+      "INFO",
+      "ok"
+     ],
+     " Server running on [",
+     [
+      "http://127.0.0.1:8000",
+      "key"
+     ],
+     "]."
+    ],
+    "d": 500
+   },
+   {
+    "wait": 900
+   }
+  ]
+ },
+ "clone": {
+  "title": "laptop — clone and push",
+  "prompt": "~ $",
+  "script": [
+   {
+    "c": "git clone https://hub.example.com/git/acme-shop/shop-api.git"
+   },
+   {
+    "o": [
+     "Cloning into 'shop-api'…"
+    ],
+    "d": 300
+   },
+   {
+    "o": [
+     "Username for 'https://hub.example.com': ",
+     [
+      "andrea",
+      "key"
+     ]
+    ],
+    "d": 600
+   },
+   {
+    "o": [
+     "Password for 'https://andrea@hub.example.com': ",
+     [
+      "••••••••••••",
+      "dim"
+     ]
+    ],
+    "d": 900
+   },
+   {
+    "o": [
+     [
+      "Receiving objects: 100% (41/41)",
+      "dim"
+     ],
+     [
+      " done.",
+      "ok"
+     ]
+    ],
+    "d": 600
+   },
+   {
+    "c": "cd shop-api && git switch -c fix/unpaid-refunds"
+   },
+   {
+    "o": [
+     "Switched to a new branch 'fix/unpaid-refunds'"
+    ],
+    "d": 300
+   },
+   {
+    "c": "git commit -am \"Refuse refunds on orders that were never paid\"",
+    "p": "~/shop-api $"
+   },
+   {
+    "o": [
+     [
+      "[fix/unpaid-refunds 4c1e9d2]",
+      "key"
+     ],
+     " Refuse refunds on orders that were never paid"
+    ],
+    "d": 300
+   },
+   {
+    "c": "git push -u origin fix/unpaid-refunds",
+    "p": "~/shop-api $"
+   },
+   {
+    "o": [
+     [
+      "To https://hub.example.com/git/acme-shop/shop-api.git",
+      "dim"
+     ]
+    ],
+    "d": 500
+   },
+   {
+    "o": [
+     [
+      " * [new branch]      ",
+      "ok"
+     ],
+     "fix/unpaid-refunds -> fix/unpaid-refunds"
+    ],
+    "d": 200
+   },
+   {
+    "wait": 900
+   }
+  ]
+ },
+ "reporter": {
+  "title": "another laptop — a reporter",
+  "prompt": "~/shop-api $",
+  "script": [
+   {
+    "c": "git pull"
+   },
+   {
+    "o": [
+     [
+      "Already up to date.",
+      "dim"
+     ]
+    ],
+    "d": 500
+   },
+   {
+    "c": "git push origin main"
+   },
+   {
+    "o": [
+     [
+      "fatal: unable to access 'https://hub.example.com/git/acme-shop/shop-api.git/':",
+      "err"
+     ]
+    ],
+    "d": 600
+   },
+   {
+    "o": [
+     [
+      "The requested URL returned error: 403",
+      "err"
+     ]
+    ],
+    "d": 80
+   },
+   {
+    "wait": 1200
+   }
+  ]
+ }
+}

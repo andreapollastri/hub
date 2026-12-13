@@ -1,0 +1,116 @@
+[
+    {
+        "slug": "404.html",
+        "title": "Page not found",
+        "kicker": "Hub",
+        "path": "/404.html"
+    },
+    {
+        "slug": "home",
+        "title": "Your code. {On your server.}",
+        "kicker": "A private Git platform for PHP teams",
+        "path": "/"
+    },
+    {
+        "slug": "docs",
+        "title": "Overview",
+        "kicker": "Docs · Start",
+        "path": "/docs/"
+    },
+    {
+        "slug": "how-it-works",
+        "title": "How it works",
+        "kicker": "Docs · Start",
+        "path": "/docs/how-it-works/"
+    },
+    {
+        "slug": "requirements",
+        "title": "Requirements",
+        "kicker": "Docs · Start",
+        "path": "/docs/requirements/"
+    },
+    {
+        "slug": "installation",
+        "title": "Installation",
+        "kicker": "Docs · Start",
+        "path": "/docs/installation/"
+    },
+    {
+        "slug": "projects",
+        "title": "Projects and roles",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/projects/"
+    },
+    {
+        "slug": "repositories",
+        "title": "Repositories",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/repositories/"
+    },
+    {
+        "slug": "git",
+        "title": "Git over HTTPS",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/git/"
+    },
+    {
+        "slug": "tokens",
+        "title": "Access tokens",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/tokens/"
+    },
+    {
+        "slug": "code",
+        "title": "Code browser and ZIP downloads",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/code/"
+    },
+    {
+        "slug": "editor",
+        "title": "Web editor",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/editor/"
+    },
+    {
+        "slug": "configuration",
+        "title": "Configuration",
+        "kicker": "Docs · Run",
+        "path": "/docs/configuration/"
+    },
+    {
+        "slug": "production",
+        "title": "Production",
+        "kicker": "Docs · Run",
+        "path": "/docs/production/"
+    },
+    {
+        "slug": "security",
+        "title": "Security",
+        "kicker": "Docs · Run",
+        "path": "/docs/security/"
+    },
+    {
+        "slug": "testing",
+        "title": "Testing",
+        "kicker": "Docs · Run",
+        "path": "/docs/testing/"
+    },
+    {
+        "slug": "roadmap",
+        "title": "Roadmap",
+        "kicker": "Docs · Project",
+        "path": "/docs/roadmap/"
+    },
+    {
+        "slug": "cipi",
+        "title": "Deploying with Cipi",
+        "kicker": "Docs · Project",
+        "path": "/docs/cipi/"
+    },
+    {
+        "slug": "code-map",
+        "title": "Where things live",
+        "kicker": "Docs · Project",
+        "path": "/docs/code-map/"
+    }
+]
