@@ -90,7 +90,7 @@ Password for &#039;https://andrea@hub.example.com&#039;: hub_pat_…</code></pre
 <p>Hub answers three addresses per repository: <code>info/refs</code>, <code>git-upload-pack</code> for clones and fetches, and <code>git-receive-pack</code> for pushes. For each request it checks the token and the role, then runs <code>git http-backend</code> on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP&#039;s memory. Protocol version 2 and compressed requests go through as Git sends them.</p>
 <p>After a push, Hub records when it happened. After the first push, it points the repository at a branch that exists.</p>
 <h2 id="large-pushes">Large pushes<a class="anchor" href="#large-pushes" aria-label="Link to this section">#</a></h2>
-<p>A push travels through the web server and PHP, so their limits apply to it: <a href="/docs/production/#large-pushes">Production</a> lists the ones to raise.</p>
+<p>A push travels through the web server and PHP, so their limits apply to it: <a href="/docs/production/#the-web-server-nginx">Production</a> lists the ones to raise.</p>
 <h2 id="not-yet">Not yet<a class="anchor" href="#not-yet" aria-label="Link to this section">#</a></h2>
 <p>Git over SSH, with keys, is next on the <a href="/docs/roadmap/">roadmap</a>. Git LFS is not supported.</p>    </article>
     <nav class="pager" aria-label="Next and previous">

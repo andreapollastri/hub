@@ -419,7 +419,7 @@ function cards(array $items): string
     return '<div class="cards">'.implode('', array_map(static fn (array $i): string => '<a class="card" href="'.e($i[0]).'">'.(isset($i[3]) ? icon($i[3], 'card-icon') : '').'<strong class="card-title">'.$i[1].'</strong><p>'.$i[2].'</p></a>', $items)).'</div>';
 }
 
-const INSTALL = 'git clone -b platform https://github.com/andreapollastri/hub.git && cd hub && composer run setup';
+const INSTALL = 'wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh | sudo bash';
 
 function install(string $command = INSTALL, string $id = ''): string
 {

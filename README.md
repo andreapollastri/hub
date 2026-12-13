@@ -48,15 +48,49 @@ The web editor makes a commit without a working copy. It stores the new file as 
 
 ## Requirements
 
-- PHP 8.2 or newer, with the extensions Laravel asks for
-- Git 2.28 or newer on the server, with `git http-backend` (on Debian and Ubuntu it is part of the `git` package)
-- Composer, and Node with npm to build the interface
+- A server running Ubuntu 24.04 or 26.04, amd64 or arm64, with 1 GB of memory or more (a small server gets a swap file for the build), and a domain with an A record that points to it. The installer does the rest.
+- Or, to set it up yourself: PHP 8.2 or newer with the extensions Laravel asks for, Git 2.28 or newer with `git http-backend` (on Debian and Ubuntu it is part of the `git` package), Composer, and Node 20 or newer to build the interface
 - A database. SQLite is the default and needs no setup. The migrations use nothing specific to SQLite, but the other databases Laravel supports have not been tested yet.
 - HTTPS in production: an access token travels with every Git request
 
 ## Installation
 
-### Install
+### On a server
+
+```sh
+wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh | sudo bash
+```
+
+On a fresh Ubuntu server, as root. It asks four things and shows them back before it changes anything:
+
+1. **The domain**, for example `hub.example.com`. Hub answers on one address: the web page and the address Git clones from.
+2. **The DNS**: it shows the one `A` record to create and checks that it points to the server.
+3. **The first account**: a name and an e-mail. The password is generated and shown to you before the installation starts and again at the end; type your own if you prefer.
+4. **Who can register**: closed unless you say yes. Closed, you make the accounts with `hub-admin user`.
+
+Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in `/opt/hub`, the database and the repositories are in `/var/lib/hub`, and a backup of both is made every night in `/var/backups/hub`.
+
+Run the same command again later and it updates Hub instead. Every question can be answered beforehand, for a server nobody sits at:
+
+```sh
+wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh \
+  | sudo HUB_DOMAIN=hub.example.com HUB_ADMIN_NAME="Ada Lovelace" HUB_ADMIN_EMAIL=ada@example.com \
+         HUB_REGISTRATION=no HUB_ASSUME_YES=1 bash
+```
+
+The installer leaves a command to look after Hub, `hub-admin`:
+
+| Command | What it does |
+| --- | --- |
+| `sudo hub-admin update` | Backs up, fetches the newest build, rebuilds it and migrates the database |
+| `sudo hub-admin backup` | The database and the repositories, in one archive in `/var/backups/hub` |
+| `sudo hub-admin user` | Creates an account |
+| `sudo hub-admin password EMAIL` | Sets a new password, for when the reset e-mail cannot be sent |
+| `sudo hub-admin status` | What is installed and whether it runs |
+
+[Production](docs/production.md) has the details, and what to do if you would rather set it up by hand.
+
+### On your computer
 
 ```sh
 git clone -b platform https://github.com/andreapollastri/hub.git
@@ -66,13 +100,11 @@ composer run setup
 
 `composer run setup` installs the PHP and Node dependencies, creates `.env` with its application key, creates the SQLite database, runs the migrations and builds the interface. Running it again is safe: it keeps the `.env` and the key it finds.
 
-### Start it
-
 ```sh
 php artisan serve
 ```
 
-Open the address it prints and register. Every account is equal: there are no administrators yet, only roles inside projects.
+Open the address it prints and register. On your own computer registration is open; the installer closes it on a server. Every account is equal: there are no administrators yet, only roles inside projects.
 
 For development, `composer run dev` starts the PHP server, the queue worker, the log viewer and Vite together.
 
@@ -112,7 +144,7 @@ Owners and maintainers can do the same things today. They are two roles because 
 
 ### Adding people
 
-There is no screen for members yet. Until there is one, add a person who already has an account from the server:
+There is no screen for members yet. Until there is one, add a person who already has an account from the server. On a server made by the installer, write `sudo hub-admin artisan` where this says `php artisan`; to make the account first, `sudo hub-admin user`.
 
 ```sh
 php artisan tinker --execute="App\Models\Project::firstWhere('slug', 'acme-shop')->addMember(App\Models\User::firstWhere('email', 'sara@example.com'), App\Enums\ProjectRole::Developer);"
@@ -218,6 +250,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | Setting | Default | What it is |
 | --- | --- | --- |
 | `HUB_REPOSITORIES_PATH` | `storage/app/repositories` | Where the bare repositories live. The user that runs PHP must own it. Back it up with the database. |
+| `HUB_REGISTRATION` | `true` | Whether whoever reaches the sign-in page can create an account. The installer sets it to `false` unless you ask for it; accounts are then made with `hub-admin user`, or `php artisan hub:make-user`. |
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
 

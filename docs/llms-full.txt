@@ -16,7 +16,7 @@ PreviewProjects, Git over HTTPS, code browser and web editor work today
  Install Hub
  Watch it work
 
- $git clone -b platform https://github.com/andreapollastri/hub.git && cd hub && composer run setup
+ $wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh | sudo bash
  then push your first repository
 
  Push it. Browse it. Keep it yours.
@@ -241,14 +241,27 @@ On the roadmap
  Quickstart
  Five steps, a few minutes
 
- Clone it, set it up, start it. Then a project and a token from the browser, and the first push from your laptop.
+ One command on a fresh server, then a project and a token from the browser, and the first push from your laptop.
 
 Click the terminal to skip to the end of a step. The full walkthrough is in Installation, production in Production.
 
-hub — clone
-~$ git clone -b platform https://github.com/andreapollastri/hub.git && cd hub
-Cloning into 'hub'…
-Receiving objects: 100% done.
+server — install
+~$ wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh | sudo bash
+==> 1/4 · The domain
+Domain (for example hub.example.com): hub.example.com
+==> 2/4 · DNS
+ hub.example.com A 203.0.113.10
+ ✓ hub.example.com resolves to 203.0.113.10
+==> 3/4 · The first account
+Name: Andrea Pollastri
+Email: andrea@example.com
+==> 4/4 · Who can register
+Let anyone who reaches the site register? [y/N]: n
+Saved them? Install now? [Y/n]: y
+Packages: nginx, PHP, Git, Node done
+Building the interface done
+✓ certificate issued; it renews by itself
+✓ Hub answers on https://hub.example.com
 
  Read the full guide
 
@@ -256,6 +269,8 @@ Receiving objects: 100% done.
 
  Is Hub ready for my team?
 Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no SSH, no protected branches, and members are added from the command line. Read the roadmap and the known gaps, then decide.
+How do I install it?
+One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called hub-admin updates it, backs it up and makes accounts. The installation guide has the details.
 Is Hub free?
 Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.
 How is it different from Gitea, Forgejo or GitLab?
@@ -269,13 +284,13 @@ No, by design. Hub has no pipelines yet, and the ones that are planned are for P
 Can I keep my open-source projects on GitHub?
 Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.
 What do I back up?
-Two things: the database and the directory of the repositories. Production has the commands. Encrypted backups to S3 and SFTP, made by Hub, are planned.
+Two things: the database and the directory of the repositories. The installer makes an archive of both every night, on the same server, and Production says how to restore it and to copy it elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.
 
  Your code. On your server.
 
  Open source. One Laravel application, your server, your team.
 
- $git clone -b platform https://github.com/andreapollastri/hub.git && cd hub && composer run setup
+ $wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh | sudo bash
 
  Get started Star on GitHub
 
@@ -339,11 +354,10 @@ The web editor makes a commit without a working copy. It stores the new file as 
 
 URL: https://hub.web.ap.it/docs/requirements/
 
-PHP 8.2 or newer, with the extensions Laravel asks forGit 2.28 or newer on the server, with git http-backend (on Debian and Ubuntu it is part of the git pa…
+A server running Ubuntu 24.04 or 26.04, amd64 or arm64, with 1 GB of memory or more (a small server gets a swap file for the build), and a domain with an A…
 
-PHP 8.2 or newer, with the extensions Laravel asks for
-Git 2.28 or newer on the server, with git http-backend (on Debian and Ubuntu it is part of the git package)
-Composer, and Node with npm to build the interface
+A server running Ubuntu 24.04 or 26.04, amd64 or arm64, with 1 GB of memory or more (a small server gets a swap file for the build), and a domain with an A record that points to it. The installer does the rest.
+Or, to set it up yourself: PHP 8.2 or newer with the extensions Laravel asks for, Git 2.28 or newer with git http-backend (on Debian and Ubuntu it is part of the git package), Composer, and Node 20 or newer to build the interface
 A database. SQLite is the default and needs no setup. The migrations use nothing specific to SQLite, but the other databases Laravel supports have not been tested yet.
 HTTPS in production: an access token travels with every Git request
 
@@ -355,7 +369,39 @@ URL: https://hub.web.ap.it/docs/installation/
 
 From an empty folder to the first push.
 
-Install
+On a server
+
+Terminal
+wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh | sudo bash
+
+On a fresh Ubuntu server, as root. It asks four things and shows them back before it changes anything:
+
+The domain, for example hub.example.com. Hub answers on one address: the web page and the address Git clones from.
+The DNS: it shows the one A record to create and checks that it points to the server.
+The first account: a name and an e-mail. The password is generated and shown to you before the installation starts and again at the end; type your own if you prefer.
+Who can register: closed unless you say yes. Closed, you make the accounts with hub-admin user.
+
+Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in /opt/hub, the database and the repositories are in /var/lib/hub, and a backup of both is made every night in /var/backups/hub.
+
+Run the same command again later and it updates Hub instead. Every question can be answered beforehand, for a server nobody sits at:
+
+Terminal
+wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/install.sh \
+ | sudo HUB_DOMAIN=hub.example.com HUB_ADMIN_NAME="Ada Lovelace" HUB_ADMIN_EMAIL=ada@example.com \
+ HUB_REGISTRATION=no HUB_ASSUME_YES=1 bash
+
+The installer leaves a command to look after Hub, hub-admin:
+
+CommandWhat it does
+sudo hub-admin updateBacks up, fetches the newest build, rebuilds it and migrates the database
+sudo hub-admin backupThe database and the repositories, in one archive in /var/backups/hub
+sudo hub-admin userCreates an account
+sudo hub-admin password EMAILSets a new password, for when the reset e-mail cannot be sent
+sudo hub-admin statusWhat is installed and whether it runs
+
+Production has the details, and what to do if you would rather set it up by hand.
+
+On your computer
 
 Terminal
 git clone -b platform https://github.com/andreapollastri/hub.git
@@ -364,12 +410,10 @@ composer run setup
 
 composer run setup installs the PHP and Node dependencies, creates .env with its application key, creates the SQLite database, runs the migrations and builds the interface. Running it again is safe: it keeps the .env and the key it finds.
 
-Start it
-
 Terminal
 php artisan serve
 
-Open the address it prints and register. Every account is equal: there are no administrators yet, only roles inside projects.
+Open the address it prints and register. On your own computer registration is open; the installer closes it on a server. Every account is equal: there are no administrators yet, only roles inside projects.
 
 For development, composer run dev starts the PHP server, the queue worker, the log viewer and Vite together.
 
@@ -407,7 +451,7 @@ Owners and maintainers can do the same things today. They are two roles because 
 
 Adding people
 
-There is no screen for members yet. Until there is one, add a person who already has an account from the server:
+There is no screen for members yet. Until there is one, add a person who already has an account from the server. On a server made by the installer, write sudo hub-admin artisan where this says php artisan; to make the account first, sudo hub-admin user.
 
 Terminal
 php artisan tinker --execute="App\Models\Project::firstWhere('slug', 'acme-shop')->addMember(App\Models\User::firstWhere('email', 'sara@example.com'), App\Enums\ProjectRole::Developer);"
@@ -607,6 +651,7 @@ Everything is in .env. Besides the settings of every Laravel application (APP_UR
 
 SettingDefaultWhat it is
 HUB_REPOSITORIES_PATHstorage/app/repositoriesWhere the bare repositories live. The user that runs PHP must own it. Back it up with the database.
+HUB_REGISTRATIONtrueWhether whoever reaches the sign-in page can create an account. The installer sets it to false unless you ask for it; accounts are then made with hub-admin user, or php artisan hub:make-user.
 HUB_GIT_BINARYgitThe Git to run, when the one on the PATH is not the one you want
 HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in bytes
 
@@ -620,38 +665,114 @@ URL: https://hub.web.ap.it/docs/production/
 
 The web server, large pushes, the directory of the repositories, backups, and who can register.
 
-Hub is a Laravel application and runs wherever one runs. It has two needs of its own: Git on the server, and a directory of repositories that must outlive every deploy.
+Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu server the installer sets it up; this page says what it put where, how to look after it, and what to do if you would rather set it up by hand.
 
-Checklist
+What the installer sets up
+
+WhatWhere
+The application/opt/hub/app, a checkout of the branch it installs. Its settings are in /opt/hub/app/.env
+The database (SQLite)/var/lib/hub/database.sqlite
+The repositories/var/lib/hub/repositories
+Backups/var/backups/hub
+What hub-admin needs to know/etc/hub/hub.conf
+The web servernginx, with the site hub and a Let's Encrypt certificate that certbot renews by itself
+PHPPHP-FPM, with a pool of its own that runs as the user hub
+Logs/var/log/hub-install.log, /var/log/hub-update.log, and those of nginx and PHP-FPM
+
+The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
+
+hub-admin
+
+The installer leaves one command to look after Hub.
+
+CommandWhat it does
+sudo hub-admin updateBacks up, fetches the newest build, rebuilds it and migrates the database
+sudo hub-admin backupThe database and the repositories, in one archive
+sudo hub-admin userCreates an account: asks for a name, an e-mail and a password
+sudo hub-admin password EMAILSets a new password
+sudo hub-admin artisan …Runs php artisan as the Hub user
+sudo hub-admin statusWhat is installed, and whether nginx and PHP-FPM run
+
+Updating
+
+Terminal
+sudo hub-admin update
+
+Running the installer again does the same. Nothing updates by itself: you decide when. Hub has no releases yet, so the update fetches the newest commit of the branch it was installed from, and that is the latest state of the work. The update takes a backup first, rebuilds in place, and keeps the site in maintenance mode only while the database migrates. While the interface is being built, which takes a minute or two, a page can be served half-way between two builds.
+
+Backups
+
+Every night at 03:17 a backup is made in /var/backups/hub, and the last seven are kept (BACKUP_KEEP in /etc/hub/hub.conf). An archive holds a consistent copy of the database and the whole directory of the repositories. sudo hub-admin backup makes one when you want.
+
+They are on the same server as Hub, so they do not protect against losing the server: copy them somewhere else, with rsync, rclone or whatever you already use. Encrypted backups to S3 and SFTP, made by Hub itself, are on the roadmap.
+
+A push that arrives while an archive is being made can be incomplete in that copy. The nightly time is chosen for it; run a manual backup when nobody pushes.
+
+To restore, put both back:
+
+Terminal
+sudo systemctl stop nginx
+mkdir /tmp/restore && sudo tar -xzf /var/backups/hub/hub-20261213-031700.tar.gz -C /tmp/restore
+sudo cp /tmp/restore/database.sqlite /var/lib/hub/database.sqlite
+sudo rm -rf /var/lib/hub/repositories && sudo cp -a /tmp/restore/repositories /var/lib/hub/repositories
+sudo chown -R hub:hub /var/lib/hub/repositories /var/lib/hub/database.sqlite
+sudo hub-admin artisan migrate --force
+sudo systemctl start nginx
+
+Who can register
+
+The installer asks, and the answer is closed unless you say yes. Open, anyone who reaches the sign-in page can create an account. A new account sees no project until someone adds it to one, but it can create projects of its own and fill your disk.
+
+With registration closed, you make the accounts:
+
+Terminal
+sudo hub-admin user
+
+and then add each person to their projects. There is no screen for it yet: Adding people shows how. To open or close registration later, set HUB_REGISTRATION=true or false in /opt/hub/app/.env and run sudo hub-admin artisan optimize. Until invitations exist, keep a Hub that is open on a private network or behind a VPN.
+
+Mail
+
+Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in /opt/hub/app/.env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS), then run sudo hub-admin artisan optimize. Until then, sudo hub-admin password EMAIL sets a new password from the server.
+
+HTTPS
+
+An access token travels with every Git request, so Hub is for HTTPS. The installer asks Let's Encrypt for a certificate for the domain, with no e-mail address unless you set HUB_ACME_EMAIL, and certbot renews it by itself. If the certificate could not be issued (the domain did not point to the server yet, or port 80 was closed), Hub works on plain HTTP until you run:
+
+Terminal
+sudo certbot --nginx -d hub.example.com
+
+Do not sign in, and do not use a token, until it is done. To run Hub behind a proxy or a load balancer that does the HTTPS, install with HUB_HTTP_ONLY=1.
+
+By hand
+
+Hub runs wherever a Laravel application does. It has two needs of its own: Git on the server, and a directory of repositories that must outlive every deploy.
 
 APP_ENV=production, APP_DEBUG=false, and APP_URL set to the public HTTPS address
-HTTPS, always: an access token travels with every Git request
 The dependencies and the interface, built for production:Terminal
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan migrate --force
 php artisan optimize
 
-The user that runs PHP owns storage/ and the directory of the repositories
+The user that runs PHP owns storage/ and the directory of the repositories, which you point HUB_REPOSITORIES_PATH at when it is outside the application
 A mailer in .env, for password resets
 
-Web server
+The web server: nginx
 
-nginx with PHP-FPM, configured as for any Laravel application: the document root is public/, and every address goes to index.php. Git requests use the same entry point, so there is nothing to add for them besides the limits below.
+Use nginx with PHP-FPM, configured as for any Laravel application: the document root is public/, and every address goes to index.php. Git requests use the same entry point. There is one thing a push needs, and it is the reason the installer uses nginx.
 
-Large pushes
-
-A push is one HTTP request whose body is the pack of the new objects, and a first push of an old repository can be hundreds of megabytes. Raise the limits that stand in its way:
+Git sends a pack bigger than 1 MB with no length declared (Transfer-Encoding: chunked), and PHP-FPM needs a request whose length is known. nginx keeps the first megabyte in memory, the rest in a temporary file, and hands PHP a request of a known length. A web server that cannot do that either refuses the push or holds all of it in memory: Caddy 2.11 answers 411 Length Required to such a push unless it buffers the whole body, which costs the size of the push in memory.
 
 nginx
 client_max_body_size 2g;
+client_body_buffer_size 1m;
 fastcgi_read_timeout 600s;
 
 ini
-; php.ini
+; php.ini, or the pool
 post_max_size = 2G
 
-Hub streams the body to Git, so memory_limit does not need to grow with it.
+Hub streams the body to Git, so memory_limit does not need to grow with it. The temporary file is in /var/lib/nginx/body: that disk needs as much free space as the biggest push you expect.
 
 The directory of the repositories
 
@@ -662,7 +783,7 @@ HUB_REPOSITORIES_PATH=/home/hub/repositories
 
 A deploy that starts from an empty storage/ would show every repository as missing. The data would still be on disk in the old release, but do not rely on finding it there.
 
-Backups
+Backups, by hand
 
 Two things hold everything: the database and the directory of the repositories. Back them up together.
 
@@ -670,20 +791,9 @@ Terminal
 sqlite3 database/database.sqlite ".backup '/var/backups/hub/database.sqlite'"
 tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories
 
-The first line needs the sqlite3 command-line tool, which makes a consistent copy of a database in use. A push that arrives while the archive is being made can be incomplete in that copy. Run the backup when nobody pushes, or take a snapshot of the filesystem.
+The first line needs the sqlite3 command-line tool, which makes a consistent copy of a database in use. To restore, put both back and run php artisan migrate --force.
 
-To restore, put both back and run php artisan migrate --force. Encrypted backups to S3 and SFTP, made by Hub itself, are on the roadmap.
-
-Who can register
-
-Registration is open: whoever reaches the sign-in page can create an account. A new account sees no project until someone adds it to one, but it can create projects of its own and fill your disk.
-
-Until invitations exist, keep Hub on a private network or behind a VPN, or close the registration page at the web server once your team is in:
-
-nginx
-location = /register { return 404; }
-
-Updating
+Updating, by hand
 
 Terminal
 git pull
@@ -692,7 +802,7 @@ npm ci && npm run build
 php artisan migrate --force
 php artisan optimize
 
-Back up first. Hub has no releases yet: the platform branch is the latest state of the work.
+Back up first.
 
 ---
 
@@ -757,7 +867,7 @@ An audit log with a retention period, exports for access requests and erasure ar
 
 Known gaps
 
-Registration is open. Close it at the web server or keep Hub on a private network: see Production.
+Registration is open unless you close it. The installer closes it (accounts are then made with hub-admin user) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see Production.
 No second factor, no passkeys, no single sign-on.
 Tokens are not scoped. A token can do with Git everything its owner can.
 No protected branches. A developer can push or commit to any branch, main included, and can force-push.

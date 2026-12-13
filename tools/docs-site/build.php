@@ -182,7 +182,7 @@ $llms = '# Hub
 > Hub is a private, self-hosted Git platform for PHP teams, built with Laravel, Inertia and React (andreapollastri/hub, branch platform). Today it has accounts, projects with four roles (owner, maintainer, developer, reporter), bare Git repositories stored on your server, clone, fetch and push over HTTPS with personal access tokens that are stored as hashes, a code browser with syntax highlighting and the last commit of every entry, ZIP downloads of any branch, tag or commit, and a web editor that commits to the current branch or to a new one without overwriting a push made in the meantime. Pull requests, pipelines, deployments through Cipi, a private Composer registry, security scans, webhooks, an API, the audit log and backups are planned: the roadmap page says what is built and what is not.
 
 '
-    .'Install: `'.INSTALL.'` on a server with PHP 8.2, Git and Node. The whole documentation as one text file: '.SITE.'/llms-full.txt
+    .'Install: `'.INSTALL.'` on a fresh Ubuntu 24.04 or 26.04 server, as root: it asks for the domain and the first account. The whole documentation as one text file: '.SITE.'/llms-full.txt
 ';
 foreach (nav_sections() as $section => $paths) {
     $llms .= "

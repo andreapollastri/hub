@@ -60,7 +60,7 @@ After a push, Hub records when it happened. After the first push, it points the 
 
 ## Large pushes
 
-A push travels through the web server and PHP, so their limits apply to it: [Production](production.md#large-pushes) lists the ones to raise.
+A push travels through the web server and PHP, so their limits apply to it: [Production](production.md#the-web-server-nginx) lists the ones to raise.
 
 ## Not yet
 

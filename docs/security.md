@@ -56,7 +56,7 @@ An audit log with a retention period, exports for access requests and erasure ar
 
 ## Known gaps
 
-- **Registration is open.** Close it at the web server or keep Hub on a private network: see [Production](production.md#who-can-register).
+- **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
 - **No second factor**, no passkeys, no single sign-on.
 - **Tokens are not scoped.** A token can do with Git everything its owner can.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
