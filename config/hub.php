@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Open registration
+    |--------------------------------------------------------------------------
+    |
+    | When true, whoever reaches the sign-in page can create an account. Turn it
+    | off on a server that others can reach: accounts are then created with
+    | `php artisan hub:make-user`. The server installer turns it off unless you
+    | ask for it.
+    |
+    */
+
+    'registration' => (bool) env('HUB_REGISTRATION', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Git binary
     |--------------------------------------------------------------------------
     */
