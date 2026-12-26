@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -15,6 +16,7 @@ class UserCommandsTest extends TestCase
     {
         $this->artisan('hub:make-user', ['--name' => 'Ada Lovelace', '--email' => 'ada@example.com'])
             ->expectsQuestion('Password (leave empty to generate one)', 'a-long-enough-password')
+            ->expectsQuestion('Again', 'a-long-enough-password')
             ->expectsOutputToContain('Account created for ada@example.com.')
             ->assertSuccessful();
 
@@ -46,6 +48,7 @@ class UserCommandsTest extends TestCase
 
         $this->artisan('hub:make-user', ['--name' => 'Bob', '--email' => 'bob@example.com'])
             ->expectsQuestion('Password (leave empty to generate one)', 'short')
+            ->expectsQuestion('Again', 'short')
             ->assertFailed();
 
         $this->assertDatabaseMissing('users', ['email' => 'bob@example.com']);
@@ -66,9 +69,51 @@ class UserCommandsTest extends TestCase
 
         $this->artisan('hub:reset-password', ['email' => 'ADA@example.com'])
             ->expectsQuestion('Password (leave empty to generate one)', 'another-long-password')
+            ->expectsQuestion('Again', 'another-long-password')
             ->assertSuccessful();
 
         $this->assertTrue(Hash::check('another-long-password', $user->fresh()->password));
+    }
+
+    public function test_a_password_typed_twice_differently_changes_nothing(): void
+    {
+        $user = User::factory()->create(['email' => 'ada@example.com']);
+        $before = $user->password;
+
+        $this->artisan('hub:reset-password', ['email' => 'ada@example.com'])
+            ->expectsQuestion('Password (leave empty to generate one)', 'another-long-password')
+            ->expectsQuestion('Again', 'another-long-passw0rd')
+            ->expectsOutputToContain('The two passwords differ.')
+            ->assertFailed();
+
+        $this->assertSame($before, $user->fresh()->password);
+
+        $this->artisan('hub:make-user', ['--name' => 'Bob', '--email' => 'bob@example.com'])
+            ->expectsQuestion('Password (leave empty to generate one)', 'another-long-password')
+            ->expectsQuestion('Again', 'something-else-entirely')
+            ->assertFailed();
+
+        $this->assertDatabaseMissing('users', ['email' => 'bob@example.com']);
+    }
+
+    public function test_reset_password_signs_the_account_out_everywhere_and_leaves_the_others_alone(): void
+    {
+        config(['session.driver' => 'database']);
+
+        $user = User::factory()->create(['email' => 'ada@example.com', 'remember_token' => 'the-old-remember-token']);
+        $other = User::factory()->create();
+
+        foreach ([[$user, 'session-of-ada-1'], [$user, 'session-of-ada-2'], [$other, 'session-of-another']] as [$owner, $id]) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);
+        }
+
+        $this->artisan('hub:reset-password', ['email' => 'ada@example.com'])
+            ->expectsQuestion('Password (leave empty to generate one)', 'another-long-password')
+            ->expectsQuestion('Again', 'another-long-password')
+            ->assertSuccessful();
+
+        $this->assertSame(['session-of-another'], DB::table('sessions')->pluck('id')->all());
+        $this->assertNotSame('the-old-remember-token', $user->fresh()->remember_token);
     }
 
     public function test_reset_password_for_an_unknown_account_fails(): void

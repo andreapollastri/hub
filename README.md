@@ -70,6 +70,8 @@ On a fresh Ubuntu server, as root. It asks four things and shows them back befor
 
 Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in `/opt/hub`, the database and the repositories are in `/var/lib/hub`, and a backup of both is made every night in `/var/backups/hub`.
 
+If Let's Encrypt gives no certificate, because the domain does not point to the server yet, the installation still completes, but Hub answers nobody: a password or a token must not travel over plain HTTP. Fix the DNS and run `sudo hub-admin certificate`.
+
 Run the same command again later and it updates Hub instead. Every question can be answered beforehand, for a server nobody sits at:
 
 ```sh
@@ -82,11 +84,30 @@ The installer leaves a command to look after Hub, `hub-admin`:
 
 | Command | What it does |
 | --- | --- |
-| `sudo hub-admin update` | Backs up, fetches the newest build, rebuilds it and migrates the database |
+| `sudo hub-admin update` | Backs up, builds the newest Hub aside, then switches to it and migrates the database |
 | `sudo hub-admin backup` | The database and the repositories, in one archive in `/var/backups/hub` |
+| `sudo hub-admin restore FILE` | Puts back the database and the repositories of a backup |
 | `sudo hub-admin user` | Creates an account |
-| `sudo hub-admin password EMAIL` | Sets a new password, for when the reset e-mail cannot be sent |
-| `sudo hub-admin status` | What is installed and whether it runs |
+| `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
+| `sudo hub-admin certificate` | Asks Let's Encrypt for the certificate, once the DNS is right |
+| `sudo hub-admin status` | What is installed and whether it answers |
+| `sudo hub-admin uninstall` | Removes Hub from the server, after a last backup |
+
+### Removing it
+
+```sh
+sudo hub-admin uninstall
+```
+
+It lists what it is about to remove and asks you to type the domain. Then it makes a last backup and removes the application, its nginx site and PHP-FPM pool, the nightly backup, the certificate, `hub-admin`, the database and the repositories. The backups in `/var/backups/hub` stay, the last one included, so `sudo hub-admin restore FILE` on a new installation brings everything back.
+
+| Option | What changes |
+| --- | --- |
+| `--keep-data` | The database and the repositories stay in `/var/lib/hub`. A new installation on the same server finds them: the accounts, the projects, the repositories and the tokens are the same |
+| `--purge` | The backups are deleted too, and no last one is made: nothing of Hub is left |
+| `--yes` | It does not ask |
+
+The packages the installer added (nginx, PHP, Git, Node, certbot) are left in place, because other things on the server may use them.
 
 [Production](docs/production.md) has the details, and what to do if you would rather set it up by hand.
 

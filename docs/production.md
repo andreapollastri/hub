@@ -11,9 +11,11 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The repositories | `/var/lib/hub/repositories` |
 | Backups | `/var/backups/hub` |
 | What `hub-admin` needs to know | `/etc/hub/hub.conf` |
-| The web server | nginx, with the site `hub` and a Let's Encrypt certificate that certbot renews by itself |
+| The web server | nginx: the site `hub`, whose rules are in `/etc/nginx/snippets/hub-app.conf` |
+| The certificate | Let's Encrypt, asked for by certbot, which renews it by itself and reloads nginx |
 | PHP | PHP-FPM, with a pool of its own that runs as the user `hub` |
-| Logs | `/var/log/hub-install.log`, `/var/log/hub-update.log`, and those of nginx and PHP-FPM |
+| Caches of Composer and npm | `/var/cache/hub` |
+| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
 
 The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
 
@@ -23,12 +25,18 @@ The installer leaves one command to look after Hub.
 
 | Command | What it does |
 | --- | --- |
-| `sudo hub-admin update` | Backs up, fetches the newest build, rebuilds it and migrates the database |
+| `sudo hub-admin update` | Backs up, builds the newest Hub aside, then switches to it and migrates the database |
 | `sudo hub-admin backup` | The database and the repositories, in one archive |
+| `sudo hub-admin restore FILE` | Puts back the database and the repositories of a backup |
 | `sudo hub-admin user` | Creates an account: asks for a name, an e-mail and a password |
-| `sudo hub-admin password EMAIL` | Sets a new password |
-| `sudo hub-admin artisan …` | Runs `php artisan` as the Hub user |
-| `sudo hub-admin status` | What is installed, and whether nginx and PHP-FPM run |
+| `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
+| `sudo hub-admin certificate` | Asks Let's Encrypt for the certificate, once the DNS is right |
+| `sudo hub-admin configure` | Writes the nginx and PHP-FPM configuration again and reloads them |
+| `sudo hub-admin artisan …` | Runs `php artisan` as the Hub user, with the settings of `.env` and nothing of your shell |
+| `sudo hub-admin status` | What is installed, whether it answers, until when the certificate is good |
+| `sudo hub-admin uninstall` | Removes Hub from the server, after a last backup |
+
+Run `php artisan` through `hub-admin artisan`, not as root in the application directory: files that root creates there are files Hub cannot write afterwards.
 
 ## Updating
 
@@ -36,27 +44,29 @@ The installer leaves one command to look after Hub.
 sudo hub-admin update
 ```
 
-Running the installer again does the same. Nothing updates by itself: you decide when. Hub has no releases yet, so the update fetches the newest commit of the branch it was installed from, and that is the latest state of the work. The update takes a backup first, rebuilds in place, and keeps the site in maintenance mode only while the database migrates. While the interface is being built, which takes a minute or two, a page can be served half-way between two builds.
+Running the installer again does the same. Nothing updates by itself: you decide when. Hub has no releases yet, so the update fetches the newest commit of the branch it was installed from, and that is the latest state of the work.
+
+The new version is built aside, in `/opt/hub/next`, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed: fix the cause and run the update again. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code and the new build in place, migrate the database and reload PHP. A clone or a push that is running at that moment is cut off and has to be repeated.
+
+If that last step fails, Hub stays in maintenance mode and says so: `sudo hub-admin status` shows it, the reason is in `/var/log/hub-admin.log`, and the backup made at the start of the update is in `/var/backups/hub`.
+
+The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version.
 
 ## Backups
 
-Every night at 03:17 a backup is made in `/var/backups/hub`, and the last seven are kept (`BACKUP_KEEP` in `/etc/hub/hub.conf`). An archive holds a consistent copy of the database and the whole directory of the repositories. `sudo hub-admin backup` makes one when you want.
+Every night at 03:17 a backup is made in `/var/backups/hub`, and the last seven are kept (`BACKUP_KEEP` in `/etc/hub/hub.conf`). An archive holds a consistent copy of the database and the whole directory of the repositories, so seven of them take seven times the space of your repositories. `sudo hub-admin backup` makes one when you want.
 
 They are on the same server as Hub, so they do not protect against losing the server: copy them somewhere else, with `rsync`, `rclone` or whatever you already use. Encrypted backups to S3 and SFTP, made by Hub itself, are on the [roadmap](roadmap.md).
 
 A push that arrives while an archive is being made can be incomplete in that copy. The nightly time is chosen for it; run a manual backup when nobody pushes.
 
-To restore, put both back:
+To restore one:
 
 ```sh
-sudo systemctl stop nginx
-mkdir /tmp/restore && sudo tar -xzf /var/backups/hub/hub-20261213-031700.tar.gz -C /tmp/restore
-sudo cp /tmp/restore/database.sqlite /var/lib/hub/database.sqlite
-sudo rm -rf /var/lib/hub/repositories && sudo cp -a /tmp/restore/repositories /var/lib/hub/repositories
-sudo chown -R hub:hub /var/lib/hub/repositories /var/lib/hub/database.sqlite
-sudo hub-admin artisan migrate --force
-sudo systemctl start nginx
+sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 ```
+
+It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
 
 ## Who can register
 
@@ -72,17 +82,48 @@ and then add each person to their projects. There is no screen for it yet: [Addi
 
 ## Mail
 
-Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in `/opt/hub/app/.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`), then run `sudo hub-admin artisan optimize`. Until then, `sudo hub-admin password EMAIL` sets a new password from the server.
+Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in `/opt/hub/app/.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`), then run `sudo hub-admin artisan optimize`. Until then, `sudo hub-admin password EMAIL` sets a new password from the server. It also signs that account out everywhere; its access tokens keep working, so revoke them if they may be known to someone else.
 
 ## HTTPS
 
-An access token travels with every Git request, so Hub is for HTTPS. The installer asks Let's Encrypt for a certificate for the domain, with no e-mail address unless you set `HUB_ACME_EMAIL`, and certbot renews it by itself. If the certificate could not be issued (the domain did not point to the server yet, or port 80 was closed), Hub works on plain HTTP until you run:
+A password travels with every sign-in and an access token with every Git request, so Hub is for HTTPS. The installer asks Let's Encrypt for a certificate for the domain, with no e-mail address unless you set `HUB_ACME_EMAIL`, and certbot renews it by itself.
+
+If the certificate could not be issued (the domain did not point to the server yet, or port 80 was closed), the installation completes, but Hub answers nobody except the server itself and Let's Encrypt: nothing is served over plain HTTP while HTTPS is what was asked for. Fix the cause, then:
 
 ```sh
-sudo certbot --nginx -d hub.example.com
+sudo hub-admin certificate
 ```
 
-Do not sign in, and do not use a token, until it is done. To run Hub behind a proxy or a load balancer that does the HTTPS, install with `HUB_HTTP_ONLY=1`.
+Two things Hub does not do yet:
+
+- **Behind a proxy that does the HTTPS.** Hub does not read the headers such a proxy adds, so it would build `http://` addresses. `HUB_HTTP_ONLY=1` installs Hub on plain HTTP with no certificate, which is for a private network or a trial, not for this.
+- **Behind a CDN that proxies the traffic**, such as Cloudflare with the orange cloud on. Those limit the size of a request, and a push is one request. Keep the DNS record as DNS only.
+
+## Changing the nginx configuration
+
+`/etc/nginx/sites-available/hub`, `/etc/nginx/snippets/hub-app.conf` and the PHP-FPM pool are written again at every update, so a change made there is lost. Put your own directives in `/etc/nginx/snippets/hub-local.conf`: it is included at the end of the rules and never touched. Then:
+
+```sh
+sudo hub-admin configure
+```
+
+checks the result with `nginx -t` before it reloads anything, and puts the previous files back if the check fails.
+
+## Removing Hub
+
+```sh
+sudo hub-admin uninstall
+```
+
+It lists what it is about to remove and asks you to type the domain. Then it makes a last backup and removes the application, the nginx site, the PHP-FPM pool, the nightly backup, the certificate, `hub-admin`, the user `hub`, the database and the repositories. The backups in `/var/backups/hub` stay, the last one included: nothing is lost for good until you delete that directory.
+
+| Option | What changes |
+| --- | --- |
+| `--keep-data` | The database and the repositories stay in `/var/lib/hub`. A new installation on the same server finds them and uses them; the first account you name then gets the password of that installation |
+| `--purge` | The backups are deleted too, and no last one is made: nothing of Hub is left |
+| `--yes` | It does not ask |
+
+The packages the installer added (nginx, PHP, Git, Node, certbot), the swap file and the firewall rules are left in place. If the installation never finished, the same script removes what is there: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/platform/installer/uninstall.sh | sudo bash`.
 
 ## By hand
 
@@ -103,22 +144,42 @@ php artisan optimize
 
 ### The web server: nginx
 
-Use nginx with PHP-FPM, configured as for any Laravel application: the document root is `public/`, and every address goes to `index.php`. Git requests use the same entry point. There is one thing a push needs, and it is the reason the installer uses nginx.
+Use nginx with PHP-FPM. The document root is `public/`, and every address goes to `index.php`; Git requests use the same entry point. The configuration the installer writes is in `installer/templates/`, and it is the one to start from, because Hub differs from an ordinary Laravel application in two ways.
 
-Git sends a pack bigger than 1 MB with no length declared (`Transfer-Encoding: chunked`), and PHP-FPM needs a request whose length is known. nginx keeps the first megabyte in memory, the rest in a temporary file, and hands PHP a request of a known length. A web server that cannot do that either refuses the push or holds all of it in memory: Caddy 2.11 answers `411 Length Required` to such a push unless it buffers the whole body, which costs the size of the push in memory.
+**Addresses that look like files.** The page of `app/Models/User.php` in a repository is `…/blob/main/app/Models/User.php`, and the one of `.env.example` is `…/blob/main/.env.example`. The nginx configuration most Laravel guides give sends every address that ends in `.php` to a file of that name (`location ~ \.php$`) and refuses every address with a name that starts with a dot (`location ~ /\.`). With those two rules no PHP file and no dot file of any repository can be opened. Run PHP for the front controller only, and refuse dot files at the top of `public/` only:
+
+```nginx
+location / {
+    try_files $uri /index.php?$query_string;
+}
+
+location = /index.php {
+    include fastcgi.conf;
+    fastcgi_pass unix:/run/php/hub.sock;
+    fastcgi_read_timeout 3600s;
+}
+
+location ~ ^/\.(?!well-known/) {
+    return 404;
+}
+```
+
+**Big requests with no length.** Git sends a pack bigger than 1 MB with no length declared (`Transfer-Encoding: chunked`), and PHP-FPM needs a request whose length is known. nginx keeps the first megabyte in memory, the rest in a temporary file, and hands PHP a request of a known length. A web server that cannot do that either refuses the push or holds all of it in memory: the Caddy we tried answered `411 Length Required` to such a push.
 
 ```nginx
 client_max_body_size 2g;
 client_body_buffer_size 1m;
-fastcgi_read_timeout 600s;
 ```
 
 ```ini
-; php.ini, or the pool
-post_max_size = 2G
+; the PHP-FPM pool
+php_admin_value[post_max_size] = 2G
+request_terminate_timeout = 3600s
 ```
 
-Hub streams the body to Git, so `memory_limit` does not need to grow with it. The temporary file is in `/var/lib/nginx/body`: that disk needs as much free space as the biggest push you expect.
+Hub streams the body to Git, so `memory_limit` does not need to grow with it. The temporary file is in `/var/lib/nginx/body`: that disk needs as much free space as the biggest push you expect. Hub gives a clone or a push an hour; the timeouts above match it.
+
+**Files the web server must read.** nginx serves the built interface, `public/build`, itself. If the user that builds has a restrictive umask (077, 027) and is not the user nginx runs as, the pages come out blank: the files must be readable by nginx.
 
 ### The directory of the repositories
 

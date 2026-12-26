@@ -11,7 +11,8 @@ Repositories are bare Git repositories in a directory you choose, and everything
 - Passwords are hashed with bcrypt and never stored or logged in clear.
 - Five wrong passwords for the same email address from the same IP address lock the sign-in for a minute.
 - Password resets go by email, with a link that expires.
-- Sessions are kept in the database, and signing out ends them.
+- Sessions are kept in the database, and signing out ends them. A password set from the server (`hub-admin password`) ends every session of that account.
+- On a server made by the installer, nothing is served over plain HTTP: until the certificate is there Hub answers nobody, and afterwards HTTP only redirects to HTTPS.
 
 There is no second factor yet, and no single sign-on.
 
