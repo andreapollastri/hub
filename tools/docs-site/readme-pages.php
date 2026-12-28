@@ -37,6 +37,8 @@ return (static function (): array {
         'file:docs/roadmap.md' => ['/docs/roadmap/', 'Roadmap', 'What works today, what comes next, and what is still a design.'],
         'file:docs/cipi.md' => ['/docs/cipi/', 'Deploying with Cipi', 'Connect a server with a token, and a push deploys. What comes next is a design.'],
         'Where things live' => ['/docs/code-map/', 'Where things live', 'A map of the code, for whoever wants to read or change it.'],
+        // Last, so that a link to a section means the one that explains it and not the one of a release
+        'file:CHANGELOG.md' => ['/docs/changelog/', 'Changelog', 'What each release of Hub brought. Servers on the stable channel install them by themselves.'],
     ];
 
     $root = dirname(__DIR__, 2);

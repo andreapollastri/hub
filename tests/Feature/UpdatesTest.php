@@ -90,6 +90,7 @@ class UpdatesTest extends TestCase
             ->where('updates.newest.name', '1.1.0')
             ->where('updates.available', '1.1.0')
             ->where('updates.waiting', null)
+            ->where('updates.changelog', 'https://github.com/andreapollastri/hub/blob/HEAD/CHANGELOG.md')
             ->where('updates.checked_at', strtotime('2026-12-28T04:23:00Z'))
             ->where('updates.running', false)
             ->where('updates.last.status', 'ok')

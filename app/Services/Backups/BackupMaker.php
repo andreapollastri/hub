@@ -99,7 +99,7 @@ class BackupMaker
 
             $manifest = new Manifest(
                 $name,
-                ['id' => $this->settings->hubId(), 'url' => url('/'), 'version' => is_file(base_path('VERSION')) ? trim((string) file_get_contents(base_path('VERSION'))) : null],
+                ['id' => $this->settings->hubId(), 'url' => url('/'), 'version' => config('app.version')],
                 $key->id(),
                 $this->settings->mirrors(),
                 $archive,

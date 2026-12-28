@@ -11,7 +11,7 @@ It lives beside the application, on `main`.
 | Source | What it is |
 | --- | --- |
 | `pages/home.php`, `pages/404.php` | The home page and the page for an address that is not there |
-| `readme-pages.php` | **The docs.** The `## ` sections of `README.md` are pages, and so are the files of `docs/` (`git.md`, `webhooks.md`, `api.md`, `production.md`, `security.md`, `roadmap.md`, `cipi.md`): one text to keep right. The map at the top says which section or file goes to which address |
+| `readme-pages.php` | **The docs.** The `## ` sections of `README.md` are pages, and so are the files of `docs/` (`git.md`, `webhooks.md`, `api.md`, `production.md`, `security.md`, `roadmap.md`, `cipi.md`) and `CHANGELOG.md`: one text to keep right. The map at the top says which section or file goes to which address |
 | `partials/layout.php` | The shell of every page: head and SEO, header, docs sidebar and table of contents, footer with the family, search |
 | `helpers.php` | `shot()`, `clips()`, `term()`, `install_player()`, `code()`, `callout()`, `table()`, `cards()`, `icon()`, `logo()`, the addresses of the screenshots (`shot_url()`) and the order of the docs (`nav_sections()`) |
 | `family.php` | The products of the family, scrolling in the footer — the same band on every site of the family, here with Hub added |
@@ -44,7 +44,7 @@ raw HTML blocks (`<details>`, `<table>`): the site does not draw them.
 
 Three constants at the top of `build.php` are worth knowing: `SITE` (the address of the site), `BRANCH` (where
 "Edit this page" points) and `LICENSE_NAME` (empty until the repository has a `LICENSE` file: the footer then says
-only "Open source"). The header says "preview" until a `VERSION` file exists at the root.
+only "Open source"). The number in the header comes from the `VERSION` file at the root: build the site again in the commit of a release.
 
 ## What is built, and what is a design
 

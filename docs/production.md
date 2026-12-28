@@ -66,7 +66,9 @@ Hub updates itself every night at 04:23, after the nightly backup, when there is
 
 An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. `--force` does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.
 
-As long as Hub has no release, a new server on stable is installed from `main` and stays on that commit until there is one. A server installed before the channels existed takes `main` one last time with its next `hub-admin update`, then follows stable, with the update of every night on.
+What each release brings is in the [changelog](../CHANGELOG.md), which the page links too. The version that runs is under the name of Hub, at the top of the menu.
+
+A server installed before the channels existed takes `main` one last time with its next `hub-admin update`, then follows stable, with the update of every night on. A repository without releases, such as a fork, works too: on stable, Hub is installed from its `main` branch and stays on that commit until there is one.
 
 ### What an update does
 

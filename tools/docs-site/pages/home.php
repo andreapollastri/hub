@@ -1,7 +1,7 @@
 <?php
 
 $faq = [
-    ['Is Hub ready for my team?', 'Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS and SSH, two-factor sign-in, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no protected branches, and members are added from the command line. Read the <a href="/docs/roadmap/">roadmap</a> and the <a href="/docs/security/#known-gaps">known gaps</a>, then decide.'],
+    ['Is Hub ready for my team?', 'What it does today, it does properly: projects and roles, Git over HTTPS and SSH, two-factor sign-in, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no protected branches, and members are added from the command line. Read the <a href="/docs/roadmap/">roadmap</a> and the <a href="/docs/security/#known-gaps">known gaps</a>, then decide.'],
     ['How do I install it?', 'One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called <code>hub-admin</code> updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. <a href="/docs/installation/">The installation guide</a> has the details.'],
     ['Is Hub free?', 'Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.'],
     ['How is it different from Gitea, Forgejo or GitLab?', 'They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: <a href="/docs/pipelines/">pipelines made for PHP</a> and <a href="/docs/packages/">a registry for Composer and npm</a> that scans what it mirrors, and pushes that deploy to your servers with <a href="/docs/cipi/">Cipi</a>.'],
@@ -26,7 +26,7 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/roadmap/"><b>Preview</b><span>Git over HTTPS and SSH, passkeys, a security log, an API and pipelines work today</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/changelog/"><b>v<?= e(VERSION) ?></b><span>Git over HTTPS and SSH, passkeys, a security log, an API and pipelines work today</span><?= icon('arrow') ?></a>
     <h1>Your code.<span class="line2"><span class="mark draw">On your server.</span></span></h1>
     <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS and SSH</strong>, <strong>passkeys and a security log</strong>, a code browser, a web editor, <strong>pipelines for PHP</strong>, <strong>a private registry for Composer and npm</strong> that scans what it mirrors, and <strong>deploys to Cipi on every push</strong>, today. Pull requests are on the way.</p>
     <div class="hero-cta">
