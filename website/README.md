@@ -15,7 +15,7 @@ Sotto, la segnaletica porta ai terminal (l'elenco completo con le descrizioni), 
 - `assets/nojs.css`: senza JavaScript nasconde il tabellone e lascia l'elenco dei terminal
 - `og.png`: immagine per le anteprime dei link (1200×630); il suo modello è in `tools/og.html`
 - `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `robots.txt`, `sitemap.xml`
-- `../netlify.toml` (alla radice del repository): cartella di pubblicazione (`website/`) e header di sicurezza
+- `netlify.toml`: cartella di pubblicazione e header di sicurezza
 
 Nessun build step, nessuna dipendenza, nessuna risorsa di terze parti (niente cookie, tracker o font esterni).
 
@@ -73,9 +73,11 @@ npx playwright screenshot --viewport-size=1200,630 http://localhost:8080/tools/o
 
 ## Deploy
 
-Collega il repo a Netlify senza comando di build e senza "Base directory": la cartella di pubblicazione (`website/`) e gli header arrivano dal `netlify.toml` alla radice. Poi aggiungi il dominio personalizzato `hub.ap.it`.
+Collega il repo a Netlify senza comando di build, con **Base directory** `website` (nelle impostazioni di build del sito): la cartella di pubblicazione e gli header arrivano dal `netlify.toml` di questa cartella. Poi aggiungi il dominio personalizzato `hub.ap.it`.
 
-Netlify pubblica solo quando cambia qualcosa in `website/` o in quel `netlify.toml`, non a ogni commit della piattaforma.
+Senza quella Base directory Netlify leggerebbe il `netlify.toml` alla radice del repository, che è della documentazione della piattaforma (hub.web.ap.it), e pubblicherebbe quella.
+
+Netlify pubblica solo quando cambia qualcosa in `website/`, non a ogni commit della piattaforma.
 
 ## Anteprima in locale
 
