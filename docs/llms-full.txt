@@ -1089,6 +1089,5 @@ resources/js/pagesThe Inertia pages (React, shadcn/ui components)
 config/hub.phpThe storage path, the Git binary and the size limits
 prototype/The design preview: a navigable, single-file mock of the whole platform with sample data
 tools/docs-site/, docs/The documentation site: its sources, and what Netlify publishes
-website/The hub.ap.it website: a static page, published by Netlify as it is. Not part of the application
 
 To change the design preview, edit the parts in prototype/src/ and run sh prototype/build.sh.

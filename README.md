@@ -4,8 +4,6 @@ A private, self-hosted Git platform for PHP teams. Today: projects with roles, r
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
-> **Two things live in this repository.** The application is at the root. The [hub.ap.it](https://hub.ap.it/) website, a static page in Italian that lists Andrea Pollastri's products, is the [`website/`](website/README.md) folder: the application does not use it.
-
 ## What you get
 
 Hub is one Laravel application on a server you own. People sign in, group their repositories into projects, and work on them from Git or from the browser.
@@ -301,6 +299,5 @@ The tests create their repositories in a temporary directory and never touch `st
 | `config/hub.php` | The storage path, the Git binary and the size limits |
 | `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |
-| `website/` | The hub.ap.it website: a static page, published by Netlify as it is. Not part of the application |
 
 To change the design preview, edit the parts in `prototype/src/` and run `sh prototype/build.sh`.
