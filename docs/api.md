@@ -4,7 +4,7 @@ A small REST API for the tools that work with your repositories: a deploy script
 
 ## Signing in
 
-With an [access token](../README.md#access-tokens) made for it: tick **Use the API too** when you create one. A token made for Git only is refused, and so is a deploy token.
+With an [access token](../README.md#access-tokens) made for it: tick **Use the API too** when you create one. A token made without it, for Git and packages, is refused, and so is a deploy token.
 
 ```sh
 curl -H "Authorization: Bearer ${HUB_TOKEN}" https://hub.example.com/api/v1/repositories
@@ -60,7 +60,7 @@ A `DELETE` answers `204` and nothing else. An error has a `message`, and a `422`
 | Status | Why |
 | --- | --- |
 | `401` | No token, a wrong one, or one that expired or was revoked |
-| `403` | The token is for Git only, or your role does not allow this |
+| `403` | The token was not made for the API, or your role does not allow this |
 | `404` | It does not exist, or you are not a member of its project |
 | `422` | A field is missing or will not do |
 | `429` | More than 120 requests in a minute |

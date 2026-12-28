@@ -27,6 +27,7 @@ return (static function (): array {
         'Code browser and ZIP downloads' => ['/docs/code/', 'Code browser and ZIP downloads', 'Branches, the last commit of every entry, highlighted files, and any revision as an archive.'],
         'Web editor' => ['/docs/editor/', 'Web editor', 'Edit a file in the browser and commit to the current branch or to a new one.'],
         'file:docs/pipelines.md' => ['/docs/pipelines/', 'Pipelines', 'A <code>.hub.yml</code> in the repository, and every push runs its stages, each job in a fresh Docker container.'],
+        'file:docs/packages.md' => ['/docs/packages/', 'Packages', 'A private registry for Composer and npm: your own packages, and a mirror of the public ones that scans every archive before it serves it.'],
         'file:docs/webhooks.md' => ['/docs/webhooks/', 'Webhooks and deploy tokens', 'How a server reads one repository, and how Hub tells it that the code changed.'],
         'file:docs/api.md' => ['/docs/api/', 'API', 'Projects, repositories, webhooks and deploy tokens, with an access token.'],
         'Configuration' => ['/docs/configuration/', 'Configuration', 'The settings of Hub in <code>.env</code>.'],

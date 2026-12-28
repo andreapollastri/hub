@@ -4,19 +4,20 @@ $faq = [
     ['Is Hub ready for my team?', 'Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no SSH, no protected branches, and members are added from the command line. Read the <a href="/docs/roadmap/">roadmap</a> and the <a href="/docs/security/#known-gaps">known gaps</a>, then decide.'],
     ['How do I install it?', 'One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called <code>hub-admin</code> updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. <a href="/docs/installation/">The installation guide</a> has the details.'],
     ['Is Hub free?', 'Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.'],
-    ['How is it different from Gitea, Forgejo or GitLab?', 'They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: <a href="/docs/pipelines/">pipelines made for PHP</a>, which it has, and Composer packages and deploys with <a href="/docs/cipi/">Cipi</a>, which are planned and not built.'],
+    ['How is it different from Gitea, Forgejo or GitLab?', 'They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: <a href="/docs/pipelines/">pipelines made for PHP</a> and <a href="/docs/packages/">a registry for Composer and npm</a> that scans what it mirrors, and pushes that deploy to your servers with <a href="/docs/cipi/">Cipi</a>.'],
     ['Where is my code stored?', 'In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: <a href="/docs/how-it-works/">how it works</a>.'],
     ['How do people sign in to Git?', 'With a personal access token as the password, over HTTPS. A token is shown once, stored as a SHA-256 hash, can expire and can be revoked. Git over SSH with keys is next on the roadmap. <a href="/docs/git/">Git over HTTPS</a>.'],
     ['Will my GitHub Actions workflows run on it?', 'No, by design. Hub has pipelines of its own, for PHP only: a <code>.hub.yml</code> file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. <a href="/docs/pipelines/">Pipelines</a> has the format.'],
     ['Can I keep my open-source projects on GitHub?', 'Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.'],
-    ['What do I back up?', 'Two things: the database and the directory of the repositories. The installer makes an archive of both every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/production/#backups">Production</a> says why to copy them elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.'],
+    ['Can it replace Private Packagist or a private npm registry?', 'For a team that wants its packages next to its code, yes. Hub serves your private Composer packages straight from their repositories and your private npm packages from <code>npm publish</code>, and it mirrors Packagist and npm on demand: a public package is copied to your server the first time a project asks for it. New releases wait a few days, versions with a known advisory or on the malware list of Packagist are refused, and every archive is scanned before it is served. <a href="/docs/packages/">Packages</a> has the rules.'],
+    ['What do I back up?', 'Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/production/#backups">Production</a> says why to copy them elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.'],
 ];
 
 return [
     'path' => '/',
     'title' => 'Hub — Your code, on your server',
     'seo_title' => 'Hub — A private, self-hosted Git platform for PHP teams',
-    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, an API, and signed webhooks that deploy to Cipi. Pull requests and a Composer registry are on the roadmap.',
+    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, a private registry for Composer and npm that mirrors public packages and scans them before it serves them, an API, and signed webhooks that deploy to Cipi. Pull requests are on the roadmap.',
     'layout' => 'home',
     'og' => ['title' => 'Your code. {On your server.}', 'kicker' => 'A private Git platform for PHP teams'],
     'faq' => $faq,
@@ -26,7 +27,7 @@ return [
   <div class="wrap hero-in">
     <a class="pill" href="/docs/roadmap/"><b>Preview</b><span>Projects, Git over HTTPS, code browser, web editor and pipelines work today</span><?= icon('arrow') ?></a>
     <h1>Your code.<span class="line2"><span class="mark draw">On your server.</span></span></h1>
-    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor, <strong>pipelines for PHP</strong> and <strong>deploys to Cipi on every push</strong> today. Pull requests and a Composer registry are on the way.</p>
+    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor, <strong>pipelines for PHP</strong>, <strong>a private registry for Composer and npm</strong> that scans what it mirrors, and <strong>deploys to Cipi on every push</strong>, today. Pull requests are on the way.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="/docs/installation/">Install Hub <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>
@@ -198,10 +199,33 @@ return [
   </div>
 </section>
 
-<section class="section section-alt" id="screens">
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="feature flip">
+      <div class="feature-text reveal">
+        <span class="eyebrow">06 — Packages</span>
+        <h2>Every dependency through your own server</h2>
+        <p>Hub is a registry for Composer and npm. It serves the private packages of your projects and, for everything else, a mirror of Packagist and npm: a public package is copied to your server the first time a project asks for it, and no version leaves it before the rules allowed it and its archive was scanned.</p>
+        <ul class="ticks">
+          <li>A repository with a <code>composer.json</code> is a private package: its tags are the versions</li>
+          <li>New releases wait three days, where most poisoned ones are found and removed</li>
+          <li>Known advisories and the malware list of Packagist refuse a version; an administrator can approve one, with a note</li>
+          <li>Reserved names are never looked up in public: no dependency confusion</li>
+          <li>What was stored is what is served, even if the tag moves upstream</li>
+        </ul>
+        <a class="more" href="/docs/packages/">Packages <?= icon('arrow') ?></a>
+      </div>
+      <div class="feature-media reveal">
+        <?= shot('package', 'A mirrored package in Hub: its versions, one waiting, one refused by the scan with the finding, one refused by an advisory', ['bare' => true]) ?>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="screens">
   <div class="wrap">
     <div class="section-head reveal">
-      <span class="eyebrow">06 — The interface</span>
+      <span class="eyebrow">07 — The interface</span>
       <h2>Quiet screens, built with shadcn/ui</h2>
       <p>One short sidebar, the breadcrumb of where you are, and the code. Light or dark.</p>
     </div>
@@ -211,6 +235,7 @@ return [
         ['file', 'File', 'A file with line numbers and syntax highlighting, and the Edit button for whoever may write.'],
         ['editor', 'Editor', 'The web editor: the file, its changes, and the commit form under it.'],
         ['pipeline-failed', 'Pipeline', 'A run that failed: the stage, the step, its exit code and what it printed.'],
+        ['packages', 'Packages', 'The mirrored packages: the versions stored here, their installs in thirty days, and what needs a decision.'],
         ['token-new', 'Tokens', 'A new access token, shown once, and the ones that exist with their last use.'],
         ['code-dark', 'Dark', 'Light, dark, or the system’s.'],
     ]; ?>
@@ -226,7 +251,7 @@ return [
   </div>
 </section>
 
-<section class="section" id="planned">
+<section class="section section-alt" id="planned">
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow">Planned · not built yet</span>
@@ -236,8 +261,7 @@ return [
     <?php $plan = [
         ['preview-pull-request', 'Pull requests', 'Coloured diffs, review, and the notes of the checks next to the lines they are about.'],
         ['preview-deployments', 'Deploys with Cipi', 'Zero-downtime releases on your own servers as the last stage of a pipeline, with gates, approvals and a way back.'],
-        ['preview-packages', 'Composer registry', 'Your private packages served to Composer from your server, with a mirror of the public ones.'],
-        ['preview-security', 'Security scans', 'Known vulnerabilities, secrets and risky code found on every push with Checkpoint.'],
+        ['preview-security', 'Security scans', 'Secrets and risky code in your own repositories, found on every push with Checkpoint.'],
         ['preview-audit', 'Audit log', 'Who did what, when and from where, kept the way the GDPR asks.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="What is planned" data-tabs>

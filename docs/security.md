@@ -59,6 +59,21 @@ A pipeline runs the code of a repository on your server. That is what it is for,
 - **Secrets.** Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
 - **Logs.** Everybody in the project can read them. What a step prints, the project sees.
 
+## Packages
+
+The [registry](packages.md) is where code that nobody in your team wrote enters your projects. What Hub does about it, and what it does not:
+
+- **Nothing is served without a token**, and a private package only to the members of its project. Somebody who is not a member gets the same answer as for a name that does not exist.
+- **Private names never leave.** A name that is a private package, or that is on the reserved list, is never looked up on a public registry, and `npm audit` is passed on without it. Publishing a public package under one of your names does nothing to your projects.
+- **One way in.** The metadata Hub serves for a public package points at Hub alone, without the address of its source repository, so a version Hub refuses cannot be fetched around it.
+- **What is served is what was checked.** An archive is stored with its SHA-256 the first time it is installed, and that file is the one served from then on. npm archives are compared with the checksum of the registry before they are stored. A release that changes upstream afterwards is flagged, not followed.
+- **New releases wait**, three days unless you change it; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the [scanner](packages.md#the-scan) before it is served.
+- **The scanner reads, it does not run.** Archives are never unpacked to disk and nothing in them is executed on the server: a file name that tries to leave its directory is a finding, not a file.
+- **What Hub fetches.** The address of an archive comes from the metadata of a package, which its author writes. Hub connects only over HTTPS and only to public addresses, and checks every redirect the same way, so a package cannot make your server read from its own network.
+- **Who decides.** Only administrators change the rules or approve a version the rules refuse, and each of those is written in the history of the registry with their name and their note.
+
+What it does not do: the scanner finds crude and known things, not a careful attacker, and a package that is malicious in a way that looks like ordinary code passes it. The archives of Composer packages have no signature to check, on any registry: Hub can pin them, not prove where they came from. And the rules cover what is installed through Hub: a project that still lists Packagist, or a developer with the public registry configured, goes around them.
+
 ## Personal data and the GDPR
 
 Hub is software you run: you are the controller of the data in it, and Hub adds no vendor of its own. The data goes to nobody but the server you chose. What it holds about a person:
@@ -81,9 +96,9 @@ An audit log with a retention period, exports for access requests and erasure ar
 
 - **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
 - **No second factor**, no passkeys, no single sign-on.
-- **Access tokens are not limited to a project.** A token can do with Git everything its owner can, and with the API too if it was made for it. Deploy tokens are limited to one repository.
+- **Access tokens are not limited to a project.** A token can do with Git and with the package registry everything its owner can, and with the API too if it was made for it. Deploy tokens are limited to one repository, and do not read packages: a token that only reads packages, for a server or a pipeline, does not exist yet.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
-- **No audit log.** Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret, a webhook or a deploy token: only the last change is kept.
+- **No audit log.** Outside the package registry, which keeps its own history, Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret, a webhook or a deploy token: only the last change is kept.
 - **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 - **No screen for members.** Roles are given from the command line: see [Projects and roles](../README.md#adding-people).
 

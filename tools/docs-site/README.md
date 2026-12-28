@@ -6,7 +6,7 @@ and commit both. It shares the look and the machinery of [checkin.web.ap.it](htt
 [studio.web.ap.it](https://studio.web.ap.it/), [hackly.web.ap.it](https://hackly.web.ap.it/) and the other sites of
 the family, in Hub's indigo. The generator was copied from `andreapollastri/checkin` and adapted.
 
-It lives beside the application, on `main`. The website hub.ap.it is another site: the `website/` folder.
+It lives beside the application, on `main`.
 
 | Source | What it is |
 | --- | --- |
@@ -68,7 +68,7 @@ installation served as `https://hub.example.com`: four people of an imaginary co
 project. The demo has no Docker: its runs are written by the seed as they would have ended.
 
 ```bash
-export DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories
+export DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories HUB_PACKAGES_PATH=/tmp/hub-demo/packages
 php tools/docs-site/demo/seed.php                                   # an empty database, then the demo data
 HUB_PIPELINES=true APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
 cd tools/docs-site && node shots.mjs --chrome=/path/to/chrome       # needs port 443 on this machine

@@ -52,6 +52,10 @@ class DeployTokenTest extends TestCase
         $this->refs('shop/web', 'git-upload-pack', $plain)->assertNotFound();
         $this->refs('nope/api', 'git-upload-pack', $plain)->assertNotFound();
         $this->getJson('/api/v1/user', ['Authorization' => 'Bearer '.$plain])->assertUnauthorized();
+
+        // The package registry installs what every member of a project can read: more than one repository.
+        $this->get('/composer/packages.json', ['Authorization' => 'Basic '.base64_encode('cipi:'.$plain)])->assertUnauthorized();
+        $this->getJson('/npm/-/whoami', ['Authorization' => 'Bearer '.$plain])->assertUnauthorized();
     }
 
     public function test_it_outlives_the_person_who_made_it_and_not_its_deletion(): void

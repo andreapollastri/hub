@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Repository;
 use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
+use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
 use App\Services\Webhooks\WebhookSender;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +73,7 @@ class RepositoryFileController extends Controller
         // A commit from the editor is a push like any other.
         if (($commit = $git->resolveCommit($branch)) !== null) {
             rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
+            rescue(fn () => app(ComposerPackages::class)->pushed($repository));
             $webhooks->pushedAfterResponse($repository, $request->user(), $before, ['refs/heads/'.$branch => $commit] + $before);
         }
 

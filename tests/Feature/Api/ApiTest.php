@@ -48,7 +48,7 @@ class ApiTest extends TestCase
     {
         $this->getJson('/api/v1/user')->assertUnauthorized()->assertHeader('WWW-Authenticate', 'Bearer realm="Hub"');
         $this->withToken('hub_pat_not-a-real-token')->getJson('/api/v1/user')->assertUnauthorized();
-        $this->as(ProjectRole::Owner, api: false)->getJson('/api/v1/user')->assertForbidden()->assertJsonPath('message', 'This access token is for Git only. Create one that can use the API too, in Settings › Access tokens.');
+        $this->as(ProjectRole::Owner, api: false)->getJson('/api/v1/user')->assertForbidden()->assertJsonPath('message', 'This access token is for Git and packages. Create one that can use the API too, in Settings › Access tokens.');
 
         // Without one, what exists and what does not answer the same, as JSON even when nobody asked for it.
         $this->flushHeaders();

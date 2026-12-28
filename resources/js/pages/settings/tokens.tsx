@@ -102,7 +102,7 @@ export default function Tokens({ tokens, new_token }: { tokens: AccessTokenInfo[
                                     <Label htmlFor="token-api">Use the API too</Label>
                                     <p id="token-api-help" className="text-muted-foreground text-sm">
                                         For a tool that works in your name, such as Cipi: it can read your projects and, where you are an owner or a
-                                        maintainer, add deploy tokens and webhooks. Without it the token is for Git only.
+                                        maintainer, add deploy tokens and webhooks. Without it the token is for Git and packages.
                                     </p>
                                 </div>
                             </div>

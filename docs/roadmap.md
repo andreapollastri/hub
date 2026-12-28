@@ -17,8 +17,10 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Deploy tokens**, which read one repository, for the servers that deploy it
 - **An API** for projects, repositories, branches, pipelines, webhooks and deploy tokens
 - **Cipi**: a server connected with a token deploys an application [on every push](cipi.md)
+- **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`
+- **A mirror of Packagist and npm**, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
-All of it is covered by tests, the Git transport and the pipelines included.
+All of it is covered by tests, the Git transport, the pipelines and the registry included.
 
 ## Next: the rest of the core
 
@@ -27,6 +29,7 @@ All of it is covered by tests, the Git transport and the pipelines included.
 - Renaming and deleting projects and repositories
 - Protected branches
 - For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
+- For packages: a token of its own for every pipeline run and every server, tokens that only read, versions that wait for their pipeline to pass
 
 ## Planned
 
@@ -46,15 +49,9 @@ Zero-downtime releases on your own servers, as the last stage of a pipeline: the
 
 ![Design preview of the deployments: production, staging and a preview environment, each with its release](img/shots/preview-deployments-1080.webp)
 
-#### A private Composer registry
-
-Your own packages, served to Composer from your server, with a mirror of the public ones your projects depend on.
-
-![Design preview of the Composer registry: private packages with their versions and the projects that use them](img/shots/preview-packages-1080.webp)
-
 #### Security scans
 
-Known vulnerabilities in dependencies, secrets left in the code and risky patterns, found on every push with [Checkpoint](https://checkpoint.web.ap.it/) and able to stop a release.
+Secrets left in the code and risky patterns in your own repositories, found on every push with [Checkpoint](https://checkpoint.web.ap.it/) and able to stop a release, next to the vulnerable dependencies the [registry](packages.md) already knows about.
 
 ![Design preview of the security page: advisories by severity, with the package and the fixed version](img/shots/preview-security-1080.webp)
 

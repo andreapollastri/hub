@@ -14,7 +14,8 @@ class MakeUser extends Command
     protected $signature = 'hub:make-user
         {--name= : The name shown to the team}
         {--email= : The address used to sign in}
-        {--password-stdin : Read the password from standard input}';
+        {--password-stdin : Read the password from standard input}
+        {--admin : Make the account an administrator. The first account always is one}';
 
     protected $description = 'Create an account, for a server where registration is closed';
 
@@ -44,9 +45,13 @@ class MakeUser extends Command
 
         [$password, $generated] = $resolved;
 
-        User::create(['name' => $name, 'email' => $email, 'password' => $password]);
+        $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
 
-        $this->info("Account created for {$email}.");
+        if ($this->option('admin') || User::where('is_admin', true)->doesntExist()) {
+            $user->forceFill(['is_admin' => true])->save();
+        }
+
+        $this->info("Account created for {$email}.".($user->is_admin ? ' It is an administrator.' : ''));
 
         if ($generated) {
             $this->line("Password: {$password}");

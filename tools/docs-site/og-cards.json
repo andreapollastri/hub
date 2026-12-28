@@ -78,6 +78,12 @@
         "path": "/docs/pipelines/"
     },
     {
+        "slug": "packages",
+        "title": "Packages",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/packages/"
+    },
+    {
         "slug": "webhooks",
         "title": "Webhooks and deploy tokens",
         "kicker": "Docs · Using Hub",

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\PackageController;
+use App\Http\Controllers\PackageRulesController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RepositoryController;
@@ -22,6 +24,19 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project}/secrets', [SecretController::class, 'index'])->name('secrets.index');
     Route::post('projects/{project}/secrets', [SecretController::class, 'store'])->name('secrets.store');
     Route::delete('projects/{project}/secrets/{secret}', [SecretController::class, 'destroy'])->whereNumber('secret')->name('secrets.destroy');
+
+    // The registry: private packages, mirrored public ones, and the rules that guard them.
+    Route::get('packages', [PackageController::class, 'index'])->name('packages.index');
+    Route::post('packages', [PackageController::class, 'store'])->name('packages.store');
+    Route::get('packages/rules', [PackageRulesController::class, 'edit'])->name('packages.rules');
+    Route::put('packages/rules', [PackageRulesController::class, 'update'])->name('packages.rules.update');
+    Route::get('packages/{ecosystem}/{name}', [PackageController::class, 'show'])->where(['ecosystem' => 'composer|npm', 'name' => '.+'])->name('packages.show');
+    Route::whereNumber('package')->group(function () {
+        Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
+        Route::post('packages/{package}/sync', [PackageController::class, 'sync'])->name('packages.sync');
+        Route::post('packages/{package}/status', [PackageController::class, 'status'])->name('packages.status');
+        Route::post('packages/{package}/versions', [PackageController::class, 'decide'])->name('packages.decide');
+    });
 
     // Paths below carry a revision followed by a file path, for example
     // "tree/feature/login/app/Models". Both parts may contain slashes.

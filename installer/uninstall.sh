@@ -170,7 +170,7 @@ rm -rf /var/www/hub-acme
 
 rm -rf "$APP_HOME" /var/cache/hub /etc/hub /run/hub-admin.lock
 rm -f /usr/local/bin/hub-admin /usr/local/bin/hub-admin.new
-rm -f /var/log/hub-install.log* /var/log/hub-admin.log* /var/log/hub-update.log* /var/log/hub-backup.log*
+rm -f /var/log/hub-install.log* /var/log/hub-admin.log* /var/log/hub-update.log* /var/log/hub-backup.log* /var/log/hub-packages.log*
 note "the application, hub-admin, the settings and the logs"
 
 if [ "$KEEP_DATA" = 1 ]; then

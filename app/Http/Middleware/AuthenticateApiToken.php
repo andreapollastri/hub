@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Signs a request to the API in with an access token that was made for it.
  *
- * Tokens made for Git only are refused: they sit in the keychains and the
+ * Tokens made without the API are refused: they sit in the keychains and the
  * scripts of people who never meant to give the rest away.
  */
 class AuthenticateApiToken
@@ -25,7 +25,7 @@ class AuthenticateApiToken
         }
 
         if (! $token->api) {
-            return response()->json(['message' => 'This access token is for Git only. Create one that can use the API too, in Settings › Access tokens.'], 403);
+            return response()->json(['message' => 'This access token is for Git and packages. Create one that can use the API too, in Settings › Access tokens.'], 403);
         }
 
         $token->touchLastUsed();

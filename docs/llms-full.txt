@@ -6,12 +6,12 @@ Source: https://hub.web.ap.it/
 
 URL: https://hub.web.ap.it/
 
-Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, an API, and signed webhooks that deploy to Cipi. Pull requests and a Composer registry are on the roadmap.
+Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, a private registry for Composer and npm that mirrors public packages and scans them before it serves them, an API, and signed webhooks that deploy to Cipi. Pull requests are on the roadmap.
 
 PreviewProjects, Git over HTTPS, code browser, web editor and pipelines work today
  Your code.On your server.
 
- Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser, a web editor, pipelines for PHP and deploys to Cipi on every push today. Pull requests and a Composer registry are on the way.
+ Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser, a web editor, pipelines for PHP, a private registry for Composer and npm that scans what it mirrors, and deploys to Cipi on every push, today. Pull requests are on the way.
 
  Install Hub
  Watch it work
@@ -142,7 +142,24 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  Pipelines
 
- 06 — The interface
+ 06 — Packages
+ Every dependency through your own server
+
+ Hub is a registry for Composer and npm. It serves the private packages of your projects and, for everything else, a mirror of Packagist and npm: a public package is copied to your server the first time a project asks for it, and no version leaves it before the rules allowed it and its archive was scanned.
+
+ A repository with a composer.json is a private package: its tags are the versions
+
+ New releases wait three days, where most poisoned ones are found and removed
+
+ Known advisories and the malware list of Packagist refuse a version; an administrator can approve one, with a note
+
+ Reserved names are never looked up in public: no dependency confusion
+
+ What was stored is what is served, even if the tag moves upstream
+
+ Packages
+
+ 07 — The interface
  Quiet screens, built with shadcn/ui
 
  One short sidebar, the breadcrumb of where you are, and the code. Light or dark.
@@ -157,6 +174,8 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  A run that failed: the stage, the step, its exit code and what it printed.
 
+ The mirrored packages: the versions stored here, their installs in thirty days, and what needs a decision.
+
  A new access token, shown once, and the ones that exist with their last use.
 
  Light, dark, or the system’s.
@@ -170,9 +189,7 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  Planned. Zero-downtime releases on your own servers as the last stage of a pipeline, with gates, approvals and a way back.
 
- Planned. Your private packages served to Composer from your server, with a mirror of the public ones.
-
- Planned. Known vulnerabilities, secrets and risky code found on every push with Checkpoint.
+ Planned. Secrets and risky code in your own repositories, found on every push with Checkpoint.
 
  Planned. Who did what, when and from where, kept the way the GDPR asks.
 
@@ -289,7 +306,7 @@ One command on a fresh Ubuntu server, as root. It asks for the domain and the fi
 Is Hub free?
 Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.
 How is it different from Gitea, Forgejo or GitLab?
-They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pipelines made for PHP, which it has, and Composer packages and deploys with Cipi, which are planned and not built.
+They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pipelines made for PHP and a registry for Composer and npm that scans what it mirrors, and pushes that deploy to your servers with Cipi.
 Where is my code stored?
 In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: how it works.
 How do people sign in to Git?
@@ -298,8 +315,10 @@ Will my GitHub Actions workflows run on it?
 No, by design. Hub has pipelines of its own, for PHP only: a .hub.yml file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. Pipelines has the format.
 Can I keep my open-source projects on GitHub?
 Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.
+Can it replace Private Packagist or a private npm registry?
+For a team that wants its packages next to its code, yes. Hub serves your private Composer packages straight from their repositories and your private npm packages from npm publish, and it mirrors Packagist and npm on demand: a public package is copied to your server the first time a project asks for it. New releases wait a few days, versions with a known advisory or on the malware list of Packagist are refused, and every archive is scanned before it is served. Packages has the rules.
 What do I back up?
-Two things: the database and the directory of the repositories. The installer makes an archive of both every night, on the same server; hub-admin restore puts one back, and Production says why to copy them elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.
+Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; hub-admin restore puts one back, and Production says why to copy them elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.
 
  Your code. On your server.
 
@@ -334,6 +353,8 @@ ZIP downloadsAny branch, tag or commit as an archive.Code browser and ZIP downlo
 Web editorEdit a text file in the browser and commit to the current branch or to a new one.Web editor
 PipelinesA .hub.yml in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container.Pipelines
 SecretsValues the pipelines of a project need, stored encrypted and never shown again.Secrets
+Private packagesA Composer repository and an npm registry on your server. A repository with a composer.json is a package, its tags the versions; npm packages are sent with npm publish.Packages
+Mirror of the public registriesA public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served.Mirrored packages
 WebhooksHub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub.Webhooks and deploy tokens
 Deploy tokensA key for a server: it reads one repository and nothing else.Webhooks and deploy tokens
 APIProjects, repositories, webhooks and deploy tokens, with an access token.API
@@ -341,7 +362,7 @@ CipiA server connected with a token deploys on every push.Deploying with Cipi
 
 What is not built yet
 
-Git over SSH, pull requests, releases decided by Hub, the Composer registry, security scans of Hub's own, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
+Git over SSH, pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
 
 ---
 
@@ -368,6 +389,10 @@ Each repository is a bare Git repository under storage/app/repositories, or unde
 Pipelines
 
 A push that brings a .hub.yml puts a run in a queue. A runner, a process of its own beside the web application, takes the runs one at a time: for each job it starts a Docker container, copies the files of the commit into it, and runs the steps of the file one after the other, saving what they print as they go. The page of the run asks for the news every two seconds. Pipelines has the format of the file and everything else.
+
+Packages
+
+Composer and npm reach Hub like Git does: over HTTPS, with an access token, without a session. A name is first looked up among the private packages. If it is not one, and it is not a name you reserved, Hub asks the public registry, keeps its answer, and from then on is the mirror of that package: it answers with the versions the rules allow, and fetches, scans and stores an archive the first time somebody installs it. Packages has the rules and the scan.
 
 Commits from the browser
 
@@ -616,9 +641,9 @@ Settings › Access tokens: a name that says where the token will live (a laptop
 
 What a token can do
 
-Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. With Use the API too ticked, the token also works for the API, with your role in each project; without it, it is for Git only. A token does not sign in to the web interface.
+Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. The same token is what Composer and npm send to the package registry: it installs the private packages of your projects and the mirrored ones, and publishes where you are a developer or more. With Use the API too ticked, the token also works for the API, with your role in each project. A token does not sign in to the web interface.
 
-For a server, a deploy token is a better fit: it reads one repository and nothing else.
+For a server that deploys, a deploy token is a better fit: it reads one repository and nothing else.
 
 Revoking
 
@@ -862,6 +887,258 @@ The roadmap says what comes next.
 
 ---
 
+# Packages
+
+URL: https://hub.web.ap.it/docs/packages/
+
+A private registry for Composer and npm: your own packages, and a mirror of the public ones that scans every archive before it serves it.
+
+Hub is a private registry for Composer and for npm. It serves two kinds of packages from the same address:
+
+Private packages: the ones your projects publish. Only the members of a project can install them.
+Mirrored packages: public packages from packagist.org and registry.npmjs.org. A package is copied to your server the first time a project asks for it, and no version reaches a developer or a server before the rules allowed it and its archive was scanned.
+
+A project that points Composer and npm at Hub, and at nothing else, gets every dependency through your server. That is the point: one place decides what enters your code.
+
+Using the registry
+
+Both registries want an access token of your account. The same token works for Git.
+
+Composer
+
+In the project:
+
+Terminal
+composer config repositories.hub composer https://hub.example.com/composer
+composer config repositories.packagist.org false
+
+On each machine that installs it, once:
+
+Terminal
+composer config --global --auth http-basic.hub.example.com token YOUR_ACCESS_TOKEN
+
+The first two lines change composer.json: commit them. The third writes the token to the auth.json of your user, outside the repository. From then on composer require spatie/laravel-pdf asks Hub, and Hub answers with the versions it serves.
+
+Leave out the second line and Composer keeps asking Packagist too: your private packages still come from Hub, the public ones go around it and the rules do not apply to them.
+
+npm
+
+In the project:
+
+Terminal
+npm config set registry https://hub.example.com/npm/ --location=project
+
+On each machine, once:
+
+Terminal
+npm config set //hub.example.com/npm/:_authToken YOUR_ACCESS_TOKEN
+
+The first line writes an .npmrc in the project: commit it. The second writes the token to the .npmrc of your user. pnpm reads the same settings.
+
+In a pipeline
+
+A pipeline installs through Hub like any other machine. Create a token for it, store it as a secret of the project named COMPOSER_AUTH, with this value, and list the secret in .hub.yml:
+
+JSON
+{"http-basic": {"hub.example.com": {"username": "token", "password": "YOUR_ACCESS_TOKEN"}}}
+
+For npm, store the token as NPM_TOKEN and write the line //hub.example.com/npm/:_authToken=${NPM_TOKEN} in the .npmrc of the project.
+
+Private Composer packages
+
+A private Composer package is a repository of Hub that has a composer.json with a name. Packages › Add package, choose the repository, Publish. You need to be an owner or a maintainer of its project.
+
+Hub reads the repository the way Packagist reads a public one:
+
+In the repositoryIn Composer
+A tag that is a version, such as v1.4.0 or 2.0.0-beta.1That version
+The branch maindev-main
+The branch feature/retriesdev-feature/retries
+The branch 2.x2.x-dev
+A tag that is not a version, such as nightlyNothing
+
+Every push brings the versions up to date: a new tag is installable a moment after it is pushed, and a deleted tag is gone. A tag whose composer.json carries another name is skipped, so the history of a repository from before it was a package does no harm.
+
+The archive Composer downloads is the repository at that commit, made by Git when it is asked for. Nothing is copied or stored twice.
+
+Private npm packages
+
+npm packages are built before they are published, so they are sent with npm publish, from your machine or from a pipeline. In the package.json of the package:
+
+JSON
+{
+ "name": "@acme/ui-kit",
+ "repository": "https://hub.example.com/git/shop-platform/ui-kit.git",
+ "publishConfig": { "registry": "https://hub.example.com/npm/" }
+}
+
+Then npm publish, with the token you already use to install. repository is where the code of the package lives: Hub puts a new package in the project of that repository, and its page links to it. Later versions go to the same project, whatever they say.
+
+A package whose code is not in a repository of Hub names its project in the address instead. npm wants a token for that address too, because it does not reuse the one of the registry for another path:
+
+Terminal
+npm config set //hub.example.com/npm/-/projects/shop-platform/:_authToken YOUR_ACCESS_TOKEN
+npm publish --registry https://hub.example.com/npm/-/projects/shop-platform/
+
+Three things must hold:
+
+The name has a scope, such as @acme/ui-kit.
+The name is reserved in the rules, for example with @acme/*. A name that is not reserved could also exist on the public registry, and one day somebody else's package would answer to it.
+You are a developer or more in the project. The members of the project can install the package; nobody else can see it.
+
+A version is published once: sending 1.2.0 again is refused, as on the public registry. A maintainer can remove a version, or the whole package, from its page.
+
+Mirrored packages
+
+You do not add a public package to Hub. You ask for it:
+
+A project runs composer require spatie/laravel-pdf, or installs from a lock file that names it.
+Hub does not know the package. It asks Packagist, stores what Packagist answers, fetches the known advisories of the package, and lists it under Packages › Mirrored with the name of whoever asked first.
+Hub answers Composer with the versions the rules allow. The others are left out, so Composer resolves to one that is served.
+Composer downloads the version it chose. Hub fetches that archive from the code host, scans it, stores it, and serves it. If the scan refuses it, the download fails with the reason, and the version is left out from then on.
+The next install of the same version is served from your server. Nothing is asked to anybody.
+
+npm works the same way, with registry.npmjs.org.
+
+Only the versions somebody installs are stored. A package with a thousand releases costs a document of a few hundred kilobytes and the few archives your lock files name.
+
+What a mirror gives you besides the rules
+
+Installs that keep working. When Packagist, GitHub or npm are slow or down, what is stored is served, and the versions list is the last one Hub saw.
+Releases that do not change. Once Hub has stored a version, that archive is the one it serves, whatever happens upstream. If a tag is moved on the code host, Hub keeps the commit it has, writes the change in the history of the package, and marks the version. If a release that Hub never stored changes after being public for more than two days, it is refused until an administrator looks at it. Moving a tag is how a stolen maintainer account is used.
+No way around it. The metadata Hub serves has no link to the source repository of a public package, because Composer falls back to cloning from it when a download fails. A version Hub refuses cannot be installed from the same composer.json.
+composer audit and npm audit still work. Composer gets the advisories from Hub. The question npm asks is passed on to the public registry without the names of your private packages.
+
+Keeping mirrors fresh
+
+A mirror asks upstream again when somebody asks Hub for the package and the last look is more than five minutes old (HUB_PACKAGES_METADATA_TTL). So a new release, or a new commit on a branch, is seen at the next install.
+
+Every night hub-admin runs php artisan hub:packages-sync, which for every mirror:
+
+fetches the news from the public registry;
+fetches the advisories again: a version that was fine yesterday can have a CVE today, and from then on it is refused;
+fetches the list of the packages Packagist removed as malware;
+for the packages somebody installs, downloads and scans the latest release once the rules allow it, so that what the scanner thinks of it is known before the next composer update.
+
+Sync now, on the page of a package, does the first two at once.
+
+The rules
+
+One set of rules for the whole server, under Packages › Rules. Everybody can read them; administrators change them. Every change is written in the history with the name of who made it.
+
+A version is in one of three states: served, waiting (it will be served, not yet) or refused. The rules are applied in this order, and the first that matches decides:
+
+RuleDefaultWhat it does
+A decision of an administratorApprove serves a version whatever the rules below say. Block refuses it. Both ask for a note and are written in the history.
+Blocked names, allowed namesEmptyA package on the blocked list is never served. If the allowed list has names, only those are mirrored.
+New packagesMirror at onceWith Wait for an administrator, a package nobody asked for before is listed under Needs review and serves nothing until it is approved.
+The malware list of PackagistAlways onVersions Packagist removed as malware are refused, also when Hub stored them before they were found.
+The archive scanRefuse from highA version whose archive has a finding of this severity, or worse, is refused.
+Security advisoriesRefuse from highA version a published advisory of this severity, or worse, applies to is refused. Lower ones are shown on the page of the package.
+npm install scriptsServe and labelWith Refuse unless trusted, npm packages that run a script when they are installed are refused, except the trusted names.
+Development versionsServedBranches of Composer packages (dev-main). The waiting time cannot apply to something that moves with every commit; their archives are scanned like the others.
+Waiting time for new releases3 daysA version is served this many days after it was published. Trusted names skip it.
+
+Why a waiting time
+
+Most poisoned releases are found and removed within hours or days: somebody notices, the registry takes the version down. A project that installs a release the day it comes out is the one that gets hurt. With a waiting time, your projects never install a version in its first days, and you lose nothing but those days. When a release fixes something you need today, an administrator approves that version.
+
+For Composer the clock starts when Packagist first saw the release, not at the date written in the tag, which its author chooses.
+
+What the default rules do to an existing project
+
+The first composer install through Hub can fail on a version your lock file names: it has a known advisory of high severity, and Hub refuses it. The message says which advisory. That is the registry doing what it is for, on the day you turn it on. You can update the package, approve that one version with a note, or lower the rule to Refuse critical only and raise it again when the project is clean.
+
+Names
+
+Four lists, one name per line. A star stands for anything: spatie/* is every Composer package of that vendor, @acme/* every npm package of that scope, esbuild one npm package.
+
+ListWhat it means
+ReservedYour own names. Hub never asks a public registry for them. See below.
+TrustedPublic packages that skip the waiting time and the rule about install scripts. Advisories and the scan still apply.
+BlockedPublic packages that are never served.
+Allowed onlyEmpty: any public package can be mirrored. With names: only those.
+
+Reserved names and dependency confusion
+
+If your packages are called acme/shop-sdk and @acme/ui-kit, anybody can publish a public package called acme/billing-client with a very high version number, and a project that asks both a private and a public registry may install the stranger's one. This is called dependency confusion.
+
+Hub closes it in two ways. A name that exists as a private package is always answered with the private package, and never looked up in public, whoever asks, a member of its project or not. And the names on the reserved list are never looked up in public at all, also the ones you have not published yet. Reserve your vendor and your scope: acme/* and @acme/*.
+
+The scan
+
+Hub reads every archive before it serves it. It does not unpack it to disk and does not run anything in it.
+
+SeverityWhat is looked for
+CriticalPHP that executes code stored encoded (eval(base64_decode(…)) and its relatives). Code that executes what a web request sends. Code that downloads PHP and runs it. The marks of known web shells. PHP inside a picture or a font. A reverse shell. An npm install script that pipes a download into a shell. A file name that leaves the directory it is unpacked into. An archive that unpacks to more than the server accepts, or that cannot be read.
+HighThe name of a dangerous function built from pieces ("base"."64_decode"). A long encoded block next to code that can run it. JavaScript that went through an obfuscator, or that runs code stored encoded. A file that reads several kinds of credentials (npm, SSH, cloud, wallets) and talks to the network. A link that points outside the package. An npm archive whose package.json says another name or version than the registry does, or that runs an install script the registry does not declare. A release that changed after it was published.
+MediumA compiled program inside a Composer package. An address of a service that is often used to collect stolen data. A serialisation of every environment variable.
+LowAn npm package with an install script. A Composer plugin. A compiled program inside an npm package.
+
+Medium and low findings are things honest packages do too: they are shown, and with the default rules they refuse nothing.
+
+The rules were tried on every package Hub itself depends on, about five hundred from both registries, the Laravel framework and Symfony among them: nothing above low was found, apart from the Windows helper that symfony/console ships. A scanner that cries wolf teaches people to approve without looking.
+
+The page of a package shows each finding with its file, its line and the text that matched.
+
+What the scan is not
+
+It is a reader of patterns, not an antivirus and not a review. Somebody who writes malicious code that looks like ordinary code passes it. The scan is one layer of four: the waiting time keeps you away from fresh releases, the advisories and the malware list bring in what the world already found, the pinned archives make sure what was checked is what is served, and the scan catches the crude cases the day they appear. Treat a clean scan as "nothing obvious", not as "safe".
+
+Administrators
+
+The rules belong to the whole server, so changing them is not a matter of a role in a project. Administrators can change the rules, approve and block versions and packages, sync a mirror now, and delete one.
+
+The first account of a server is an administrator. To give the right to somebody else, or to take it away:
+
+Terminal
+sudo hub-admin artisan hub:admin ada@example.com
+sudo hub-admin artisan hub:admin ada@example.com --revoke
+sudo hub-admin artisan hub:admin
+
+The last line lists them. hub:make-user --admin creates an account that is one.
+
+Who can do what
+
+ReporterDeveloperMaintainer, ownerAdministrator
+Install the private packages of the projectYesYesYes
+Install mirrored packagesYesYesYesYes
+Publish an npm package into the projectYesYes
+Publish a repository as a Composer package, remove a package or a versionYes
+Approve or block versions, change the rules, delete a mirrorYes
+
+Any account of the server can install mirrored packages and see the Packages pages, with or without a project.
+
+History
+
+The page of a package keeps the list of what happened to it: who asked for it first, every download that was refused and why (once an hour for the same version, however many times a client retries), every version the scan flagged, every change upstream, every approval and block with its note and its author.
+
+Settings
+
+In .env:
+
+SettingDefaultWhat it is
+HUB_PACKAGEStrueWhether the registry answers at all
+HUB_PACKAGES_PATHstorage/app/packagesWhere the upstream documents and the archives are kept. The installer sets it to /var/lib/hub/packages.
+HUB_PACKAGES_METADATA_TTL300Seconds a mirror answers from what it has before it asks upstream again
+HUB_PACKAGES_GITHUB_TOKENA GitHub token with no scope. Archives are fetched without one, from the host GitHub does not count against its hourly allowance; set a token if your server is still limited. It is sent to GitHub only.
+HUB_PACKAGES_MAX_ARCHIVE_BYTES200 MBThe largest archive mirrored
+HUB_PACKAGES_MAX_PUBLISH_BYTES50 MBThe largest npm package published
+HUB_PACKAGES_COMPOSER_UPSTREAM, HUB_PACKAGES_NPM_UPSTREAMThe public registriesAnother registry to mirror instead
+
+Hub fetches archives only over HTTPS and only from public addresses. The address of an archive is written in the metadata of a package by its author: without that check, a package could make your server fetch something from its own network.
+
+What is not built yet
+
+A token made by Hub for each pipeline run and for each Cipi server. Today a pipeline uses a token you store as a secret.
+Tokens that can only read packages, or only some of them.
+Private packages that wait for their pipeline to pass before a tag becomes a version.
+npm login, npm unpublish, npm dist-tag and npm search from the command line. Tokens are made in the browser, versions are removed from the page of the package.
+A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.
+Rules about licences.
+
+---
+
 # Webhooks and deploy tokens
 
 URL: https://hub.web.ap.it/docs/webhooks/
@@ -974,7 +1251,7 @@ A small REST API for the tools that work with your repositories: a deploy script
 
 Signing in
 
-With an access token made for it: tick Use the API too when you create one. A token made for Git only is refused, and so is a deploy token.
+With an access token made for it: tick Use the API too when you create one. A token made without it, for Git and packages, is refused, and so is a deploy token.
 
 Terminal
 curl -H "Authorization: Bearer ${HUB_TOKEN}" https://hub.example.com/api/v1/repositories
@@ -1026,7 +1303,7 @@ A DELETE answers 204 and nothing else. An error has a message, and a 422 says un
 
 StatusWhy
 401No token, a wrong one, or one that expired or was revoked
-403The token is for Git only, or your role does not allow this
+403The token was not made for the API, or your role does not allow this
 404It does not exist, or you are not a member of its project
 422A field is missing or will not do
 429More than 120 requests in a minute
@@ -1049,6 +1326,8 @@ HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in byt
 HUB_WEBHOOKS_ALLOW_PRIVATEfalseWhether webhooks may call private addresses
 HUB_WEBHOOKS_TIMEOUT10Seconds the call of a webhook may take
 HUB_PIPELINESfalseWhether pipelines run. hub-admin pipelines enable sets it, with Docker and the runner. The other settings of pipelines are with them.
+HUB_PACKAGEStrueWhether the package registry answers. The other settings of packages are with them.
+HUB_PACKAGES_PATHstorage/app/packagesWhere the mirrored documents and archives, and the private npm packages, live. Back it up with the database.
 
 Set APP_URL to the public HTTPS address of the installation, and APP_ENV=production with APP_DEBUG=false on a server.
 
@@ -1068,13 +1347,14 @@ WhatWhere
 The application/opt/hub/app, a checkout of the branch it installs. Its settings are in /opt/hub/app/.env
 The database (SQLite)/var/lib/hub/database.sqlite
 The repositories/var/lib/hub/repositories
+The packages: mirrored documents and archives, private npm packages/var/lib/hub/packages
 Backups/var/backups/hub
 What hub-admin needs to know/etc/hub/hub.conf
 The web servernginx: the site hub, whose rules are in /etc/nginx/snippets/hub-app.conf
 The certificateLet's Encrypt, asked for by certbot, which renews it by itself and reloads nginx
 PHPPHP-FPM, with a pool of its own that runs as the user hub
 Caches of Composer and npm/var/cache/hub
-Logs/var/log/hub-install.log, /var/log/hub-admin.log, /var/log/hub-backup.log, and those of nginx and PHP-FPM. Hub's own log is in /opt/hub/app/storage/logs, one file a day
+Logs/var/log/hub-install.log, /var/log/hub-admin.log, /var/log/hub-backup.log, /var/log/hub-packages.log, and those of nginx and PHP-FPM. Hub's own log is in /opt/hub/app/storage/logs, one file a day
 
 The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
 
@@ -1084,8 +1364,8 @@ The installer leaves one command to look after Hub.
 
 CommandWhat it does
 sudo hub-admin updateBacks up, builds the newest Hub aside, then switches to it and migrates the database
-sudo hub-admin backupThe database and the repositories, in one archive
-sudo hub-admin restore FILEPuts back the database and the repositories of a backup
+sudo hub-admin backupThe database, the repositories and the packages, in one archive
+sudo hub-admin restore FILEPuts back the database, the repositories and the packages of a backup
 sudo hub-admin userCreates an account: asks for a name, an e-mail and a password
 sudo hub-admin password EMAILSets a new password and signs the account out everywhere
 sudo hub-admin certificateAsks Let's Encrypt for the certificate, once the DNS is right
@@ -1112,7 +1392,7 @@ The update also writes the nginx and PHP-FPM configuration again, from the templ
 
 Backups
 
-Every night at 03:17 a backup is made in /var/backups/hub, and the last seven are kept (BACKUP_KEEP in /etc/hub/hub.conf). An archive holds a consistent copy of the database and the whole directory of the repositories, so seven of them take seven times the space of your repositories. sudo hub-admin backup makes one when you want.
+Every night at 03:17 a backup is made in /var/backups/hub, and the last seven are kept (BACKUP_KEEP in /etc/hub/hub.conf). An archive holds a consistent copy of the database, the whole directory of the repositories and the one of the packages, so seven of them take seven times that space. Mirrored archives could be fetched again, and they are in the backup all the same: the copy on your server is the one that was scanned, and the public one may have changed or be gone. sudo hub-admin backup makes one when you want.
 
 They are on the same server as Hub, so they do not protect against losing the server: copy them somewhere else, with rsync, rclone or whatever you already use. Encrypted backups to S3 and SFTP, made by Hub itself, are on the roadmap.
 
@@ -1124,6 +1404,15 @@ Terminal
 sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 
 It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
+
+Packages
+
+The package registry needs nothing turned on: Composer and npm reach it at /composer and /npm of the address of Hub.
+
+The night. At 02:41 hub-admin runs php artisan hub:packages-sync: the news of every mirrored package, the advisories, the malware list of Packagist, and a scan of the latest release of the packages somebody installs. What it prints is in /var/log/hub-packages.log. A server that was installed before Hub had packages gets this job at its next sudo hub-admin update.
+What the server must reach. repo.packagist.org, packagist.org and registry.npmjs.org, and the code hosts the archives of Composer packages come from: codeload.github.com for nearly all of them, gitlab.com and bitbucket.org for a few. Hub connects only over HTTPS and only to public addresses.
+The disk. A mirrored package costs its document (kilobytes for most, a few megabytes compressed for the largest npm packages) and the archives of the versions that were installed. The archives are the larger part, and only the versions somebody installed are kept. sudo hub-admin status shows the size.
+Administrators. The first account can change the rules. sudo hub-admin artisan hub:admin EMAIL makes another account an administrator.
 
 Pipelines
 
@@ -1258,11 +1547,13 @@ A deploy that starts from an empty storage/ would show every repository as missi
 
 Backups, by hand
 
-Two things hold everything: the database and the directory of the repositories. Back them up together.
+Three things hold everything: the database, the directory of the repositories and the one of the packages. Back them up together.
 
 Terminal
 sqlite3 database/database.sqlite ".backup '/var/backups/hub/database.sqlite'"
-tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories
+tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories packages
+
+Without hub-admin there is no nightly job either: run php artisan hub:packages-sync from cron once a day, as the user of PHP.
 
 The first line needs the sqlite3 command-line tool, which makes a consistent copy of a database in use. To restore, put both back and run php artisan migrate --force.
 
@@ -1344,6 +1635,21 @@ What a job knows. The files of the commit, the variables listed in Pipelines, an
 Secrets. Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
 Logs. Everybody in the project can read them. What a step prints, the project sees.
 
+Packages
+
+The registry is where code that nobody in your team wrote enters your projects. What Hub does about it, and what it does not:
+
+Nothing is served without a token, and a private package only to the members of its project. Somebody who is not a member gets the same answer as for a name that does not exist.
+Private names never leave. A name that is a private package, or that is on the reserved list, is never looked up on a public registry, and npm audit is passed on without it. Publishing a public package under one of your names does nothing to your projects.
+One way in. The metadata Hub serves for a public package points at Hub alone, without the address of its source repository, so a version Hub refuses cannot be fetched around it.
+What is served is what was checked. An archive is stored with its SHA-256 the first time it is installed, and that file is the one served from then on. npm archives are compared with the checksum of the registry before they are stored. A release that changes upstream afterwards is flagged, not followed.
+New releases wait, three days unless you change it; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the scanner before it is served.
+The scanner reads, it does not run. Archives are never unpacked to disk and nothing in them is executed on the server: a file name that tries to leave its directory is a finding, not a file.
+What Hub fetches. The address of an archive comes from the metadata of a package, which its author writes. Hub connects only over HTTPS and only to public addresses, and checks every redirect the same way, so a package cannot make your server read from its own network.
+Who decides. Only administrators change the rules or approve a version the rules refuse, and each of those is written in the history of the registry with their name and their note.
+
+What it does not do: the scanner finds crude and known things, not a careful attacker, and a package that is malicious in a way that looks like ordinary code passes it. The archives of Composer packages have no signature to check, on any registry: Hub can pin them, not prove where they came from. And the rules cover what is installed through Hub: a project that still lists Packagist, or a developer with the public registry configured, goes around them.
+
 Personal data and the GDPR
 
 Hub is software you run: you are the controller of the data in it, and Hub adds no vendor of its own. The data goes to nobody but the server you chose. What it holds about a person:
@@ -1365,9 +1671,9 @@ Known gaps
 
 Registration is open unless you close it. The installer closes it (accounts are then made with hub-admin user) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see Production.
 No second factor, no passkeys, no single sign-on.
-Access tokens are not limited to a project. A token can do with Git everything its owner can, and with the API too if it was made for it. Deploy tokens are limited to one repository.
+Access tokens are not limited to a project. A token can do with Git and with the package registry everything its owner can, and with the API too if it was made for it. Deploy tokens are limited to one repository, and do not read packages: a token that only reads packages, for a server or a pipeline, does not exist yet.
 No protected branches. A developer can push or commit to any branch, main included, and can force-push.
-No audit log. Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret, a webhook or a deploy token: only the last change is kept.
+No audit log. Outside the package registry, which keeps its own history, Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret, a webhook or a deploy token: only the last change is kept.
 Pipelines share the server with Hub. There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 No screen for members. Roles are given from the command line: see Projects and roles.
 
@@ -1396,6 +1702,8 @@ Pipelines are tested by running them: small .hub.yml files, with their steps as 
 Terminal
 HUB_TEST_DOCKER=1 php artisan test --group=docker
 
+The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.
+
 To try pipelines on your computer without Docker, set HUB_PIPELINES=true and HUB_PIPELINES_EXECUTOR=local in .env and start php artisan queue:work --queue=pipelines. The steps then run on your machine, as you: use it on repositories you trust.
 
 ---
@@ -1423,8 +1731,10 @@ Webhooks, signed, in the format of GitHub, on every branch or tag that moves
 Deploy tokens, which read one repository, for the servers that deploy it
 An API for projects, repositories, branches, pipelines, webhooks and deploy tokens
 Cipi: a server connected with a token deploys an application on every push
+Private packages for Composer and npm: a repository with a composer.json is a Composer package, npm packages arrive with npm publish
+A mirror of Packagist and npm, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
-All of it is covered by tests, the Git transport and the pipelines included.
+All of it is covered by tests, the Git transport, the pipelines and the registry included.
 
 Next: the rest of the core
 
@@ -1433,6 +1743,7 @@ Members: invitations, a screen for roles, and registration that can be closed
 Renaming and deleting projects and repositories
 Protected branches
 For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
+For packages: a token of its own for every pipeline run and every server, tokens that only read, versions that wait for their pipeline to pass
 
 Planned
 
@@ -1446,13 +1757,9 @@ Deployments through Cipi
 
 Zero-downtime releases on your own servers, as the last stage of a pipeline: the deploy: section of .hub.yml, which is read and checked today and deploys nothing yet. What works today is simpler: a push deploys, with a webhook. In the design, nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes it.
 
-A private Composer registry
-
-Your own packages, served to Composer from your server, with a mirror of the public ones your projects depend on.
-
 Security scans
 
-Known vulnerabilities in dependencies, secrets left in the code and risky patterns, found on every push with Checkpoint and able to stop a release.
+Secrets left in the code and risky patterns in your own repositories, found on every push with Checkpoint and able to stop a release, next to the vulnerable dependencies the registry already knows about.
 
 GitHub sync, and the rest of the API
 
@@ -1565,8 +1872,13 @@ app/Services/Pipelines/PipelineConfig.phpThe .hub.yml format: every key, every s
 app/Services/Pipelines/PipelineRunner.php, PipelineTrigger.phpWhat runs a pipeline, and what starts one
 app/Services/Pipelines/Executors/Where the commands run: Docker containers, or the machine itself for development
 runner/DockerfileThe image a pipeline job runs in
+routes/registry.php, app/Http/Controllers/Registry/The Composer repository under /composer and the npm registry under /npm
+app/Services/Packages/Registry.phpWhat a name means when a client asks for it: a private package, a mirror, or nothing
+app/Services/Packages/Mirrors/The mirrors of Packagist and npm: what is asked upstream, what is stored, what is served
+app/Services/Packages/Policy.php, PolicyEngine.phpThe rules of the registry, and how they decide about a version
+app/Services/Packages/Scan/The scanner: how an archive is read, and Rules.php with everything it looks for
+app/Services/Packages/Composer/, Npm/Private packages: from a repository for Composer, from npm publish for npm
 prototype/The design preview: a navigable, single-file mock of the whole platform with sample data
 tools/docs-site/, docs/The documentation site: its sources, and what Netlify publishes
-website/The hub.ap.it website: a static page, published by Netlify as it is. Not part of the application
 
 To change the design preview, edit the parts in prototype/src/ and run sh prototype/build.sh.

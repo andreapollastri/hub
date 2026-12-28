@@ -1,10 +1,8 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser, a web editor, pipelines that run in Docker on your server, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests, a Composer registry and releases decided by Hub.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests and releases decided by Hub.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
-
-> **Two things live in this repository.** The application is at the root. The [hub.ap.it](https://hub.ap.it/) website, a static page in Italian that lists Andrea Pollastri's products, is the [`website/`](website/README.md) folder: the application does not use it.
 
 ## What you get
 
@@ -21,6 +19,8 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
+| **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
+| **Mirror of the public registries** | A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served. | [Mirrored packages](docs/packages.md#mirrored-packages) |
 | **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
 | **API** | Projects, repositories, webhooks and deploy tokens, with an access token. | [API](docs/api.md) |
@@ -30,7 +30,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 
 ### What is not built yet
 
-Git over SSH, pull requests, releases decided by Hub, the Composer registry, security scans of Hub's own, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Git over SSH, pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -51,6 +51,10 @@ Each repository is a bare Git repository under `storage/app/repositories`, or un
 ### Pipelines
 
 A push that brings a `.hub.yml` puts a run in a queue. A runner, a process of its own beside the web application, takes the runs one at a time: for each job it starts a Docker container, copies the files of the commit into it, and runs the steps of the file one after the other, saving what they print as they go. The page of the run asks for the news every two seconds. [Pipelines](docs/pipelines.md) has the format of the file and everything else.
+
+### Packages
+
+Composer and npm reach Hub like Git does: over HTTPS, with an access token, without a session. A name is first looked up among the private packages. If it is not one, and it is not a name you reserved, Hub asks the public registry, keeps its answer, and from then on is the mirror of that package: it answers with the versions the rules allow, and fetches, scans and stores an archive the first time somebody installs it. [Packages](docs/packages.md) has the rules and the scan.
 
 ### Commits from the browser
 
@@ -218,9 +222,9 @@ Git over HTTPS signs in with a personal access token, never with the password of
 
 ### What a token can do
 
-Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. With **Use the API too** ticked, the token also works for the [API](docs/api.md), with your role in each project; without it, it is for Git only. A token does not sign in to the web interface.
+Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. The same token is what Composer and npm send to the [package registry](docs/packages.md): it installs the private packages of your projects and the mirrored ones, and publishes where you are a developer or more. With **Use the API too** ticked, the token also works for the [API](docs/api.md), with your role in each project. A token does not sign in to the web interface.
 
-For a server, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads one repository and nothing else.
+For a server that deploys, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads one repository and nothing else.
 
 ### Revoking
 
@@ -290,6 +294,8 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether [webhooks](docs/webhooks.md#addresses-hub-does-not-call) may call private addresses |
 | `HUB_WEBHOOKS_TIMEOUT` | `10` | Seconds the call of a webhook may take |
 | `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it, with Docker and the runner. The [other settings of pipelines](docs/pipelines.md#settings) are with them. |
+| `HUB_PACKAGES` | `true` | Whether the package registry answers. The [other settings of packages](docs/packages.md#settings) are with them. |
+| `HUB_PACKAGES_PATH` | `storage/app/packages` | Where the mirrored documents and archives, and the private npm packages, live. Back it up with the database. |
 
 Set `APP_URL` to the public HTTPS address of the installation, and `APP_ENV=production` with `APP_DEBUG=false` on a server.
 
@@ -310,6 +316,8 @@ Pipelines are tested by running them: small `.hub.yml` files, with their steps a
 HUB_TEST_DOCKER=1 php artisan test --group=docker
 ```
 
+The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.
+
 To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `HUB_PIPELINES_EXECUTOR=local` in `.env` and start `php artisan queue:work --queue=pipelines`. The steps then run on your machine, as you: use it on repositories you trust.
 
 ## Where things live
@@ -329,8 +337,13 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Pipelines/PipelineRunner.php`, `PipelineTrigger.php` | What runs a pipeline, and what starts one |
 | `app/Services/Pipelines/Executors/` | Where the commands run: Docker containers, or the machine itself for development |
 | `runner/Dockerfile` | The image a pipeline job runs in |
+| `routes/registry.php`, `app/Http/Controllers/Registry/` | The Composer repository under `/composer` and the npm registry under `/npm` |
+| `app/Services/Packages/Registry.php` | What a name means when a client asks for it: a private package, a mirror, or nothing |
+| `app/Services/Packages/Mirrors/` | The mirrors of Packagist and npm: what is asked upstream, what is stored, what is served |
+| `app/Services/Packages/Policy.php`, `PolicyEngine.php` | The rules of the registry, and how they decide about a version |
+| `app/Services/Packages/Scan/` | The scanner: how an archive is read, and `Rules.php` with everything it looks for |
+| `app/Services/Packages/Composer/`, `Npm/` | Private packages: from a repository for Composer, from `npm publish` for npm |
 | `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |
-| `website/` | The hub.ap.it website: a static page, published by Netlify as it is. Not part of the application |
 
 To change the design preview, edit the parts in `prototype/src/` and run `sh prototype/build.sh`.
