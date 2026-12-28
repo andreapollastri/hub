@@ -17,10 +17,13 @@ class Repository extends Model
 
     protected $fillable = ['name', 'slug', 'description', 'default_branch'];
 
+    protected $attributes = ['refuse_secrets' => true];
+
     protected function casts(): array
     {
         return [
             'pushed_at' => 'datetime',
+            'refuse_secrets' => 'boolean',
         ];
     }
 
@@ -50,6 +53,14 @@ class Repository extends Model
     public function pipelineRuns(): HasMany
     {
         return $this->hasMany(PipelineRun::class);
+    }
+
+    /**
+     * @return HasMany<SecurityFinding, $this>
+     */
+    public function securityFindings(): HasMany
+    {
+        return $this->hasMany(SecurityFinding::class);
     }
 
     /** The run with this number, or a 404. */

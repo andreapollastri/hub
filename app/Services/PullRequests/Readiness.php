@@ -11,6 +11,7 @@ use App\Models\PullRequest;
 use App\Models\PullRequestReview;
 use App\Services\Git\BranchRules;
 use App\Services\Git\GitException;
+use App\Services\Security\SecurityScans;
 use Illuminate\Support\Collection;
 
 /**
@@ -34,6 +35,9 @@ final class Readiness
         public readonly ?PipelineRun $pipeline,
         public readonly Collection $rules,
         public readonly Collection $reviews,
+        /** What it brings that the target has not. Null while the scan is not over. */
+        public readonly ?array $findings,
+        public readonly bool $securityNeeded,
         public readonly ?string $tree,
         public readonly ?string $targetSha,
     ) {}
@@ -92,7 +96,17 @@ final class Readiness
             };
         }
 
-        return new self($conflicts, $waiting, $approvals, $needed, $pipelineNeeded, $pipeline, $rules, $reviews, $tree, $target);
+        $scans = app(SecurityScans::class);
+        // Asked already when it was opened, except for the ones that were there before the scans
+        $scans->forPull($pull);
+        $findings = $scans->open($repository, $pull->head_sha, $pull->base_sha);
+        $securityNeeded = $rules->contains('security', true);
+
+        if ($securityNeeded && ($findings === null || SecurityScans::stopping($findings) !== [])) {
+            $waiting[] = $findings === null ? 'The security scan is not over yet.' : 'It brings a problem of security, high or worse.';
+        }
+
+        return new self($conflicts, $waiting, $approvals, $needed, $pipelineNeeded, $pipeline, $rules, $reviews, $findings, $securityNeeded, $tree, $target);
     }
 
     public function isReady(): bool

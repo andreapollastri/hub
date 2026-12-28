@@ -14,11 +14,14 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 ## Code
 
 - [Projects and roles](https://hub.web.ap.it/docs/projects/): Repositories and people, kept together, with four roles.
-- [Repositories](https://hub.web.ap.it/docs/repositories/): Creating one, its name, its default branch.
+- [Repositories](https://hub.web.ap.it/docs/repositories/): Creating one, its name, its default branch, and how it is renamed, moved and deleted.
 - [Clone and push](https://hub.web.ap.it/docs/git/): Over HTTPS with an access token, or over SSH with a key, step by step.
 - [Access tokens](https://hub.web.ap.it/docs/tokens/): A password for a program: shown once, stored as a hash, with a level and an expiration, revoked in one click.
 - [Code browser and ZIP downloads](https://hub.web.ap.it/docs/code/): Branches, the last commit of every entry, highlighted files, and any revision as an archive.
 - [Web editor](https://hub.web.ap.it/docs/editor/): Edit a file in the browser and commit to the current branch or to a new one.
+- [Pull requests](https://hub.web.ap.it/docs/pull-requests/): Changes seen, discussed line by line and merged, and the branches that ask for it.
+- [Security scans](https://hub.web.ap.it/docs/security-scans/): Keys left in the code, dependencies with a known problem and risky lines, found at every push.
+- [Notifications](https://hub.web.ap.it/docs/notifications/): The emails about reviews, pull requests, pipelines and security, and how everybody chooses their own.
 
 ## Automation
 
@@ -35,6 +38,7 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 ## Your server
 
 - [Production](https://hub.web.ap.it/docs/production/): What the installer sets up, hub-admin, SSH, pipelines, mail, HTTPS, and Hub set up by hand.
+- [People](https://hub.web.ap.it/docs/people/): Invitations, who reaches which project, and what happens when somebody leaves.
 - [Updates](https://hub.web.ap.it/docs/updates/): Every night or when you ask, from the releases or from the main branch, with the previous version back if the new one does not work.
 - [Backups](https://hub.web.ap.it/docs/backups/): Every night, on the server and encrypted on S3 and SFTP. One repository comes back from the browser, a whole server with one command.
 - [Configuration](https://hub.web.ap.it/docs/configuration/): The settings of Hub in .env.

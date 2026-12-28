@@ -46,7 +46,7 @@ class BranchRulesTest extends TestCase
     {
         $lines = ['#!/bin/sh'];
 
-        foreach (BranchRules::environment($this->repository, $role) as $name => $value) {
+        foreach (BranchRules::environment($this->repository, $role, $this->developer) as $name => $value) {
             $lines[] = 'export '.$name.'='.escapeshellarg($value);
         }
 

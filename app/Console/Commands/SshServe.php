@@ -74,7 +74,7 @@ class SshServe extends Command
         $protocol = (string) getenv('GIT_PROTOCOL');
         $before = $command->writes() ? $repository->git()->refs() : [];
         $code = $git->run($command->program, $repository->storagePath(), preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : '',
-            $command->writes() ? BranchRules::environment($repository, $role) : BranchRules::config(['transfer.hideRefs' => 'refs/hub']));
+            $command->writes() ? BranchRules::environment($repository, $role, $key->user) : BranchRules::config(['transfer.hideRefs' => 'refs/hub']));
 
         // A push that was refused for one branch may have moved another: look at the refs, not at the code.
         if ($command->writes() && $repository->git()->refs() !== $before) {

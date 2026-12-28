@@ -53,6 +53,10 @@ enum AuditAction: string
     case BranchRuleChanged = 'branch.rule_changed';
     case BranchUnprotected = 'branch.unprotected';
     case PullRequestMerged = 'pull_request.merged';
+    case FindingDismissed = 'security.finding_dismissed';
+    case FindingReopened = 'security.finding_reopened';
+    case SecretAllowed = 'security.secret_allowed';
+    case SecretsRuleChanged = 'security.secrets_rule_changed';
     case SecretSet = 'secret.set';
     case SecretDeleted = 'secret.deleted';
     case WebhookAdded = 'webhook.added';
@@ -121,6 +125,10 @@ enum AuditAction: string
             self::BranchRuleChanged => 'Rule of a branch changed',
             self::BranchUnprotected => 'Branch no longer protected',
             self::PullRequestMerged => 'Pull request merged',
+            self::FindingDismissed => 'Security finding dismissed',
+            self::FindingReopened => 'Security finding opened again',
+            self::SecretAllowed => 'Secret pushed on purpose',
+            self::SecretsRuleChanged => 'Rule about secrets in a push changed',
             self::SecretSet => 'Secret set',
             self::SecretDeleted => 'Secret deleted',
             self::WebhookAdded => 'Webhook added',

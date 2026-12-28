@@ -296,6 +296,69 @@ final class GitRepository
     }
 
     /**
+     * Every file of a commit, whatever directory it is in. Links and
+     * submodules are not files.
+     *
+     * @return array<string, array{sha: string, size: int}> by path
+     */
+    public function files(string $commit): array
+    {
+        $files = [];
+
+        foreach (explode("\0", $this->run(['ls-tree', '-r', '-z', '-l', $commit.'^{tree}'], trim: false)) as $record) {
+            if (preg_match('/^100\d{3} blob ([0-9a-f]+) +(\d+)\t(.+)$/s', $record, $m) === 1) {
+                $files[mb_scrub($m[3], 'UTF-8')] = ['sha' => $m[1], 'size' => (int) $m[2]];
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * Read many files with one Git process, one after the other.
+     *
+     * @param  array<string, string>  $files  the id of each, by path
+     * @param  callable(string, string): void  $each  path, contents
+     */
+    public function contents(array $files, callable $each): void
+    {
+        if ($files === []) {
+            return;
+        }
+
+        $process = $this->process(['cat-file', '--batch'], input: implode("\n", $files)."\n");
+        $process->setTimeout(600);
+        $process->start();
+        $paths = array_keys($files);
+        $buffer = '';
+        $size = null;
+
+        foreach ($process->getIterator(Process::ITER_SKIP_ERR) as $chunk) {
+            $buffer .= $chunk;
+
+            // Each file is a line with its id, its type and its size, then as many bytes and a line feed
+            while ($paths !== []) {
+                if ($size === null) {
+                    if (($end = strpos($buffer, "\n")) === false) {
+                        break;
+                    }
+
+                    $size = (int) (explode(' ', substr($buffer, 0, $end))[2] ?? 0);
+                    $buffer = substr($buffer, $end + 1);
+                }
+
+                if (strlen($buffer) < $size + 1) {
+                    break;
+                }
+
+                $each(array_shift($paths), substr($buffer, 0, $size));
+                $buffer = substr($buffer, $size + 1);
+                $size = null;
+            }
+        }
+    }
+
+    /**
      * Read a file. The content is null when the file is binary or larger
      * than the limit. Returns null when the path is not a file.
      *

@@ -20,6 +20,13 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **[Protected branches](docs/pull-requests.md#protected-branches)**: who pushes and who merges, how many approvals, a pipeline that has to pass, no force-push and no deletion. Git, the web editor and the pull requests keep to them.
 - The **history** of a branch, and a page for each commit with what it changed.
 
+### Security
+
+- **[Security scans](docs/security-scans.md)** of your own code, with nothing to turn on: keys and passwords, dependencies with a known problem, risky lines of PHP, Blade and JavaScript. After every push to the default branch, every night, and on what a pull request brings.
+- **A push that carries a key is refused**, from now on and in every repository. `git push -o secrets=allow` lets one through, `hub:ignore` on a line says that it is not one, and the Security tab of a repository turns the refusal off.
+- A protected branch can refuse pull requests that bring a problem of high severity or worse.
+- What [Checkpoint](https://checkpoint.web.ap.it/) finds in a pipeline is on the page of the run and next to the lines.
+
 ### Notifications
 
 - **[By email](docs/notifications.md)**: reviews asked for, answers in a pull request, pipelines that break or work again, a new role in a project. Everybody chooses which and from which projects, and one conversation is one email. It takes [a mailer](docs/production.md#mail).

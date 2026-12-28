@@ -21,6 +21,7 @@ export const urls = {
     commits: (project: string, repository: string, ref: string) => `${repo(project, repository)}/commits/${encodePath(ref)}`,
     commit: (project: string, repository: string, sha: string) => `${repo(project, repository)}/commit/${sha}`,
     pulls: (project: string, repository: string) => `${repo(project, repository)}/pulls`,
+    repositorySecurity: (project: string, repository: string) => `${repo(project, repository)}/security`,
     integrations: (project: string, repository: string) => `${repo(project, repository)}/integrations`,
     secrets: (project: string) => `/projects/${project}/secrets`,
     members: (project: string) => `/projects/${project}/-/members`,

@@ -281,7 +281,7 @@ final class PipelineRunner
             $executor->exec($context, StepScript::build($env, $step->report), fn () => null, fn (): bool => $this->cancelRequested($run), 300);
         }
 
-        $reports = (new Reports($executor->workspace($context)))->files($executor->reports($context, self::REPORTS_BYTES))->log($log->text());
+        $reports = (new Reports($executor->workspace($context)))->files($executor->reports($context, self::REPORTS_BYTES))->log($log->text())->checkpoint($log->text());
         $step->tests = $reports->tests;
 
         // With several PHP versions, the same remark comes once for each: one is enough

@@ -17,6 +17,7 @@ use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\RepositoryFileController;
 use App\Http\Controllers\RepositorySettingsController;
 use App\Http\Controllers\SecretController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Middleware\RequireAdmin;
 use Illuminate\Support\Facades\Route;
@@ -105,6 +106,9 @@ Route::middleware(['auth'])->group(function () {
         });
     });
 
+    // What is wrong in the code, in all the projects of a person
+    Route::get('security', [SecurityController::class, 'index'])->name('security.index');
+
     // The registry: private packages, mirrored public ones, and the rules that guard them.
     Route::get('packages', [PackageController::class, 'index'])->name('packages.index');
     Route::post('packages', [PackageController::class, 'store'])->name('packages.store');
@@ -168,6 +172,12 @@ Route::middleware(['auth'])->group(function () {
             Route::post('merge', [PullRequestController::class, 'merge'])->name('merge');
             Route::delete('branch', [PullRequestController::class, 'deleteBranch'])->name('branch');
         });
+
+        Route::get('security', [SecurityController::class, 'show'])->name('repositories.security');
+        Route::put('security', [SecurityController::class, 'update'])->name('repositories.security.update');
+        Route::post('security/scan', [SecurityController::class, 'scan'])->middleware('throttle:20,1')->name('repositories.security.scan');
+        Route::put('security/findings/{fingerprint}', [SecurityController::class, 'dismiss'])->name('repositories.security.dismiss');
+        Route::delete('security/findings/{fingerprint}', [SecurityController::class, 'reopen'])->name('repositories.security.reopen');
 
         Route::get('pipelines', [PipelineController::class, 'index'])->name('pipelines.index');
         Route::post('pipelines', [PipelineController::class, 'store'])->name('pipelines.store');

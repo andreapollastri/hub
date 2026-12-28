@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Enums\NoticeTopic;
 use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
+use App\Events\FindingsOpened;
 use App\Events\MembershipChanged;
 use App\Events\PipelineFinished;
 use App\Events\PullRequestChanged;
@@ -13,6 +14,7 @@ use App\Models\PipelineRun;
 use App\Models\PipelineStep;
 use App\Models\Project;
 use App\Models\PullRequest;
+use App\Models\SecurityFinding;
 use App\Models\User;
 use App\Services\Notices\Notices;
 use Illuminate\Support\Collection;
@@ -105,6 +107,25 @@ class TellPeople
             $told = $people->filter(fn (User $user) => $user->hearsOf(NoticeTopic::Pipelines, $project))->pluck('id');
             $this->notices->tell($this->members($project)->whereNotIn('id', $told), NoticeTopic::DefaultBranch, $project, 'run:'.$run->id, $item);
         }
+    }
+
+    public function handleFindings(FindingsOpened $event): void
+    {
+        $repository = $event->repository;
+        $project = $repository->project;
+        $count = count($event->findings);
+        $title = $count === 1 ? $event->findings[0]->title : $count.' problems of security';
+
+        $this->notices->tell($this->members($project)->filter(fn (User $member) => ProjectRole::from($member->pivot->role)->canManage()), NoticeTopic::Security, $project, 'security:'.$repository->id, [
+            'subject' => '['.$repository->fullName().'] '.$title,
+            'title' => $title.' in '.$repository->fullName(),
+            'url' => url('/projects/'.$repository->fullName().'/security'),
+            'button' => 'See what it is',
+            'line' => $event->first ? 'Hub looked at this repository for the first time.' : 'New on '.$repository->default_branch.', high or critical:',
+            'quote' => collect($event->findings)->take(10)->map(fn (SecurityFinding $finding) => '- '.$finding->title.' ('.(isset($finding->details['package'])
+                ? $finding->details['package'].' '.$finding->details['version'].($finding->details['fixed'] === null ? '' : ', fixed in '.$finding->details['fixed'])
+                : $finding->path.($finding->line === null ? '' : ':'.$finding->line)).')')->when($count > 10, fn (Collection $lines) => $lines->push('…'))->implode("\n"),
+        ]);
     }
 
     public function handleMembership(MembershipChanged $event): void

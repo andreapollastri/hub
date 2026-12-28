@@ -109,6 +109,7 @@ export interface BranchRule {
     delete: boolean;
     approvals: number;
     pipeline: boolean;
+    security: boolean;
 }
 
 /** A line of a diff: "+", "-" or " ", its number before and after, and its text. */
@@ -185,6 +186,9 @@ export interface PullMerge {
     approvals: number;
     approvals_needed: number;
     pipeline_needed: boolean;
+    security_needed: boolean;
+    /** What it brings that the target has not. Null while the scan is not over. */
+    findings: Omit<FindingInfo, 'repository' | 'branch' | 'can_decide'>[] | null;
 }
 
 export type Verdict = 'approved' | 'changes' | 'comment';
@@ -401,6 +405,46 @@ export interface WebhookInfo {
 export type Ecosystem = 'composer' | 'npm';
 
 export type Severity = 'low' | 'medium' | 'high' | 'critical';
+
+/** A problem of security in the code of a repository. */
+export interface FindingInfo {
+    fingerprint: string;
+    kind: 'secret' | 'dependency' | 'code';
+    rule: string;
+    severity: Severity;
+    title: string;
+    path: string;
+    line: number | null;
+    excerpt: string | null;
+    details: { package: string; version: string; fixed: string | null; link: string | null; cve: string | null; dev: boolean } | null;
+    state: 'open' | 'dismissed' | 'fixed';
+    reason: string | null;
+    reason_label: string | null;
+    note: string | null;
+    decided_by: string | null;
+    decided_at: number | null;
+    seen_at: number | null;
+    gone_at: number | null;
+    fixed_at: number | null;
+    /** "project/repository" */
+    repository: string;
+    branch: string;
+    can_decide: boolean;
+}
+
+export interface FindingFilters {
+    state: FindingInfo['state'];
+    kind: string | null;
+}
+
+export interface FindingsPage {
+    findings: FindingInfo[];
+    previous: string | null;
+    next: string | null;
+    severities: Record<Severity, number>;
+    kinds: { value: string; label: string; count: number }[];
+    filters: FindingFilters;
+}
 
 export type VerdictStatus = 'allowed' | 'held' | 'blocked';
 

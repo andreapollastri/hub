@@ -30,7 +30,7 @@ Nobody approves their own pull request, and only the people who write code in th
 
 ## Merging
 
-The box at the end of the conversation lists what is missing: conflicts, approvals, the [pipeline](pipelines.md) of the last commit. When nothing is, there are two ways:
+The box at the end of the conversation lists what is missing: conflicts, approvals, the [pipeline](pipelines.md) of the last commit, and the [problems of security](security-scans.md#in-a-pull-request) it brings. When nothing is, there are two ways:
 
 - **Keep every commit** adds a merge commit, and the history of the branch stays as it was written;
 - **As a single commit** puts all of it into one, with the title of the pull request, in the name of its author. Who else worked on it is in the message.
@@ -58,6 +58,7 @@ A pull request whose commits reach the target in another way, with a merge on so
 | **Who merges pull requests into it** | Owners, owners and maintainers, everybody who writes code |
 | **Approvals a pull request needs** | From 0 to 5, of other people, on the last commit |
 | **The pipeline has to pass** | The last run of the last commit |
+| **A pull request brings no problem of security** | None of high severity or worse that the branch has not already: [Security scans](security-scans.md#in-a-pull-request) |
 | **Its history can be rewritten** | Off: a force-push is refused |
 | **It can be deleted** | Off |
 

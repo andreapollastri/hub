@@ -12,6 +12,7 @@ enum NoticeTopic: string
     case NewPulls = 'new_pulls';
     case Pipelines = 'pipelines';
     case DefaultBranch = 'default_branch';
+    case Security = 'security';
     case Membership = 'membership';
 
     public function label(): string
@@ -22,6 +23,7 @@ enum NoticeTopic: string
             self::NewPulls => 'Every new pull request',
             self::Pipelines => 'My pipelines',
             self::DefaultBranch => 'The pipelines of the default branch',
+            self::Security => 'Problems of security',
             self::Membership => 'My place in a project',
         };
     }
@@ -34,6 +36,7 @@ enum NoticeTopic: string
             self::NewPulls => 'In all your projects, also when nobody asks you.',
             self::Pipelines => 'One you started fails, or works again. For the ones that start by the clock: the owners and the maintainers.',
             self::DefaultBranch => 'One fails or works again, whoever started it.',
+            self::Security => 'The default branch has a new one, high or critical. For the owners and the maintainers.',
             self::Membership => 'Somebody adds you, changes your role or removes you.',
         };
     }

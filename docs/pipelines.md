@@ -52,7 +52,7 @@ A file with a mistake does not fail in silence: the push still gets a run, alrea
 | `phpstan` | `vendor/bin/phpstan analyse`. `level: 8` sets the level (0 to 10, or `max`); `memory: 2G` gives it more memory. |
 | `pint` | `vendor/bin/pint --test`: fails if the code style is off, and changes nothing. |
 | `composer-audit` | `composer audit`: fails on a known vulnerability in a dependency. `dev: false` leaves out the development packages. |
-| `checkpoint` | `php artisan checkpoint:scan`, the scan of [Checkpoint](https://checkpoint.web.ap.it/): the project must require it. `fail_on: warning` fails on warnings too; `only` and `skip` take a list of checks. |
+| `checkpoint` | `php artisan checkpoint:scan`, the scan of [Checkpoint](https://checkpoint.web.ap.it/): the project must require it. It looks deeper than the [scans Hub makes by itself](security-scans.md). `fail_on: warning` fails on warnings too; `only` and `skip` take a list of checks. |
 | `run` | A command of your own: `run: php artisan about`. It can have a name of its own, as below. |
 
 Options go between braces: `- pest: { parallel: true, min_coverage: 80 }`. A `run` step with a name is written the same way, and its command can take several lines with YAML's `|`: it stops at the first line that fails.
@@ -134,13 +134,13 @@ Hub reads the times from the file of the **default branch**, whatever branch the
 
 ## Test results and remarks
 
-The page of a run shows how the tests went and what the checks say, without opening a log: the tests that failed, with their message and the line that did not hold, and the remarks of PHPStan and Pint.
+The page of a run shows how the tests went and what the checks say, without opening a log: the tests that failed, with their message and the line that did not hold, and the remarks of PHPStan, Pint and Checkpoint.
 
 ![The results of a run: the test that failed, with its message, and a remark of Pint](img/shots/pipeline-results-1080.webp)
 
 On a [pull request](pull-requests.md) the same remarks stand next to the lines they are about.
 
-The `pest`, `phpunit`, `phpstan` and `pint` steps need nothing for this. A `run` step has two ways to say as much:
+The `pest`, `phpunit`, `phpstan`, `pint` and `checkpoint` steps need nothing for this. A `run` step has two ways to say as much:
 
 - **A report** in the directory `$HUB_REPORTS`: any `.xml` file in the format of JUnit (test results) or of Checkstyle (remarks), which nearly every tool can write.
 - **A line in the log**, as on GitHub: `::error file=app/Order.php,line=12::What is wrong`. It can be `error`, `warning` or `notice`.

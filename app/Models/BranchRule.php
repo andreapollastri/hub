@@ -17,13 +17,13 @@ class BranchRule extends Model
     /** From the least to the most, with what each of them lets in. */
     private const RANK = ['reporter' => 0, 'developer' => 1, 'maintainer' => 2, 'owner' => 3, self::NOBODY => 9];
 
-    protected $fillable = ['pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline'];
+    protected $fillable = ['pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline', 'security'];
 
-    protected $attributes = ['push' => 'maintainer', 'merge' => 'developer', 'force' => false, 'delete' => false, 'approvals' => 0, 'pipeline' => false];
+    protected $attributes = ['push' => 'maintainer', 'merge' => 'developer', 'force' => false, 'delete' => false, 'approvals' => 0, 'pipeline' => false, 'security' => false];
 
     protected function casts(): array
     {
-        return ['force' => 'boolean', 'delete' => 'boolean', 'approvals' => 'integer', 'pipeline' => 'boolean'];
+        return ['force' => 'boolean', 'delete' => 'boolean', 'approvals' => 'integer', 'pipeline' => 'boolean', 'security' => 'boolean'];
     }
 
     /**

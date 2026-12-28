@@ -67,6 +67,26 @@ final class Reports
         return $this;
     }
 
+    /**
+     * Checkpoint writes its findings in the log: a check that failed, then a
+     * line for each place, "app/Order.php:12 — DB::raw(...) [hash]".
+     */
+    public function checkpoint(string $log): self
+    {
+        $level = $check = null;
+
+        foreach (explode("\n", (string) preg_replace('/\e\[[\d;]*m/', '', $log)) as $line) {
+            if (preg_match('/^\s+(PASS|WARN|FAIL)\s{2}(\S.{0,200})$/', $line, $m) === 1) {
+                [$level, $check] = [['PASS' => null, 'WARN' => 'warning', 'FAIL' => 'error'][$m[1]], trim($m[2])];
+            } elseif ($level !== null && preg_match('/^\s+⚑ (.{1,2000}?)(?: \[[0-9a-f]{12}\])?\s*$/u', $line, $m) === 1) {
+                preg_match('/^([^\s:]+):(\d+) [—-] (.*)$/u', $m[1], $place);
+                $this->add(PipelineNote::CHECK, $level, $check, $place[3] ?? $m[1], $place[1] ?? null, (int) ($place[2] ?? 0));
+            }
+        }
+
+        return $this;
+    }
+
     private function parse(string $contents): ?SimpleXMLElement
     {
         // No entities of its own: a report has no need of them

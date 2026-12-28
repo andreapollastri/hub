@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
 
 ## Accounts
 
@@ -101,6 +101,10 @@ The API asks every request for a token of the level *Git and API*, checks the sa
 ## The web editor
 
 A commit from the browser moves its branch only if the branch still points at the commit the editor was opened on. A push that arrived in the meantime is never overwritten. The commit carries the name and the email address of the account that made it.
+
+## Your own code
+
+Hub [scans](security-scans.md) every repository for keys, vulnerable dependencies and risky code. A push that carries a key is refused before it is in the history. The files are read, never run, and nothing of them leaves the server. A key that is found is stored and shown with its first characters only.
 
 ## Pipelines
 

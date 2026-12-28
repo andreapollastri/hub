@@ -14,4 +14,5 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('hub:pipelines-schedule')->everyMinute()->withoutOverlapping(10);
 Schedule::command('hub:notices')->everyMinute()->withoutOverlapping(10);
+Schedule::command('hub:security-scan')->dailyAt('03:40');
 Schedule::command('hub:pipelines-prune --artifacts')->dailyAt('02:20');

@@ -4,6 +4,10 @@ namespace App\Services\People;
 
 use App\Models\AuditEvent;
 use App\Models\PipelineRun;
+use App\Models\PullRequest;
+use App\Models\PullRequestComment;
+use App\Models\PullRequestReview;
+use App\Models\SecurityFinding;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +46,10 @@ final class PersonalData
             'ssh_keys' => $user->sshKeys()->get()->map(fn ($key) => ['name' => $key->name, 'fingerprint' => $key->fingerprint, 'public_key' => $key->type.' '.$key->public_key, 'created_at' => $key->created_at?->toIso8601ZuluString(), 'last_used_at' => $key->last_used_at?->toIso8601ZuluString()])->all(),
             'passkeys' => $user->passkeys()->get()->map(fn ($key) => ['name' => $key->name, 'created_at' => $key->created_at?->toIso8601ZuluString(), 'last_used_at' => $key->last_used_at?->toIso8601ZuluString()])->all(),
             'pipelines' => PipelineRun::with('repository.project:id,slug')->where('user_id', $user->id)->orderBy('id')->get()->map(fn (PipelineRun $run) => ['repository' => $run->repository->fullName(), 'number' => $run->number, 'created_at' => $run->created_at?->toIso8601ZuluString()])->all(),
+            'pull_requests' => PullRequest::with('repository.project:id,slug')->where('user_id', $user->id)->orderBy('id')->get()->map(fn (PullRequest $pull) => ['repository' => $pull->repository->fullName(), 'number' => $pull->number, 'title' => $pull->title, 'description' => $pull->description, 'created_at' => $pull->created_at?->toIso8601ZuluString()])->all(),
+            'reviews' => PullRequestReview::with('pullRequest.repository.project:id,slug')->where('user_id', $user->id)->orderBy('id')->get()->map(fn (PullRequestReview $review) => ['pull_request' => $review->pullRequest->repository->fullName().'#'.$review->pullRequest->number, 'verdict' => $review->verdict, 'body' => $review->body, 'created_at' => $review->created_at?->toIso8601ZuluString()])->all(),
+            'comments' => PullRequestComment::with('pullRequest.repository.project:id,slug')->where('user_id', $user->id)->orderBy('id')->get()->map(fn (PullRequestComment $comment) => ['pull_request' => $comment->pullRequest->repository->fullName().'#'.$comment->pullRequest->number, 'body' => $comment->body, 'created_at' => $comment->created_at?->toIso8601ZuluString()])->all(),
+            'findings_decided' => SecurityFinding::with('repository.project:id,slug')->where('decided_by', $user->id)->orderBy('id')->get()->map(fn (SecurityFinding $finding) => ['repository' => $finding->repository->fullName(), 'finding' => $finding->title, 'note' => $finding->note, 'at' => $finding->decided_at?->toIso8601ZuluString()])->all(),
             'security_log' => AuditEvent::where('user_id', $user->id)->orWhere('person_id', $user->id)->orderBy('id')->get()->map(fn (AuditEvent $event) => [
                 'time' => $event->created_at->toIso8601ZuluString(), 'action' => $event->action->value, 'by' => $event->actor, 'on' => $event->about, 'subject' => $event->subject, 'door' => $event->door, 'ip' => $event->ip, 'program' => $event->agent,
             ])->all(),

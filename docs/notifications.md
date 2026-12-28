@@ -11,6 +11,7 @@ Hub writes an email when something waits for you or concerns what you did: a rev
 | **Every new pull request** | In all your projects, also when nobody asks you | No |
 | **My pipelines** | One you started fails, or passes after one that failed on the same branch. The ones that [start by the clock](pipelines.md#by-the-clock) belong to the owners and the maintainers of the project | Yes |
 | **The pipelines of the default branch** | The same, whoever started them | No |
+| **Problems of security** | A [scan](security-scans.md) finds a new one in the default branch, high or critical. For the owners and the maintainers of the project | Yes |
 | **My place in a project** | Somebody adds you, changes your role or removes you | Yes |
 
 Below, each of your projects has a mark: without it the project stays quiet, whatever the list says. Only the news about your own role still arrives.

@@ -55,13 +55,13 @@
           <h5>Start</h5>
       <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li></ul>
           <h5>Code</h5>
-      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li></ul>
+      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pull-requests/">Pull requests</a></li><li><a href="/docs/security-scans/">Security scans</a></li><li><a href="/docs/notifications/">Notifications</a></li></ul>
           <h5>Automation</h5>
       <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/webhooks/">Webhooks and deploy tokens</a></li><li><a href="/docs/api/">API</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li></ul>
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
-      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/updates/" aria-current="page">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
+      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/updates/" aria-current="page">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
           <h5>Project</h5>
       <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/testing/">Testing</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
@@ -91,7 +91,7 @@
 <h2 id="what-the-page-can-ask-of-the-server">What the page can ask of the server<a class="anchor" href="#what-the-page-can-ask-of-the-server" aria-label="Link to this section">#</a></h2>
 <p>The web server runs as <code>hub</code>, which is not an administrator of the machine. <code>/etc/sudoers.d/hub-web</code> lets it run eight commands as root, written out word for word: the check, the update with and without <code>--force</code>, the two channels, automatic updates on and off, and the start of the <a href="/docs/backups/#to-s3-or-sftp">backups</a> somebody asked for. What root then installs comes from a copy of the Hub repository that belongs to root, in <code>/var/lib/hub-update</code>, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/production/"><small>← Previous</small>Production</a>      <a class="next" href="/docs/backups/"><small>Next →</small>Backups</a>    </nav>
+      <a class="prev" href="/docs/people/"><small>← Previous</small>People</a>      <a class="next" href="/docs/backups/"><small>Next →</small>Backups</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>

@@ -107,6 +107,8 @@ git remote set-url origin git@hub.example.com:acme-shop/shop-api.git
 | `Authentication failed` | No token, a wrong one, or one that expired or was revoked |
 | `repository … not found` | The repository does not exist, or you are not a member of its project. Hub does not say which of the two. |
 | `The requested URL returned error: 403` | You are a reporter in this project, the token is *Read only*, or it is a deploy token: all three clone and fetch, and do not push |
+| `this push was not taken, because it carries a secret` | A key or a password is in one of the commits: [what to do](security-scans.md#a-push-with-a-secret-is-refused) |
+| `main is protected: …` | The branch has [rules](pull-requests.md#protected-branches): push to another one and open a pull request |
 | `Permission denied (publickey)` | Hub does not know the key your computer offered. `ssh -v` shows which one it is, **Settings › SSH keys** the ones Hub knows |
 | `Hub: There is no such repository, or … is not a member of its project` | The same as *not found*, over SSH. The name in it is the one the key belongs to: check that it is you |
 

@@ -7,6 +7,7 @@ use App\Models\Repository;
 use App\Services\Git\BranchRules;
 use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
+use App\Services\Git\PushedSecrets;
 use App\Services\Git\PushRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,10 +36,10 @@ class RepositoryFileController extends Controller
         ]);
     }
 
-    public function update(Request $request, Project $project, Repository $repository, string $path, PushRecorder $pushes): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository, string $path, PushRecorder $pushes, PushedSecrets $allowed): RedirectResponse
     {
         $role = $this->projectRole($request, $project, 'write');
-        [$ref, $path] = $this->editable($repository, $path);
+        [$ref, $path, , $content] = $this->editable($repository, $path);
 
         $data = $request->validate([
             'content' => ['present', 'nullable', 'string', 'max:'.config('hub.max_blob_bytes')],
@@ -60,6 +61,12 @@ class RepositoryFileController extends Controller
             throw ValidationException::withMessages([$new ? 'branch' : 'content' => $refusal]);
         }
 
+        $secrets = $repository->refuse_secrets ? PushedSecrets::added($content, (string) $data['content'], $path) : [];
+
+        if ($secrets !== [] && ! $request->boolean('allow_secrets')) {
+            throw ValidationException::withMessages(['secrets' => $secrets[0]['title'].' on line '.$secrets[0]['line'].'. Once it is in the history, everybody who reads the code has it.']);
+        }
+
         // The edit starts from the commit the editor was opened on. For a new
         // branch that is always fine; for the current branch git refuses the
         // update when someone pushed in the meantime.
@@ -73,6 +80,7 @@ class RepositoryFileController extends Controller
             throw ValidationException::withMessages([$new && str_contains($e->getMessage(), 'branch') ? 'branch' : 'content' => $e->getMessage()]);
         }
 
+        $allowed->record($repository, $request->user(), $secrets);
         // A commit from the editor is a push like any other
         $pushes->record($repository, $request->user(), $before, 'editor');
 

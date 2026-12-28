@@ -7,7 +7,7 @@ function nav_sections(): array
 {
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
-        'Code' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pull-requests/', '/docs/notifications/'],
+        'Code' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pull-requests/', '/docs/security-scans/', '/docs/notifications/'],
         'Automation' => ['/docs/pipelines/', '/docs/webhooks/', '/docs/api/', '/docs/cipi/'],
         'Packages' => ['/docs/packages/', '/docs/mirror/'],
         'Your server' => ['/docs/production/', '/docs/people/', '/docs/updates/', '/docs/backups/', '/docs/configuration/', '/docs/security/'],
@@ -243,6 +243,7 @@ function shot_url(string $name): string
         '/^empty$/' => '/projects/acme-shop/storefront',
         '/^token.*$/' => '/settings/tokens',
         '/^security$/' => '/settings/security',
+        '/^findings$/' => '/security',
         '/^pipelines$/' => '/projects/acme-shop/shop-api/pipelines',
         '/^pipeline-run$/' => '/projects/acme-shop/shop-api/pipelines/7',
         '/^pipeline-failed$/' => '/projects/acme-shop/shop-api/pipelines/6',

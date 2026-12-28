@@ -9,6 +9,7 @@ use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
 use App\Services\Pipelines\Schedules;
 use App\Services\PullRequests\PullRequests;
+use App\Services\Security\SecurityScans;
 use App\Services\Webhooks\WebhookSender;
 
 /**
@@ -36,6 +37,7 @@ final class PushRecorder
         $after = $git->refs();
 
         $this->audit->pushed($repository, $user, $before, $after);
+        rescue(fn () => app(PushedSecrets::class)->record($repository, $user));
 
         rescue(fn () => app(PullRequests::class)->pushed($repository, $user, $before, $after));
 
@@ -46,6 +48,7 @@ final class PushRecorder
             rescue(fn () => $this->schedules->read($repository));
         }
 
+        rescue(fn () => app(SecurityScans::class)->pushed($repository, $before, $after));
         rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after, $trigger));
         rescue(fn () => $this->webhooks->pushedAfterResponse($repository, $user, $before, $after));
     }

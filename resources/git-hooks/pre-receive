@@ -1,0 +1,12 @@
+#!/bin/sh
+# Git runs this once for a push, before anything of it is taken, and writes to it a line for each branch and
+# tag: the commit it is on, the commit it would go to, its name. An error here refuses the whole push.
+#
+# HUB_SECRETS is set by App\Services\Git\BranchRules: "refuse" where a push with a secret is not taken.
+[ "$HUB_SECRETS" = refuse ] || exit 0
+
+"$HUB_PHP" "${0%/*}/secrets.php"
+[ $? = 1 ] && exit 1
+
+# Whatever else went wrong is a problem of the server and not of who pushes: the scan comes after anyway
+exit 0

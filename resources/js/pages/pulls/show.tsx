@@ -5,6 +5,7 @@ import { isActive, StatusIcon } from '@/components/pipeline';
 import { CommentForm, PipelineLink, Prose, PullBadge, Thread } from '@/components/pull-request';
 import { CommitList, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { SectionTabs } from '@/components/section-tabs';
+import { Finding } from '@/components/security';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -56,7 +57,7 @@ export default function PullRequestPage(props: Props) {
     const list = urls.pulls(project.slug, repository.slug);
     const base = `${list}/${pull.number}`;
     const problems = usePage().props.errors as Record<string, string>;
-    const running = pipeline !== null && isActive(pipeline.status);
+    const running = (pipeline !== null && isActive(pipeline.status)) || (pull.status === 'open' && props.merge?.findings === null);
     const { start, stop } = usePoll(4000, { only: ['pipeline', 'merge'] }, { autoStart: false });
 
     useEffect(() => {
@@ -367,7 +368,7 @@ function Line({ state, children }: { state: 'yes' | 'no' | 'wait'; children: Rea
     return (
         <li className="flex items-start gap-2 text-sm">
             <Icon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0', tone)} />
-            <span className="min-w-0">{children}</span>
+            <div className="min-w-0 flex-1">{children}</div>
         </li>
     );
 }
@@ -425,8 +426,8 @@ function MergeBox({
         form.transform((data) => ({ ...data, head_sha: pull.head_sha }));
         form.post(`${base}/merge`, { preserveScroll: true });
     };
-    // Conflicts, approvals and the pipeline have a line of their own
-    const others = merge.waiting.filter((reason) => !/conflicts|approval|pipeline/.test(reason));
+    // Conflicts, approvals, the pipeline and the scan have a line of their own
+    const others = merge.waiting.filter((reason) => !/conflicts|approval|pipeline|security/.test(reason));
 
     return (
         <Card>
@@ -473,6 +474,7 @@ function MergeBox({
                     ) : (
                         merge.pipeline_needed && <Line state="wait">The last commit has no pipeline, and {pull.target} asks for one that passed</Line>
                     )}
+                    <SecurityLine merge={merge} project={project} repository={repository} pull={pull} canDecide={can.manage} />
                     {others.map((reason) => (
                         <Line key={reason} state="wait">
                             {reason}
@@ -526,6 +528,45 @@ function MergeBox({
                 {!can.write && <p className="text-muted-foreground text-xs">Your role reads and comments.</p>}
             </CardContent>
         </Card>
+    );
+}
+
+/** What the pull request brings, compared with the branch it goes into. */
+function SecurityLine({
+    merge,
+    project,
+    repository,
+    pull,
+    canDecide,
+}: Pick<Props, 'project' | 'repository' | 'pull'> & { merge: PullMerge; canDecide: boolean }) {
+    if (merge.findings === null) {
+        return <Line state="wait">The security scan is not over yet</Line>;
+    }
+
+    if (merge.findings.length === 0) {
+        return <Line state="yes">No new problem of security</Line>;
+    }
+
+    const bad = merge.findings.some((finding) => ['high', 'critical'].includes(finding.severity));
+
+    return (
+        <Line state={bad ? 'no' : 'wait'}>
+            <details>
+                <summary className="cursor-pointer">
+                    Brings {plural(merge.findings.length, 'problem of security', 'problems of security')}
+                    {bad && merge.security_needed && <span className="text-muted-foreground"> · {pull.target} takes none that is high or worse</span>}
+                </summary>
+                <ul className="mt-2 divide-y rounded-lg border">
+                    {merge.findings.map((finding) => (
+                        <Finding
+                            key={finding.fingerprint}
+                            finding={{ ...finding, repository: `${project.slug}/${repository.slug}`, branch: pull.source, can_decide: canDecide }}
+                            commit={pull.head_sha}
+                        />
+                    ))}
+                </ul>
+            </details>
+        </Line>
     );
 }
 

@@ -26,6 +26,7 @@ const words = (rule: BranchRule) =>
         `merged by ${WHO[rule.merge].toLowerCase()}`,
         rule.approvals > 0 && plural(rule.approvals, 'approval', 'approvals'),
         rule.pipeline && 'the pipeline has to pass',
+        rule.security && 'no new problem of security',
         rule.force && 'can be rewritten',
         rule.delete && 'can be deleted',
     ]
@@ -117,6 +118,7 @@ function RuleDialog({ rule, url, pattern = '' }: { rule?: BranchRule; url: strin
         merge: rule?.merge ?? 'maintainer',
         approvals: rule?.approvals ?? 0,
         pipeline: rule?.pipeline ?? false,
+        security: rule?.security ?? false,
         force: rule?.force ?? false,
         delete: rule?.delete ?? false,
     });
@@ -144,7 +146,7 @@ function RuleDialog({ rule, url, pattern = '' }: { rule?: BranchRule; url: strin
         </div>
     );
 
-    const check = (name: 'pipeline' | 'force' | 'delete', label: string) => (
+    const check = (name: 'pipeline' | 'security' | 'force' | 'delete', label: string) => (
         <Label className="flex items-center gap-2 font-normal">
             <Checkbox checked={form.data[name]} onCheckedChange={(checked) => form.setData(name, checked === true)} />
             {label}
@@ -193,6 +195,7 @@ function RuleDialog({ rule, url, pattern = '' }: { rule?: BranchRule; url: strin
                         <InputError message={form.errors.approvals} />
                     </div>
                     {check('pipeline', 'The pipeline of the last commit has to pass')}
+                    {check('security', 'A pull request brings no problem of security, high or worse')}
                     {check('force', 'Its history can be rewritten with a force-push')}
                     {check('delete', 'It can be deleted')}
                     <DialogFooter>

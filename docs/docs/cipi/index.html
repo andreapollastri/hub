@@ -55,13 +55,13 @@
           <h5>Start</h5>
       <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li></ul>
           <h5>Code</h5>
-      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li></ul>
+      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pull-requests/">Pull requests</a></li><li><a href="/docs/security-scans/">Security scans</a></li><li><a href="/docs/notifications/">Notifications</a></li></ul>
           <h5>Automation</h5>
       <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/webhooks/">Webhooks and deploy tokens</a></li><li><a href="/docs/api/">API</a></li><li><a href="/docs/cipi/" aria-current="page">Deploying with Cipi</a></li></ul>
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
-      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
+      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
           <h5>Project</h5>
       <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/testing/">Testing</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
@@ -81,7 +81,7 @@
 <p>With the address of the repository, the one the <strong>Clone</strong> button gives:</p>
 <div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">cipi</span> app create <span class="f">--user</span>=shop <span class="f">--domain</span>=shop.example.com <span class="f">--repository</span>=https://hub.example.com/git/acme-shop/shop-api.git <span class="f">--branch</span>=main</code></pre></div>
 <p>Cipi asks Hub for what the application needs, and both show up under <strong>Integrations</strong> in the repository:</p>
-<ul><li><strong>A deploy token</strong>, <code>cipi:shop</code>, which reads that repository and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.</li><li><strong>A webhook</strong>, signed with a secret of its own. After a push to the branch of the application, Cipi deploys it.</li></ul>
+<ul><li><strong>A deploy token</strong>, <code>cipi:shop</code>, which reads that repository, installs its <a href="/docs/packages/#on-a-server">packages</a>, and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.</li><li><strong>A webhook</strong>, signed with a secret of its own. After a push to the branch of the application, Cipi deploys it.</li></ul>
 <p><code>cipi git refresh shop</code> makes both again, and deleting the application removes them from Hub.</p>
 <h2 id="the-address-of-the-webhook">The address of the webhook<a class="anchor" href="#the-address-of-the-webhook" aria-label="Link to this section">#</a></h2>
 <p>Give the server a domain of its own, a wildcard, before the first application:</p>

@@ -42,6 +42,12 @@
         "path": "/docs/projects/"
     },
     {
+        "slug": "people",
+        "title": "People",
+        "kicker": "Docs · Your server",
+        "path": "/docs/people/"
+    },
+    {
         "slug": "repositories",
         "title": "Repositories",
         "kicker": "Docs · Code",
@@ -64,6 +70,24 @@
         "title": "Code browser and ZIP downloads",
         "kicker": "Docs · Code",
         "path": "/docs/code/"
+    },
+    {
+        "slug": "notifications",
+        "title": "Notifications",
+        "kicker": "Docs · Code",
+        "path": "/docs/notifications/"
+    },
+    {
+        "slug": "pull-requests",
+        "title": "Pull requests",
+        "kicker": "Docs · Code",
+        "path": "/docs/pull-requests/"
+    },
+    {
+        "slug": "security-scans",
+        "title": "Security scans",
+        "kicker": "Docs · Code",
+        "path": "/docs/security-scans/"
     },
     {
         "slug": "editor",

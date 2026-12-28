@@ -75,7 +75,7 @@ class RepositorySettingsController extends Controller
     public function protect(Request $request, Project $project, Repository $repository, BranchRules $rules, ?int $rule = null): RedirectResponse
     {
         $this->ownsProject($request, $project);
-        $rules->save($repository, $rule === null ? null : $repository->branchRules()->findOrFail($rule), $request->only('pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline'), $request->user());
+        $rules->save($repository, $rule === null ? null : $repository->branchRules()->findOrFail($rule), $request->only('pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline', 'security'), $request->user());
 
         return back();
     }

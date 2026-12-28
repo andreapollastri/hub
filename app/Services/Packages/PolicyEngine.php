@@ -159,7 +159,8 @@ final class PolicyEngine
         return Verdict::allowed();
     }
 
-    private function affects(Ecosystem $ecosystem, string $version, string $range): bool
+    /** Whether a version is in a range, in the words of its registry. */
+    public function affects(Ecosystem $ecosystem, string $version, string $range): bool
     {
         if ($ecosystem === Ecosystem::Npm) {
             return NpmSemver::satisfies($version, $range);
@@ -178,7 +179,7 @@ final class PolicyEngine
     /**
      * The versions of a package on the malware list of Packagist, as one range.
      */
-    private function malware(string $name): ?string
+    public function malware(string $name): ?string
     {
         $this->malware ??= Setting::read(self::MALWARE);
         $range = $this->malware['list'][$name] ?? null;

@@ -47,14 +47,14 @@ final class BranchRules
      *
      * @return array<string, string>
      */
-    public static function environment(Repository $repository, ProjectRole $role): array
+    public static function environment(Repository $repository, ProjectRole $role, ?User $by): array
     {
         // Where Hub keeps the commits of the pull requests: nobody sees or touches it from outside
-        $config = ['transfer.hideRefs' => 'refs/hub'];
+        $config = ['transfer.hideRefs' => 'refs/hub', 'receive.advertisePushOptions' => 'true'];
         $rules = $repository->branchRules()->get();
         $lines = [];
 
-        if ($rules->isNotEmpty()) {
+        if ($rules->isNotEmpty() || $repository->refuse_secrets) {
             $config['core.hooksPath'] = self::hooks();
 
             foreach ($rules as $rule) {
@@ -65,7 +65,7 @@ final class BranchRules
             }
         }
 
-        return self::config($config) + ['HUB_BRANCH_RULES' => implode("\n", $lines)];
+        return self::config($config) + ['HUB_BRANCH_RULES' => implode("\n", $lines)] + PushedSecrets::environment($repository, $by);
     }
 
     /**
@@ -91,8 +91,10 @@ final class BranchRules
     {
         $directory = resource_path('git-hooks');
 
-        if (! is_executable($directory.'/update') && ! @chmod($directory.'/update', 0755)) {
-            throw new GitException('The file '.$directory.'/update cannot be run, so the protected branches cannot be protected.');
+        foreach (['update', 'pre-receive'] as $hook) {
+            if (! is_executable($directory.'/'.$hook) && ! @chmod($directory.'/'.$hook, 0755)) {
+                throw new GitException('The file '.$directory.'/'.$hook.' cannot be run, so nothing can look at a push.');
+            }
         }
 
         return $directory;
@@ -114,6 +116,7 @@ final class BranchRules
             'delete' => ['boolean'],
             'approvals' => ['integer', 'min:0', 'max:5'],
             'pipeline' => ['boolean'],
+            'security' => ['boolean'],
         ], [
             'pattern.regex' => 'Write the name of a branch, with * for anything: main, release/*.',
             'pattern.unique' => 'There is a rule for this already.',
@@ -128,7 +131,7 @@ final class BranchRules
 
         if ($rule->isDirty() || $new) {
             $rule->save();
-            $this->audit->record($new ? AuditAction::BranchProtected : AuditAction::BranchRuleChanged, $by, $repository, $rule->pattern, $rule->only(['push', 'merge', 'force', 'delete', 'approvals', 'pipeline']));
+            $this->audit->record($new ? AuditAction::BranchProtected : AuditAction::BranchRuleChanged, $by, $repository, $rule->pattern, $rule->only(['push', 'merge', 'force', 'delete', 'approvals', 'pipeline', 'security']));
         }
 
         return $rule;
@@ -147,6 +150,6 @@ final class BranchRules
      */
     public static function present(BranchRule $rule): array
     {
-        return $rule->only(['id', 'pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline']);
+        return $rule->only(['id', 'pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline', 'security']);
     }
 }

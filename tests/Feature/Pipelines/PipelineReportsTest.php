@@ -82,6 +82,20 @@ class PipelineReportsTest extends TestCase
         ], array_map(fn (array $note) => [$note['level'], $note['title'], $note['message'], $note['path'], $note['line']], $reports->notes));
     }
 
+    public function test_what_checkpoint_finds_is_read_from_its_log(): void
+    {
+        $reports = (new Reports('/workspace'))->checkpoint(implode("\n", [
+            '  PASS  Debug Mode', '        Off.',
+            "  \e[31mFAIL\e[0m  Raw SQL", '        Raw queries with variables:', "        \e[90m⚑ app/Order.php:12 — DB::raw(\"id = \$id\")\e[39m \e[34m[0123456789ab]\e[39m",
+            '  WARN  Dependencies', '        ⚑ acme/pdf 2.1.0: CVE-2027-1 [ba9876543210]', '  PASS  HTTPS', '        ⚑ not said by a check that failed [ba9876543210]',
+        ]));
+
+        $this->assertSame([
+            ['error', 'Raw SQL', 'DB::raw("id = $id")', 'app/Order.php', 12],
+            ['warning', 'Dependencies', 'acme/pdf 2.1.0: CVE-2027-1', null, null],
+        ], array_map(fn (array $note) => [$note['level'], $note['title'], $note['message'], $note['path'], $note['line']], $reports->notes));
+    }
+
     public function test_a_report_that_is_not_one_is_left_out(): void
     {
         $reports = (new Reports('/workspace'))->files([

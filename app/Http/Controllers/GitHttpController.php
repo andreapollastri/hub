@@ -136,7 +136,7 @@ class GitHttpController extends Controller
             'GIT_PROTOCOL' => preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : false,
             'REMOTE_USER' => $user->email ?? 'server',
             'REMOTE_ADDR' => (string) $request->ip(),
-        ] + ($writes === null ? BranchRules::config(['transfer.hideRefs' => 'refs/hub']) : BranchRules::environment($repository, $writes)));
+        ] + ($writes === null ? BranchRules::config(['transfer.hideRefs' => 'refs/hub']) : BranchRules::environment($repository, $writes, $user)));
 
         // Where every branch and tag is before a push, to see afterwards which ones it moved.
         $before = $pushed ? $repository->git()->refs() : [];

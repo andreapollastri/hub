@@ -1,6 +1,7 @@
 import { CodeEditor } from '@/components/code-editor';
 import InputError from '@/components/input-error';
 import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,7 +13,7 @@ import { languageFor } from '@/lib/highlight';
 import { urls } from '@/lib/hub';
 import { type RepositoryPageProps } from '@/types/hub';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { GitBranch } from 'lucide-react';
+import { GitBranch, KeyRound } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 interface Props extends RepositoryPageProps {
@@ -28,14 +29,24 @@ interface Props extends RepositoryPageProps {
 export default function RepositoryEdit({ project, repository, can, revision, path, base, content, suggested_branch, protected: refusal }: Props) {
     const name = path.split('/').pop()!;
 
-    const form = useForm<{ content: string; message: string; target: 'current' | 'new'; branch: string; base: string; propose: boolean }>({
+    const form = useForm<{
+        content: string;
+        message: string;
+        target: 'current' | 'new';
+        branch: string;
+        base: string;
+        propose: boolean;
+        allow_secrets: boolean;
+    }>({
         content,
         message: `Update ${name}`,
         target: refusal === null ? 'current' : 'new',
         branch: suggested_branch,
         base,
         propose: true,
+        allow_secrets: false,
     });
+    const secrets = (form.errors as Record<string, string>).secrets;
 
     const changed = form.data.content !== content;
 
@@ -72,6 +83,22 @@ export default function RepositoryEdit({ project, repository, can, revision, pat
                     />
                 </Card>
                 <InputError message={form.errors.content} />
+                {secrets && (
+                    <Alert variant="destructive">
+                        <KeyRound />
+                        <AlertTitle>This looks like a secret</AlertTitle>
+                        <AlertDescription className="grid gap-3">
+                            {secrets}
+                            <Label className="text-foreground flex items-center gap-2 font-normal">
+                                <Checkbox
+                                    checked={form.data.allow_secrets}
+                                    onCheckedChange={(checked) => form.setData('allow_secrets', checked === true)}
+                                />
+                                It is not one, or it can be public: commit it
+                            </Label>
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <Card className="grid gap-4 p-6">
                     <div>

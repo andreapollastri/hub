@@ -47,6 +47,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Security scans
+    |--------------------------------------------------------------------------
+    |
+    | Hub asks Packagist and npm for the known vulnerabilities of the packages
+    | in the lock files of its repositories: it tells them the names of the
+    | public ones, never of the private ones. False to ask nothing.
+    |
+    */
+
+    'security' => [
+        'advisories' => filter_var(env('HUB_SECURITY_ADVISORIES', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Directory entries that get a "last commit" lookup in the code browser
     |--------------------------------------------------------------------------
     */

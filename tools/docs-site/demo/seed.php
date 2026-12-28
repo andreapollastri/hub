@@ -32,6 +32,7 @@ use App\Models\PipelineStep;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\Secret;
+use App\Models\SecurityScan;
 use App\Models\User;
 use App\Services\Backups\RecoverySheet;
 use App\Services\Backups\Worker;
@@ -43,11 +44,13 @@ use App\Services\Packages\Summary;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
 use App\Services\PullRequests\PullRequests;
+use App\Services\Security\SecurityScans;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;
 
 $root = dirname(__DIR__, 3);
@@ -266,13 +269,25 @@ $small = static fn (string $package, string $about, User $a, User $b, int $ago):
     $commit($dir, $b, $ago, 'Add composer.json', ['composer.json' => json_encode(['name' => $package, 'description' => $about, 'require' => ['php' => '^8.3']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n"]);
 };
 
+/** The back office, with what a scan finds in one: a query, a certificate, two dependencies, and a key in a file. */
+$admin = static function (string $dir) use ($commit, $marco, $sara): void {
+    $lock = static fn (string $pdf): string => json_encode(['packages' => [
+        ['name' => 'example/pdf-renderer', 'version' => $pdf], ['name' => 'laravel/framework', 'version' => 'v12.43.1'],
+    ], 'packages-dev' => [['name' => 'pestphp/pest', 'version' => 'v4.2.0']]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
+    $commit($dir, $marco, 40 * 1440, 'Initial commit', ['README.md' => "# shop-admin\n\nThe back office of the Acme shop.\n", 'composer.json' => json_encode(['name' => 'acme/shop-admin', 'require' => ['php' => '^8.3', 'laravel/framework' => '^12.0', 'example/pdf-renderer' => '^2.0']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n"]);
+    $commit($dir, $sara, 20 * 1440, 'Search in the list of the customers', ['app/Http/Controllers/CustomerController.php' => "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\Customer;\nuse Illuminate\\Http\\Request;\n\nclass CustomerController extends Controller\n{\n    public function index(Request \$request)\n    {\n        return Customer::query()\n            ->whereRaw(\"name like '%{\$request->search}%'\")\n            ->paginate();\n    }\n\n    public function store(Request \$request)\n    {\n        return Customer::create(\$request->all());\n    }\n}\n"]);
+    $commit($dir, $marco, 11 * 1440, 'Send the parcels to the courier', ['app/Services/Courier.php' => "<?php\n\nnamespace App\\Services;\n\nuse Illuminate\\Support\\Facades\\Http;\n\nclass Courier\n{\n    public function send(array \$parcel): array\n    {\n        return Http::withoutVerifying()\n            ->post('https://api.courier.example/parcels', \$parcel)\n            ->json();\n    }\n}\n",
+        'config/services.php' => "<?php\n\nreturn [\n    'stripe' => [\n        'secret' => '".'sk_'."live_Zt4Qm8Lw2Xr6Vb9Kc3Hn7Pd5',\n    ],\n];\n", 'composer.lock' => $lock('2.1.3')]);
+    $commit($dir, $sara, 2 * 1440, 'Test the search of the customers', ['tests/Feature/CustomerSearchTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse Tests\\TestCase;\n\nclass CustomerSearchTest extends TestCase\n{\n    //\n}\n"]);
+};
+
 // ------------------------------------------------------------------ projects
 
 $project('Acme Shop', 'laravel', 'The online shop of Acme: the API, the back office and the storefront.', [
     [$andrea, ProjectRole::Owner], [$marco, ProjectRole::Maintainer], [$sara, ProjectRole::Developer], [$elena, ProjectRole::Reporter],
 ], [
     'shop-api' => ['The REST API of the shop: orders, payments and refunds', $shopApi, 26],
-    'shop-admin' => ['The back office, in Laravel and Inertia', $small('acme/shop-admin', 'The back office of the Acme shop.', $marco, $sara, 2 * 1440), 2 * 1440],
+    'shop-admin' => ['The back office, in Laravel and Inertia', $admin, 2 * 1440],
     'storefront' => ['The new storefront — nothing pushed yet', null, 0],
 ]);
 $project('Billing', 'package', 'Composer packages the other projects share: invoices and VAT rules.', [
@@ -448,6 +463,29 @@ $question = $at(31, fn () => $pulls->comment($partial, $marco, ['body' => 'What 
 $at(20, fn () => $pulls->comment($partial, $sara, ['body' => 'Good point: I pass the id of our row as the idempotency key, so asking again does not pay twice. Pushing it after lunch.', 'thread_id' => $question->id]));
 $at(18, fn () => $pulls->review($partial, $marco, ['verdict' => 'changes', 'body' => 'The lock is right. Let us close the question on the gateway first, and Pint has something to say.']));
 $at(9, fn () => $pulls->review($vat, $marco, ['verdict' => 'approved']));
+
+// ------------------------------------------------------------------ what the scans of the code found
+
+// Packagist is not asked: one advisory, about a package that does not exist
+Http::fake(['packagist.org/*' => Http::response(['advisories' => ['example/pdf-renderer' => [['advisoryId' => 'PKSA-demo-7k2m', 'title' => 'A crafted document makes the renderer read files outside its working directory', 'cve' => 'CVE-2026-00000',
+    'affectedVersions' => '>=2.0.0,<2.1.4', 'link' => 'https://example.com/advisories/pdf-renderer-path-traversal', 'severity' => 'high']]]])]);
+$scans = app(SecurityScans::class);
+
+foreach (Repository::query()->whereNotNull('pushed_at')->orderBy('id')->get() as $scanned) {
+    $at(5 * 1440, fn () => $scans->ask($scanned, $scanned->git()->branchCommit('main')));
+}
+
+foreach (SecurityScan::query()->whereNull('finished_at')->orderBy('id')->get() as $scan) {
+    $at(26, fn () => $scans->run($scan->repository, $scan->commit_sha));
+}
+
+$back = Repository::query()->where('slug', 'shop-admin')->sole();
+$seen = ['sql-request' => 20, 'mass-assignment' => 20, 'tls' => 11, 'stripe' => 11];
+foreach ($back->securityFindings as $finding) {
+    $finding->forceFill(['seen_at' => now()->subDays($seen[$finding->rule] ?? 4)])->save();
+}
+$certificate = $back->securityFindings()->where('rule', 'tls')->sole();
+$scans->dismiss($back, $certificate->fingerprint, ['reason' => 'accepted', 'note' => 'The test server of the courier signs its own certificate. To remove in January.'], $marco);
 
 // ------------------------------------------------------------------ the registry: private packages, mirrors, the rules
 

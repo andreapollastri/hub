@@ -19,7 +19,8 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **[Test results and remarks](pipelines.md#test-results-and-remarks)** of the checks on the page of the run and next to the lines of a pull request, and [artifacts](pipelines.md#artifacts) to download
 - **[Pull requests](pull-requests.md)**: coloured diffs, comments on the lines, reviews, and the merge, with the state of the pipeline
 - **[Protected branches](pull-requests.md#protected-branches)**: who pushes, who merges, approvals, a pipeline that passed, no rewriting
-- **[Notifications](notifications.md)** by email about reviews, pull requests and pipelines, chosen by each person
+- **[Security scans](security-scans.md)** of the code after every push and every night: keys, dependencies with a known problem, risky lines. A push with a key is refused, and a protected branch takes nothing dangerous
+- **[Notifications](notifications.md)** by email about reviews, pull requests, pipelines and security, chosen by each person
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
 - **Webhooks**, signed, in the format of GitHub, for pushes, pipelines and pull requests
 - **Deploy tokens**, which read one repository, for the servers that deploy it
@@ -45,12 +46,6 @@ Zero-downtime releases on your own servers, as the last stage of a pipeline: the
 ![Design preview of a pipeline run with its deployments: staging, an approval, production](img/shots/preview-pipeline-1080.webp)
 
 ![Design preview of the deployments: production, staging and a preview environment, each with its release](img/shots/preview-deployments-1080.webp)
-
-#### Security scans
-
-Secrets left in the code and risky patterns in your own repositories, found on every push with [Checkpoint](https://checkpoint.web.ap.it/) and able to stop a release, next to the vulnerable dependencies the [registry](packages.md) already knows about.
-
-![Design preview of the security page: advisories by severity, with the package and the fixed version](img/shots/preview-security-1080.webp)
 
 #### GitHub sync, and the rest of the API
 

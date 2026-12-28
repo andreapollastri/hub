@@ -12,6 +12,7 @@ use App\Models\PullRequestEvent;
 use App\Models\PullRequestReview;
 use App\Models\User;
 use App\Services\Git\Diff;
+use App\Services\Security\SecurityScans;
 use App\Support\Markdown;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -92,6 +93,8 @@ final class PullRequestView
             'approvals' => $ready->approvals,
             'approvals_needed' => $ready->approvalsNeeded,
             'pipeline_needed' => $ready->pipelineNeeded,
+            'security_needed' => $ready->securityNeeded,
+            'findings' => $ready->findings === null ? null : array_map(SecurityScans::present(...), array_slice($ready->findings, 0, 50)),
         ];
     }
 
@@ -116,13 +119,19 @@ final class PullRequestView
     }
 
     /**
-     * What the pipeline of its last commit said about the code.
+     * What the pipeline of its last commit and the security scan said about the code.
      *
      * @return list<array<string, mixed>>
      */
     public function notes(): array
     {
-        return $this->pull->pipeline()?->notes()->with('step:id,name')->get()->map(fn (PipelineNote $note) => $note->shown())->all() ?? [];
+        $said = $this->pull->pipeline()?->notes()->with('step:id,name')->get()->map(fn (PipelineNote $note) => $note->shown())->all() ?? [];
+        $found = app(SecurityScans::class)->open($this->pull->repository, $this->pull->head_sha, $this->pull->base_sha) ?? [];
+
+        return [...array_map(fn (array $finding, int $i) => [
+            'id' => -1 - $i, 'kind' => PipelineNote::CHECK, 'level' => SecurityScans::stopping([$finding]) === [] ? 'warning' : 'error', 'step' => 'security', 'title' => null,
+            'message' => $finding['title'].(isset($finding['details']['package']) ? ': '.$finding['details']['package'].' '.$finding['details']['version'] : ''), 'path' => $finding['path'], 'line' => $finding['line'],
+        ], $found, array_keys($found)), ...$said];
     }
 
     /** @return array<string, mixed>|null */

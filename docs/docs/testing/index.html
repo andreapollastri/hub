@@ -55,13 +55,13 @@
           <h5>Start</h5>
       <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li></ul>
           <h5>Code</h5>
-      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li></ul>
+      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pull-requests/">Pull requests</a></li><li><a href="/docs/security-scans/">Security scans</a></li><li><a href="/docs/notifications/">Notifications</a></li></ul>
           <h5>Automation</h5>
       <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/webhooks/">Webhooks and deploy tokens</a></li><li><a href="/docs/api/">API</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li></ul>
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
-      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
+      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
           <h5>Project</h5>
       <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/testing/" aria-current="page">Testing</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
@@ -80,7 +80,7 @@ npx eslint resources/js</code></pre></div>
 <div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>HUB_TEST_DOCKER=1 <span class="k">php artisan</span> test <span class="f">--group</span>=docker</code></pre></div>
 <p>The command that looks after a server is tested by <code>tests/installer/hub-admin.test.sh</code>, which <code>php artisan test</code> runs too: <code>hub-admin</code> itself, in a directory that stands in for the server, against a repository with real releases, with updates that break at every step, backups and restores.</p>
 <p>The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.</p>
-<p>To try pipelines on your computer without Docker, set <code>HUB_PIPELINES=true</code> and <code>HUB_PIPELINES_EXECUTOR=local</code> in <code>.env</code> and start <code>php artisan queue:work --queue=pipelines</code>. The steps then run on your machine, as you: use it on repositories you trust.</p>    </article>
+<p>To try pipelines on your computer without Docker, set <code>HUB_PIPELINES=true</code> and <code>HUB_PIPELINES_EXECUTOR=local</code> in <code>.env</code> and start <code>php artisan hub:runner</code>. The steps then run on your machine, as you: use it on repositories you trust.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/roadmap/"><small>← Previous</small>Roadmap</a>      <a class="next" href="/docs/code-map/"><small>Next →</small>Where things live</a>    </nav>
   </main>

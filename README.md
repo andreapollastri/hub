@@ -20,6 +20,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Pull requests** | Changes seen in colour, discussed line by line, reviewed and merged, with the state of the pipeline. | [Pull requests](docs/pull-requests.md) |
 | **Notifications** | An email when somebody asks for a review, answers, or a pipeline breaks. Everybody chooses their own. | [Notifications](docs/notifications.md) |
 | **Protected branches** | Who pushes to `main` and who merges into it, how many approvals, a pipeline that passed. Git itself refuses the rest. | [Protected branches](docs/pull-requests.md#protected-branches) |
+| **Security scans** | Keys left in the code, dependencies with a known problem, risky lines: after every push, every night, and on what a pull request brings. A push with a key is refused. | [Security scans](docs/security-scans.md) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
 | **People** | Invitations, a table of who reaches which project, and accounts that can be suspended, helped back in or deleted, for administrators. | [People](docs/people.md) |
@@ -38,7 +39,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 
 ### What is not built yet
 
-Releases decided by Hub, security scans of your own code on every push, GitHub sync and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Releases decided by Hub and GitHub sync are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -327,7 +328,7 @@ Write a commit message, then choose where the commit goes:
 - **Commit directly to the branch** you are on.
 - **Create a new branch for this commit**. Hub suggests a name; the branch starts from the commit the editor was opened on. From there it can go on to a [pull request](docs/pull-requests.md). On a [protected branch](docs/pull-requests.md#protected-branches) that does not take your commits, this is the only choice.
 
-The commit is made in your name, with the name and the email of your account.
+The commit is made in your name, with the name and the email of your account. If it carries a key or a password, Hub [asks first](docs/security-scans.md#a-push-with-a-secret-is-refused).
 
 ![The commit form of the web editor: a message, and a new branch for the commit](docs/img/shots/commit-1080.webp)
 
@@ -337,7 +338,7 @@ A commit to the current branch goes through only if the branch still points wher
 
 ### What it does not do yet
 
-One file per commit. Creating, renaming and deleting files from the browser, and branch protection, are not built: today a developer can commit straight to `main` from the editor, as they can with `git push`.
+One file per commit. Files are not created, renamed or deleted from the browser.
 
 ## Configuration
 
@@ -350,6 +351,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
 | `HUB_REQUIRE_TWO_FACTOR` | `false` | Whether every account needs a second factor or a passkey: [Security](docs/security.md#for-everybody) |
+| `HUB_SECURITY_ADVISORIES` | `true` | Whether the [security scans](docs/security-scans.md#what-leaves-the-server) ask Packagist and npm which versions have a known problem |
 | `HUB_BACKUPS_PATH` | `storage/app/backups` | Where the zips of the [backups](docs/backups.md#to-s3-or-sftp) are made and opened, one at a time. It needs room for twice the largest repository. |
 | `HUB_AUDIT_DAYS` | `365` | How many days the lines of the [security log](docs/security.md#the-security-log) are kept. `0` keeps them forever |
 | `HUB_SSH` | `false` | Whether Hub answers [over SSH](docs/git.md#over-ssh). `hub-admin ssh enable` sets it, with what the server needs |
@@ -399,7 +401,8 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Git/BranchRules.php`, `resources/git-hooks/update` | Protected branches: the rules, and the hook with which Git refuses a push |
 | `app/Services/PullRequests/`, `app/Services/Git/Diff.php` | Pull requests: what happens to them, what a merge waits for, and how the changes are read |
 | `app/Services/People/` | Members, invitations and accounts |
-| `app/Services/Security/` | The second factor and the sessions |
+| `app/Services/Security/` | The second factor and the sessions, and in `SecurityScans.php` and `Scan/` the scans of the code: what is looked for, and what happens to what is found |
+| `app/Services/Git/PushedSecrets.php`, `resources/git-hooks/pre-receive` | How a push that carries a key is refused |
 | `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php` | The security log, and everything it can record |
 | `app/Http/Controllers/Repository*.php` | The code browser, ZIP downloads and the web editor |
 | `app/Services/Packages/Client.php` | Who asks the registry: a person, a server, a pipeline, and what each one gets |
