@@ -55,7 +55,7 @@
           <h5>Start</h5>
       <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/how-it-works/" aria-current="page">How it works</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li></ul>
           <h5>Using Hub</h5>
-      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/api/">API and webhooks</a></li></ul>
+      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/api/">API and webhooks</a></li></ul>
           <h5>Run</h5>
       <ul><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/testing/">Testing</a></li></ul>
           <h5>Project</h5>
@@ -78,6 +78,8 @@
 <p>Each repository is a bare Git repository under <code>storage/app/repositories</code>, or under the directory named in <code>HUB_REPOSITORIES_PATH</code>. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, the hashes of the access tokens, the SSH keys and the security log.</p>
 <h2 id="pipelines">Pipelines<a class="anchor" href="#pipelines" aria-label="Link to this section">#</a></h2>
 <p>A push that brings a <code>.hub.yml</code> puts a run in a queue. A runner, a process of its own beside the web application, takes the runs one at a time: for each job it starts a Docker container, copies the files of the commit into it, and runs the steps of the file one after the other, saving what they print as they go. The page of the run asks for the news every two seconds. <a href="/docs/pipelines/">Pipelines</a> has the format of the file and everything else.</p>
+<h2 id="packages">Packages<a class="anchor" href="#packages" aria-label="Link to this section">#</a></h2>
+<p>Composer and npm reach Hub like Git does: over HTTPS, with an access token, without a session. A name is first looked up among the private packages. If it is not one, and it is not a name you reserved, Hub asks the public registry, keeps its answer, and from then on is the mirror of that package: it answers with the versions the rules allow, and fetches, scans and stores an archive the first time somebody installs it. <a href="/docs/packages/">Packages</a> has the rules and the scan.</p>
 <h2 id="commits-from-the-browser">Commits from the browser<a class="anchor" href="#commits-from-the-browser" aria-label="Link to this section">#</a></h2>
 <p>The web editor makes a commit without a working copy. It stores the new file as a Git object, builds the tree and the commit, and moves the branch only if the branch still points at the commit the editor was opened on. If somebody pushed in the meantime, the branch is left alone and the editor says so.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
@@ -85,7 +87,7 @@
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class=""><a href="#the-browser">The browser</a></li><li class=""><a href="#git-over-https">Git over HTTPS</a></li><li class=""><a href="#git-over-ssh">Git over SSH</a></li><li class=""><a href="#where-repositories-live">Where repositories live</a></li><li class=""><a href="#pipelines">Pipelines</a></li><li class=""><a href="#commits-from-the-browser">Commits from the browser</a></li></ul>
+      <ul><li class=""><a href="#the-browser">The browser</a></li><li class=""><a href="#git-over-https">Git over HTTPS</a></li><li class=""><a href="#git-over-ssh">Git over SSH</a></li><li class=""><a href="#where-repositories-live">Where repositories live</a></li><li class=""><a href="#pipelines">Pipelines</a></li><li class=""><a href="#packages">Packages</a></li><li class=""><a href="#commits-from-the-browser">Commits from the browser</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/hub/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>

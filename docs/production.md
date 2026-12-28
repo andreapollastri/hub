@@ -9,6 +9,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The application | `/opt/hub/app`, a checkout of the branch it installs. Its settings are in `/opt/hub/app/.env` |
 | The database (SQLite) | `/var/lib/hub/database.sqlite` |
 | The repositories | `/var/lib/hub/repositories` |
+| The packages: mirrored documents and archives, private npm packages | `/var/lib/hub/packages` |
 | Backups | `/var/backups/hub` |
 | Git over SSH | `/etc/ssh/sshd_config.d/60-hub.conf`, `/usr/local/lib/hub`, `/etc/sudoers.d/hub-ssh` and the user `git` |
 | What `hub-admin` needs to know | `/etc/hub/hub.conf` |
@@ -16,7 +17,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The certificate | Let's Encrypt, asked for by certbot, which renews it by itself and reloads nginx |
 | PHP | PHP-FPM, with a pool of its own that runs as the user `hub` |
 | Caches of Composer and npm | `/var/cache/hub` |
-| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
+| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, `/var/log/hub-packages.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
 
 The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
 
@@ -27,8 +28,8 @@ The installer leaves one command to look after Hub.
 | Command | What it does |
 | --- | --- |
 | `sudo hub-admin update` | Backs up, builds the newest Hub aside, then switches to it and migrates the database |
-| `sudo hub-admin backup` | The database and the repositories, in one archive |
-| `sudo hub-admin restore FILE` | Puts back the database and the repositories of a backup |
+| `sudo hub-admin backup` | The database, the repositories and the packages, in one archive |
+| `sudo hub-admin restore FILE` | Puts back the database, the repositories and the packages of a backup |
 | `sudo hub-admin user` | Creates an account: asks for a name, an e-mail and a password |
 | `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
 | `sudo hub-admin reset-two-factor EMAIL` | Takes the second factor and the passkeys off an account, for somebody who lost their phone and their recovery codes |
@@ -59,7 +60,7 @@ The update also writes the nginx and PHP-FPM configuration again, from the templ
 
 ## Backups
 
-Every night at 03:17 a backup is made in `/var/backups/hub`, and the last seven are kept (`BACKUP_KEEP` in `/etc/hub/hub.conf`). An archive holds a consistent copy of the database and the whole directory of the repositories, so seven of them take seven times the space of your repositories. `sudo hub-admin backup` makes one when you want.
+Every night at 03:17 a backup is made in `/var/backups/hub`, and the last seven are kept (`BACKUP_KEEP` in `/etc/hub/hub.conf`). An archive holds a consistent copy of the database, the whole directory of the repositories and the one of the [packages](packages.md), so seven of them take seven times that space. Mirrored archives could be fetched again, and they are in the backup all the same: the copy on your server is the one that was scanned, and the public one may have changed or be gone. `sudo hub-admin backup` makes one when you want.
 
 They are on the same server as Hub, so they do not protect against losing the server: copy them somewhere else, with `rsync`, `rclone` or whatever you already use. Encrypted backups to S3 and SFTP, made by Hub itself, are on the [roadmap](roadmap.md).
 
@@ -91,6 +92,15 @@ It creates the user `git`, which owns nothing and has no password, and tells ssh
 - **Another host name for SSH**, when the domain of the web pages goes through a CDN: `HUB_SSH_HOST` in `.env`, then `sudo hub-admin artisan optimize`.
 
 `sudo hub-admin ssh disable` takes the file away and leaves the keys in Hub.
+
+## Packages
+
+The [package registry](packages.md) needs nothing turned on: Composer and npm reach it at `/composer` and `/npm` of the address of Hub.
+
+- **The night.** At 02:41 `hub-admin` runs `php artisan hub:packages-sync`: the news of every mirrored package, the advisories, the malware list of Packagist, and a scan of the latest release of the packages somebody installs. What it prints is in `/var/log/hub-packages.log`. A server that was installed before Hub had packages gets this job at its next `sudo hub-admin update`.
+- **What the server must reach.** `repo.packagist.org`, `packagist.org` and `registry.npmjs.org`, and the code hosts the archives of Composer packages come from: `codeload.github.com` for nearly all of them, `gitlab.com` and `bitbucket.org` for a few. Hub connects only over HTTPS and only to public addresses.
+- **The disk.** A mirrored package costs its document (kilobytes for most, a few megabytes compressed for the largest npm packages) and the archives of the versions that were installed. The archives are the larger part, and only the versions somebody installed are kept. `sudo hub-admin status` shows the size.
+- **Administrators.** The first account can change the rules. `sudo hub-admin artisan hub:admin EMAIL` makes another account an administrator.
 
 ## Pipelines
 
@@ -241,12 +251,14 @@ A deploy that starts from an empty `storage/` would show every repository as mis
 
 ### Backups, by hand
 
-Two things hold everything: the database and the directory of the repositories. Back them up together.
+Three things hold everything: the database, the directory of the repositories and the one of the packages. Back them up together.
 
 ```sh
 sqlite3 database/database.sqlite ".backup '/var/backups/hub/database.sqlite'"
-tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories
+tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories packages
 ```
+
+Without `hub-admin` there is no nightly job either: run `php artisan hub:packages-sync` from cron once a day, as the user of PHP.
 
 The first line needs the `sqlite3` command-line tool, which makes a consistent copy of a database in use. To restore, put both back and run `php artisan migrate --force`.
 

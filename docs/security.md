@@ -42,7 +42,7 @@ There is no single sign-on yet.
 - A token is 40 random characters after the `hub_pat_` prefix. It is shown once.
 - Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 - A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-- A token has one of three levels: *Read only* clones and fetches, *Git* also pushes, *Git and API* also opens the [API](api.md). None of them signs in to the web interface.
+- A token has one of three levels: *Read only* clones, fetches and installs packages, *Git* also pushes and publishes, *Git and API* also opens the [API](api.md). None of them signs in to the web interface.
 - The list of your tokens says when each one was last used.
 
 ## SSH keys
@@ -61,8 +61,8 @@ Every request, from the browser and from Git alike, is checked against the role 
 
 Hub writes down who did what, when, from which address and through which door: the browser, the API, Git over HTTPS, Git over SSH, or the server.
 
-- **Accounts**: sign-ins and the way they were made, the ones that failed, passwords, the second factor, passkeys, tokens, SSH keys.
-- **Projects**: members and their roles, new repositories, secrets, webhooks.
+- **Accounts**: sign-ins and the way they were made, the ones that failed, passwords, the second factor, passkeys, tokens, SSH keys, who was made an administrator.
+- **Projects**: members and their roles, new repositories, secrets, webhooks, private packages published and removed. The [package registry](packages.md) also keeps a history of its own, with every refusal and every decision.
 - **Code**: pushes with the commits they moved, clones and fetches (one line an hour for each person, repository and door), downloads. A push that took commits away, a force-push or a deleted branch, is told apart: the old commit is in its line, so it can be found again.
 
 ![The security log of a project: a push, a force-push told apart, a download, each with the person, the door and the address](img/shots/audit-1080.webp)
@@ -104,6 +104,21 @@ A pipeline runs the code of a repository on your server. That is what it is for,
 - **Secrets.** Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
 - **Logs.** Everybody in the project can read them. What a step prints, the project sees.
 
+## Packages
+
+The [registry](packages.md) is where code that nobody in your team wrote enters your projects. What Hub does about it, and what it does not:
+
+- **Nothing is served without a token**, and a private package only to the members of its project. Somebody who is not a member gets the same answer as for a name that does not exist.
+- **Private names never leave.** A name that is a private package, or that is on the reserved list, is never looked up on a public registry, and `npm audit` is passed on without it. Publishing a public package under one of your names does nothing to your projects.
+- **One way in.** The metadata Hub serves for a public package points at Hub alone, without the address of its source repository, so a version Hub refuses cannot be fetched around it.
+- **What is served is what was checked.** An archive is stored with its SHA-256 the first time it is installed, and that file is the one served from then on. npm archives are compared with the checksum of the registry before they are stored. A release that changes upstream afterwards is flagged, not followed.
+- **New releases wait**, three days unless you change it; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the [scanner](packages.md#the-scan) before it is served.
+- **The scanner reads, it does not run.** Archives are never unpacked to disk and nothing in them is executed on the server: a file name that tries to leave its directory is a finding, not a file.
+- **What Hub fetches.** The address of an archive comes from the metadata of a package, which its author writes. Hub connects only over HTTPS and only to public addresses, and checks every redirect the same way, so a package cannot make your server read from its own network.
+- **Who decides.** Only administrators change the rules or approve a version the rules refuse, and each of those is written in the history of the registry with their name and their note.
+
+What it does not do: the scanner finds crude and known things, not a careful attacker, and a package that is malicious in a way that looks like ordinary code passes it. The archives of Composer packages have no signature to check, on any registry: Hub can pin them, not prove where they came from. And the rules cover what is installed through Hub: a project that still lists Packagist, or a developer with the public registry configured, goes around them.
+
 ## Personal data and the GDPR
 
 Hub is software you run: you are the controller of the data in it, and Hub adds no vendor of its own. The data goes to nobody but the server you chose. What it holds about a person:
@@ -128,10 +143,10 @@ Exports for access requests and erasure are on the [roadmap](roadmap.md). They d
 
 - **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
 - **No single sign-on.**
-- **Tokens are not limited to a repository.** A token has a level, and within it reaches every project its owner is a member of.
+- **Tokens are not limited to a repository.** A token has a level, and within it reaches every project its owner is a member of, and the package registry.
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
-- **Pages that were only looked at are not in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser.
+- **Reading is only partly in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.
 - **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 - **No screen for members.** Roles are given from the command line: see [Projects and roles](../README.md#adding-people).
 

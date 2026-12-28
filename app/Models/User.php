@@ -55,6 +55,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'array',
             'two_factor_confirmed_at' => 'datetime',
+            'is_admin' => 'boolean',
         ];
     }
 
@@ -68,6 +69,15 @@ class User extends Authenticatable implements PasskeyUser
     public function hasStrongSignIn(): bool
     {
         return $this->hasTwoFactor() || $this->hasPasskeysEnabled();
+    }
+
+    /**
+     * Administrators change what belongs to the whole server, such as the
+     * rules of the package registry. The first account is one.
+     */
+    public function isAdmin(): bool
+    {
+        return (bool) $this->is_admin;
     }
 
     /**

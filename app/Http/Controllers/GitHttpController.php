@@ -8,6 +8,7 @@ use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Git\PushRecorder;
+use App\Support\TokenAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -81,10 +82,7 @@ class GitHttpController extends Controller
      */
     private function authenticate(Request $request): ?AccessToken
     {
-        $token = AccessToken::findUsable((string) ($request->getPassword() ?: $request->getUser()));
-        $token?->touchLastUsed();
-
-        return $token;
+        return TokenAuth::token($request);
     }
 
     private function backend(Request $request, Repository $repository, User $user, string $suffix, bool $pushed): Response

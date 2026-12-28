@@ -3,8 +3,8 @@
 # hub-admin — looks after a Hub installed by installer/install.sh.
 #
 #   hub-admin update [--force]   fetch the newest Hub, build it aside, then switch to it (backs up first)
-#   hub-admin backup [--quiet]   the database and the repositories, in one archive in /var/backups/hub
-#   hub-admin restore FILE       put back the database and the repositories of a backup (asks first; --yes)
+#   hub-admin backup [--quiet]   the database, the repositories and the packages, in one archive in /var/backups/hub
+#   hub-admin restore FILE       put back the database, the repositories and the packages of a backup (asks first; --yes)
 #   hub-admin user               create an account (asks for name, e-mail and password)
 #   hub-admin password EMAIL     set a new password for an account, and sign it out everywhere
 #   hub-admin reset-two-factor EMAIL  let in somebody who lost their phone and their recovery codes
@@ -87,6 +87,21 @@ set_env() { # set_env KEY VALUE — in the .env of the application
     cat "$f.new" > "$f"; rm -f "$f.new"
 }
 ssh_enabled() { grep -q -E '^HUB_SSH=true$' "$APP_DIR/.env" 2>/dev/null; }
+# The registry of packages: where it keeps its files, and the nightly look at the public registries.
+# Written by the installer and again by every update, so that a server from before packages gets them.
+ensure_packages() {
+    mkdir -p "$DATA_DIR/packages"
+    chown hub:hub "$DATA_DIR/packages"
+    chmod 750 "$DATA_DIR/packages"
+    grep -q -E '^HUB_PACKAGES_PATH=' "$APP_DIR/.env" 2>/dev/null || set_env HUB_PACKAGES_PATH "$DATA_DIR/packages"
+    cat > /etc/cron.d/hub <<CRON
+# Hub: a backup of the database, the repositories and the packages every night (kept in $BACKUP_DIR)
+17 3 * * * root /usr/local/bin/hub-admin backup --quiet >>/var/log/hub-backup.log 2>&1
+# Hub: new releases, advisories and the malware list for the mirrored packages, every night
+41 2 * * * root /usr/local/bin/hub-admin artisan hub:packages-sync >>/var/log/hub-packages.log 2>&1
+CRON
+    chmod 644 /etc/cron.d/hub
+}
 pipelines_enabled() { grep -q -E '^HUB_PIPELINES=true$' "$APP_DIR/.env" 2>/dev/null; }
 # systemctl, without the lock of this run: a service must not keep it
 svc() { systemctl "$@" 9>&-; }
@@ -203,7 +218,10 @@ cmd_backup() {
         trap 'rm -rf "$tmp" "$out.partial"' EXIT
         # .backup makes a consistent copy of a database in use
         sqlite3 -readonly "$DATA_DIR/database.sqlite" ".backup '$tmp/database.sqlite'"
-        tar -czf "$out.partial" -C "$tmp" database.sqlite -C "$DATA_DIR" repositories
+        # the packages too: a private npm package exists nowhere else, and a mirrored archive is the one that was scanned
+        packages=()
+        if [ -d "$DATA_DIR/packages" ]; then packages=(packages); fi
+        tar -czf "$out.partial" -C "$tmp" database.sqlite -C "$DATA_DIR" repositories "${packages[@]}"
         mv "$out.partial" "$out"
     )
     # keep the newest BACKUP_KEEP archives
@@ -250,6 +268,12 @@ cmd_restore() {
     if [ -e "$DATA_DIR/repositories" ]; then mv "$DATA_DIR/repositories" "$tmp/repositories.replaced"; fi
     mv "$tmp/repositories" "$DATA_DIR/repositories"
     chmod 750 "$DATA_DIR/repositories"
+    # a backup from before Hub had packages holds none: what is there stays
+    if [ -d "$tmp/packages" ]; then
+        if [ -e "$DATA_DIR/packages" ]; then mv "$DATA_DIR/packages" "$tmp/packages.replaced"; fi
+        mv "$tmp/packages" "$DATA_DIR/packages"
+        chmod 750 "$DATA_DIR/packages"
+    fi
     # the backup may come from an older Hub
     run artisan migrate --force
     run artisan optimize
@@ -426,6 +450,7 @@ cmd_update() {
     grep -q '^APP_KEY=.\+' "$APP_DIR/.env" || run artisan key:generate --force
     run artisan package:discover
     run artisan migrate --force
+    ensure_packages
     run artisan optimize
     # the configuration of nginx and PHP-FPM of this version; PHP-FPM is reloaded, so it forgets the old code
     cmd_configure
@@ -487,6 +512,7 @@ cmd_status() {
         printf '%-14s %s\n' "Git over SSH" "off (hub-admin ssh enable  turns it on)"
     fi
     printf '%-14s %s\n' "Repositories" "$(du -sh "$DATA_DIR/repositories" 2>/dev/null | cut -f1)"
+    printf '%-14s %s\n' "Packages" "$(du -sh "$DATA_DIR/packages" 2>/dev/null | cut -f1)"
     # shellcheck disable=SC2012
     newest=$(ls -1t "$BACKUP_DIR"/hub-*.tar.gz 2>/dev/null | head -n1 || true)
     if [ -n "$newest" ]; then
@@ -681,6 +707,7 @@ cmd_uninstall() {
 case "${1:-help}" in
     update)      shift; cmd_update "$@" ;;
     backup)      shift; cmd_backup "$@" ;;
+    ensure-packages) ensure_packages ;;
     restore)     shift; cmd_restore "$@" ;;
     user)        artisan hub:make-user ;;
     password)    [ -n "${2:-}" ] || die "usage: hub-admin password EMAIL"; artisan hub:reset-password "$2" ;;

@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function () {
             Route::prefix('git')->group(base_path('routes/git.php'));
+            Route::group([], base_path('routes/registry.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware) {

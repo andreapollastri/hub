@@ -19,6 +19,8 @@ export const urls = {
     webhooks: (project: string, repository: string) => `${repo(project, repository)}/webhooks`,
     secrets: (project: string) => `/projects/${project}/secrets`,
     audit: (project: string) => `/projects/${project}/-/audit`,
+    packages: (tab?: string) => (tab ? `/packages?tab=${tab}` : '/packages'),
+    packageRules: () => '/packages/rules',
     tokens: () => '/settings/tokens',
     sshKeys: () => '/settings/ssh-keys',
     security: () => '/settings/security',

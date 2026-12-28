@@ -18,6 +18,8 @@ enum AuditAction: string
     case PasswordReset = 'account.password_reset';
     case EmailChanged = 'account.email_changed';
     case AccountDeleted = 'account.deleted';
+    case AdminGranted = 'account.admin_granted';
+    case AdminRevoked = 'account.admin_revoked';
     case TwoFactorEnabled = 'two_factor.enabled';
     case TwoFactorDisabled = 'two_factor.disabled';
     case RecoveryCodesRenewed = 'two_factor.recovery_codes_renewed';
@@ -37,6 +39,9 @@ enum AuditAction: string
     case SecretDeleted = 'secret.deleted';
     case WebhookAdded = 'webhook.added';
     case WebhookRemoved = 'webhook.removed';
+    case PackagePublished = 'package.published';
+    case PackageRemoved = 'package.removed';
+    case PackageRulesChanged = 'package.rules_changed';
     case Pushed = 'code.pushed';
     case ForcePushed = 'code.force_pushed';
     case Fetched = 'code.fetched';
@@ -55,6 +60,8 @@ enum AuditAction: string
             self::PasswordReset => 'Password reset',
             self::EmailChanged => 'Email address changed',
             self::AccountDeleted => 'Account deleted',
+            self::AdminGranted => 'Made an administrator',
+            self::AdminRevoked => 'No longer an administrator',
             self::TwoFactorEnabled => 'Two-factor authentication turned on',
             self::TwoFactorDisabled => 'Two-factor authentication turned off',
             self::RecoveryCodesRenewed => 'New recovery codes',
@@ -73,6 +80,9 @@ enum AuditAction: string
             self::SecretDeleted => 'Secret deleted',
             self::WebhookAdded => 'Webhook added',
             self::WebhookRemoved => 'Webhook removed',
+            self::PackagePublished => 'Package published',
+            self::PackageRemoved => 'Package removed',
+            self::PackageRulesChanged => 'Rules of the registry changed',
             self::Pushed => 'Pushed',
             self::ForcePushed => 'Force-pushed or deleted',
             self::Fetched => 'Cloned or fetched',
@@ -97,7 +107,7 @@ enum AuditAction: string
     {
         return array_values(array_map(
             fn (self $action) => ['value' => $action->value, 'label' => $action->label()],
-            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'secret', 'webhook', 'code'], true)),
+            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'secret', 'webhook', 'package', 'code'], true) && $action !== self::PackageRulesChanged),
         ));
     }
 }

@@ -157,6 +157,17 @@ async function session(colorScheme) {
   await go('/settings/security');
   await snap('security');
 
+  // The registry: what is mirrored, one package with every state a version can be in, and the rules.
+  await go('/packages?tab=mirrored');
+  await page.waitForSelector('table tbody tr');
+  await snap('packages');
+  await go('/packages/composer/example/pdf-renderer');
+  await page.getByRole('button', { name: '2.2.0', exact: true }).click();
+  await page.getByText('src/Support/Compat.php:38').waitFor();
+  await snap('package');
+  await go('/packages/rules');
+  await snap('package-rules');
+
   await go('/settings/tokens');
   await snap('tokens');
   if (want('token-new')) {
@@ -188,7 +199,7 @@ async function session(colorScheme) {
   const page = await context.newPage();
   if (hljs) await page.route('**/highlight.min.js', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(hljs, 'utf8') }));
   for (const [name, view] of [['preview-pull-request', 'pull-request'], ['preview-pipeline', 'pipeline-run'], ['preview-deployments', 'deployments'], ['preview-servers', 'servers'],
-    ['preview-packages', 'packages'], ['preview-security', 'security'], ['preview-github-sync', 'github-sync'], ['preview-audit', 'audit'], ['preview-backups', 'backups'],
+    ['preview-security', 'security'], ['preview-github-sync', 'github-sync'], ['preview-audit', 'audit'], ['preview-backups', 'backups'],
     ['preview-secrets', 'secrets'], ['preview-webhooks', 'webhooks'], ['preview-api', 'api']]) {
     if (!want(name)) continue;
     await page.goto('file://' + join(root, 'prototype/index.html') + '#' + view, { waitUntil: 'load' });

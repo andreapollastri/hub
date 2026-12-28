@@ -126,6 +126,7 @@ final class AuditLog
         $door = match (true) {
             $request->is('git/*') => 'https',
             $request->is('api/*') => 'api',
+            $request->is('npm/*', 'composer/*') => 'registry',
             default => 'browser',
         };
 

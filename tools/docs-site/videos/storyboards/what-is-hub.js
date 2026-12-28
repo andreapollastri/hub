@@ -81,14 +81,14 @@ boot({
     } },
     { d: 7.8, draw(t) {
       text('next on the roadmap', 640, 90, { font: F.hand(44), align: 'center', c: C.ink2, p: P(t, .2, 1.0, E.lin) });
-      [['pull requests', 'coloured diffs, review'], ['Composer registry', 'your private packages'], ['deploys with Cipi', 'zero downtime']].forEach(([h, sub], i) => {
+      [['pull requests', 'coloured diffs, review'], ['deploys with Cipi', 'zero downtime'], ['GitHub sync', 'for open source']].forEach(([h, sub], i) => {
         const x = 225 + i * 290;
         card(x, 150, 250, 230, { p: P(t, .8 + i * .4, 1.2 + i * .4), title: h, size: 21, lines: 4 });
         chip(x + 125, 335, 'planned', { p: P(t, 1.0 + i * .4, 1.4 + i * .4), align: 'center', size: 17, fill: C.amberSoft });
         text(sub, x + 125, 425, { font: F.hand(28), align: 'center', c: C.ink2, p: P(t, 1.2 + i * .4, 1.9 + i * .4, E.lin) });
       });
       text('designed, not built yet', 640, 500, { font: F.hand(34), align: 'center', c: C.red, p: P(t, 3.2, 4.0, E.lin) });
-      caption('Next: pull requests, a Composer registry, deploys with Cipi.', t, .9, 7.8, { hl: 'Next:', size: 30 });
+      caption('Next: pull requests, deploys with Cipi, a sync with GitHub.', t, .9, 7.8, { hl: 'Next:', size: 30 });
     } },
     { d: 6.8, draw(t) {
       const cols = [['on your server', () => house(250, 260, 1.4, { p: P(t, .2, .7), roof: C.lime }), 'the code never leaves it'], ['hashed tokens', () => key(640, 250, 1.2, { p: P(t, .6, 1.1), fill: C.lime }), 'and a role on every request'], ['open source', () => doc(970, 160, 130, 170, { p: P(t, 1.0, 1.5), title: 'open', lines: 6 }), 'no seat, no price per user']];

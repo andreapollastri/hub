@@ -7,6 +7,7 @@ use App\Models\Repository;
 use App\Services\Audit\AuditLog;
 use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
+use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
 use App\Services\Webhooks\WebhookDispatcher;
 use Illuminate\Http\RedirectResponse;
@@ -74,6 +75,7 @@ class RepositoryFileController extends Controller
             $moved = [$new ? [] : ['refs/heads/'.$branch => $data['base']], ['refs/heads/'.$branch => $commit]];
             $audit->pushed($repository, $request->user(), ...$moved);
             rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
+            rescue(fn () => app(ComposerPackages::class)->pushed($repository));
             rescue(fn () => $webhooks->pushed($repository, $request->user(), ...$moved));
         }
 

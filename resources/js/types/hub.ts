@@ -183,3 +183,104 @@ export interface SecretInfo {
     updated_at: number;
     updated_by: string | null;
 }
+
+export type Ecosystem = 'composer' | 'npm';
+
+export type Severity = 'low' | 'medium' | 'high' | 'critical';
+
+export type VerdictStatus = 'allowed' | 'held' | 'blocked';
+
+export interface PackageSummary {
+    id: number;
+    ecosystem: Ecosystem;
+    name: string;
+    kind: 'private' | 'mirror';
+    status: 'active' | 'requested' | 'blocked';
+    description: string | null;
+    latest: string | null;
+    versions_count: number;
+    stored_count: number;
+    flagged_count: number;
+    advisories_count: number;
+    installs: number;
+    source: { project: string; project_slug: string; repository: string | null; repository_slug: string | null } | null;
+    requested_by: string | null;
+    synced_at: number | null;
+    created_at: number | null;
+    error: string | null;
+    url: string;
+}
+
+export interface PackageDetail extends PackageSummary {
+    checked_at: number | null;
+    changed_at: number | null;
+    upstream: string | null;
+    install: string;
+}
+
+export interface PackageFinding {
+    rule: string;
+    severity: Severity;
+    title: string;
+    file: string | null;
+    line: number | null;
+    excerpt: string | null;
+}
+
+export interface PackageVersionRow {
+    version: string;
+    released_at: number | null;
+    dev: boolean;
+    scripts: boolean;
+    verdict: { status: VerdictStatus; code: string; reason: string };
+    stored: boolean;
+    size: number | null;
+    reference: string | null;
+    scanned_at: number | null;
+    risk: Severity | null;
+    downloads: number;
+    decision: 'approved' | 'blocked' | null;
+    decided_by: string | null;
+    note: string | null;
+    findings: PackageFinding[];
+    advisories: { key: string; cve: string | null; severity: Severity }[];
+}
+
+export interface PackageAdvisory {
+    key: string;
+    title: string;
+    link: string | null;
+    cve: string | null;
+    severity: Severity;
+    affected: string;
+}
+
+export interface PackageEventRow {
+    action: string;
+    version: string | null;
+    detail: string | null;
+    user: string | null;
+    at: number | null;
+}
+
+export interface PackageRules {
+    composer_mirror: boolean;
+    npm_mirror: boolean;
+    new_packages: 'allow' | 'review';
+    cooldown_days: number;
+    advisories: 'off' | Severity;
+    scan: 'off' | 'medium' | 'high' | 'critical';
+    dev_versions: boolean;
+    install_scripts: 'allow' | 'block';
+    trusted: string[];
+    denied: string[];
+    allowed: string[];
+    reserved: string[];
+}
+
+export interface RegistryInfo {
+    composer: string;
+    npm: string;
+    host: string;
+    tokens: string;
+}

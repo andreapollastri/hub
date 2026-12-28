@@ -24,7 +24,7 @@ enum TokenAccess: string
     public function purpose(): string
     {
         return match ($this) {
-            self::Read => 'A server or a script that only takes the code',
+            self::Read => 'A server or a script that only takes code and packages',
             self::Git => 'Git on your computer',
             self::Api => 'A program that manages Hub for you',
         };
@@ -33,9 +33,9 @@ enum TokenAccess: string
     public function description(): string
     {
         return match ($this) {
-            self::Read => 'Clone and fetch. It cannot push.',
-            self::Git => 'Clone, fetch and push.',
-            self::Api => 'Clone, fetch and push, and the API: list and create repositories, run pipelines, add webhooks.',
+            self::Read => 'Clone, fetch, and install packages. It cannot push or publish.',
+            self::Git => 'Clone, fetch and push. Composer and npm: install and publish.',
+            self::Api => 'All of the above, and the API: list and create repositories, run pipelines, add webhooks.',
         };
     }
 

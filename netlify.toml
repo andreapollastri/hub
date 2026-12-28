@@ -3,9 +3,6 @@
 #
 # The base directory is docs/, so Netlify neither sees nor installs the PHP and Node dependencies of the application
 # at the root, and only a change under docs/ triggers a deploy. Netlify serves docs/404.html for unknown paths.
-#
-# The website hub.ap.it is another Netlify site of this repository, with its "Base directory" set to website in the
-# settings of the site: its configuration is website/netlify.toml, and this file is not for it.
 
 [build]
   base = "docs/"

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AuditEvent extends Model
 {
-    public const DOORS = ['browser' => 'Browser', 'api' => 'API', 'https' => 'Git over HTTPS', 'ssh' => 'Git over SSH', 'server' => 'Server'];
+    public const DOORS = ['browser' => 'Browser', 'api' => 'API', 'https' => 'Git over HTTPS', 'ssh' => 'Git over SSH', 'registry' => 'Package registry', 'server' => 'Server'];
 
     public const UPDATED_AT = null;
 

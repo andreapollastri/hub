@@ -7,7 +7,7 @@ function nav_sections(): array
 {
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
-        'Using Hub' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pipelines/', '/docs/api/'],
+        'Using Hub' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pipelines/', '/docs/packages/', '/docs/api/'],
         'Run' => ['/docs/configuration/', '/docs/production/', '/docs/security/', '/docs/testing/'],
         'Project' => ['/docs/roadmap/', '/docs/cipi/', '/docs/code-map/'],
     ];
