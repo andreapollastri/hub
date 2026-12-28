@@ -1,0 +1,6 @@
+#!/bin/sh
+# Hub, Git over SSH, 1 of 3. sshd runs it as the user hub (AuthorizedKeysCommand) for every key
+# somebody signs in with, and gives it the type of the key and the key. Hub answers with a line
+# of an authorized_keys file if it knows the key, or with nothing.
+exec env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=__DATA_DIR__ LANG=C.UTF-8 \
+    php __APP_DIR__/artisan hub:ssh-keys -- "$1" "$2" 2>/dev/null

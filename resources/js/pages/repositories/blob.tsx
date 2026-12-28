@@ -1,5 +1,6 @@
+import { CloneDialog } from '@/components/clone-dialog';
 import { CodeBlock } from '@/components/code-block';
-import { CloneDialog, CommitBar, DownloadZipButton, repositoryBreadcrumbs, RepositoryTitle, RevisionBar } from '@/components/repository';
+import { CommitBar, DownloadZipButton, repositoryBreadcrumbs, RepositoryTitle, RevisionBar } from '@/components/repository';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';

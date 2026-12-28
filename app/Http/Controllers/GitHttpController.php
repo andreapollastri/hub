@@ -6,8 +6,7 @@ use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
-use App\Services\Pipelines\PipelineTrigger;
-use App\Services\Webhooks\WebhookDispatcher;
+use App\Services\Git\PushRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -104,7 +103,7 @@ class GitHttpController extends Controller
         ]);
 
         // Where every branch and tag is before a push, to see afterwards which ones it moved.
-        $before = $pushed && (PipelineTrigger::enabled() || app(WebhookDispatcher::class)->wanted($repository)) ? $repository->git()->refs() : null;
+        $before = $pushed ? $repository->git()->refs() : [];
 
         $process->setInput($request->getContent(true));
         $process->setTimeout(3600);
@@ -164,16 +163,7 @@ class GitHttpController extends Controller
             }
 
             if ($pushed) {
-                $head = $repository->git()->ensureHead();
-                $repository->forceFill(['pushed_at' => now(), 'default_branch' => $head ?? $repository->default_branch])->save();
-
-                if ($before !== null) {
-                    // The push is done and answered: a pipeline that cannot start must not turn it into an error.
-                    // The same for a webhook.
-                    $after = $repository->git()->refs();
-                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $after));
-                    rescue(fn () => app(WebhookDispatcher::class)->pushed($repository, $user, $before, $after));
-                }
+                app(PushRecorder::class)->record($repository, $user, $before);
             }
         }, $status, $headers);
     }

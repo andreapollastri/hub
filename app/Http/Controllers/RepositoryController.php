@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Repository;
 use App\Services\Git\GitRepository;
 use App\Services\RepositoryCreator;
+use App\Services\Ssh\SshAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -182,6 +183,7 @@ class RepositoryController extends Controller
                 'description' => $repository->description,
                 'default_branch' => $repository->default_branch,
                 'clone_url' => $repository->setRelation('project', $project)->cloneUrl(),
+                'ssh_url' => SshAccess::cloneUrl($repository),
             ],
             'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
         ];

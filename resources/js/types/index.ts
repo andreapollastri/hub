@@ -25,6 +25,7 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    has_ssh_keys: boolean;
     /** An access token that was just made: only this page can show it. */
     new_token: string | null;
     [key: string]: unknown;

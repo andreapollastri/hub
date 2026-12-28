@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Services\Git;
+
+use App\Models\Repository;
+use App\Models\User;
+use App\Services\Pipelines\PipelineTrigger;
+use App\Services\Webhooks\WebhookDispatcher;
+
+/**
+ * What Hub does when a push is over, whatever door it came through: the
+ * default branch, the pipelines and the webhooks.
+ */
+final class PushRecorder
+{
+    public function __construct(
+        private readonly PipelineTrigger $pipelines,
+        private readonly WebhookDispatcher $webhooks,
+    ) {}
+
+    /**
+     * @param  array<string, string>  $before  the refs before the push, from GitRepository::refs()
+     */
+    public function record(Repository $repository, User $user, array $before): void
+    {
+        $git = $repository->git();
+        $repository->forceFill(['pushed_at' => now(), 'default_branch' => $git->ensureHead() ?? $repository->default_branch])->save();
+        $after = $git->refs();
+
+        // The push is done and answered: a pipeline or a webhook that cannot start must not turn it into an error.
+        rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after));
+        rescue(fn () => $this->webhooks->pushed($repository, $user, $before, $after));
+    }
+}

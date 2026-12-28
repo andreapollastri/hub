@@ -1,0 +1,18 @@
+#!/bin/bash
+# Hub, Git over SSH, 3 of 3. As the user hub: checks who asks for what, then lets Git talk to Git.
+# $1 the id of the key, $2 what the person's Git asked for, $3 the version of its protocol, $4 its address
+hub() {
+    env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=__DATA_DIR__ LANG=C.UTF-8 \
+        SSH_ORIGINAL_COMMAND="$SSH_COMMAND" GIT_PROTOCOL="$PROTOCOL" HUB_SSH_CLIENT="$CLIENT" php __APP_DIR__/artisan "$@"
+}
+SSH_COMMAND=$2 PROTOCOL=$3 CLIENT=$4
+
+hub hub:ssh-serve -- "$1"
+code=$?
+
+# The webhooks of a push leave now, from a process of their own: the person's Git does not wait for them.
+case "$SSH_COMMAND" in
+    *receive-pack*) hub queue:work --queue=webhooks --stop-when-empty --max-time=300 </dev/null >/dev/null 2>&1 & disown ;;
+esac
+
+exit "$code"

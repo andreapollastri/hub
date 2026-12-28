@@ -66,4 +66,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(AccessToken::class);
     }
+
+    /**
+     * @return HasMany<SshKey, $this>
+     */
+    public function sshKeys(): HasMany
+    {
+        return $this->hasMany(SshKey::class);
+    }
 }

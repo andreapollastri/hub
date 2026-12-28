@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\AccessTokenController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SshKeyController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -19,6 +20,10 @@ Route::middleware('auth')->group(function () {
     Route::get('settings/tokens', [AccessTokenController::class, 'index'])->name('tokens.index');
     Route::post('settings/tokens', [AccessTokenController::class, 'store'])->name('tokens.store');
     Route::delete('settings/tokens/{token}', [AccessTokenController::class, 'destroy'])->name('tokens.destroy');
+
+    Route::get('settings/ssh-keys', [SshKeyController::class, 'index'])->name('ssh-keys.index');
+    Route::post('settings/ssh-keys', [SshKeyController::class, 'store'])->name('ssh-keys.store');
+    Route::delete('settings/ssh-keys/{key}', [SshKeyController::class, 'destroy'])->whereNumber('key')->name('ssh-keys.destroy');
 
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/appearance');

@@ -19,6 +19,7 @@ export const urls = {
     webhooks: (project: string, repository: string) => `${repo(project, repository)}/webhooks`,
     secrets: (project: string) => `/projects/${project}/secrets`,
     tokens: () => '/settings/tokens',
+    sshKeys: () => '/settings/ssh-keys',
     docs: (page: string) => `https://hub.web.ap.it/docs/${page}/`,
 };
 

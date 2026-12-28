@@ -45,6 +45,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // The Clone dialog opens on the way that is ready for this person.
+            'has_ssh_keys' => fn () => (bool) $request->user()?->sshKeys()->exists(),
             // An access token that was just made: shown once, on the page it was asked from.
             'new_token' => fn () => $request->hasSession() ? $request->session()->get('new_token') : null,
         ]);

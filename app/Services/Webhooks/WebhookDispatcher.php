@@ -10,22 +10,20 @@ use App\Models\Webhook;
 /**
  * Tells the webhooks of a repository what a push moved.
  *
- * The requests leave after the answer to the push, from the same process:
- * nobody waits for them, and Hub needs no queue worker for them.
+ * Nobody waits for the requests, and no worker has to run for them all day.
+ * After a push over HTTPS they leave from the same process, once the answer
+ * is sent. Over SSH a process ends with its answer, so they go in a queue
+ * that installer/ssh/run empties as soon as Git has hung up.
  */
 final class WebhookDispatcher
 {
     /** What Git writes for "nothing": before a new branch, after a deleted one. */
     public const ZERO = '0000000000000000000000000000000000000000';
 
+    public const QUEUE = 'webhooks';
+
     /** Requests of one push to one webhook at most, for a push of many branches or tags. */
     private const MAX_REFS = 10;
-
-    /** Whether anybody asked: the refs before a push are read only when somebody needs them. */
-    public function wanted(Repository $repository): bool
-    {
-        return $repository->webhooks()->exists();
-    }
 
     /**
      * One request for every branch and tag a push created, moved or deleted.
@@ -48,10 +46,16 @@ final class WebhookDispatcher
             $refs = array_slice(array_filter($moved, fn (string $ref) => $webhook->wants($ref)), 0, self::MAX_REFS);
 
             if ($refs !== []) {
-                DeliverWebhook::dispatchAfterResponse($webhook->id, 'push', array_map(
+                $payloads = array_map(
                     fn (string $ref) => $this->push($repository, $user, $ref, $before[$ref] ?? self::ZERO, $after[$ref] ?? self::ZERO),
                     $refs,
-                ));
+                );
+
+                if (request()->route() !== null) {
+                    DeliverWebhook::dispatchAfterResponse($webhook->id, 'push', $payloads);
+                } else {
+                    DeliverWebhook::dispatch($webhook->id, 'push', $payloads)->onQueue(self::QUEUE);
+                }
             }
         }
     }

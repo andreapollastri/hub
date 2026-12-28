@@ -5,7 +5,8 @@ namespace App\Jobs;
 use App\Models\Webhook;
 use App\Services\Webhooks\WebhookException;
 use App\Services\Webhooks\WebhookTarget;
-use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -24,9 +25,11 @@ use Throwable;
  * server, which must not wait forever on somebody else's. How the last one
  * went is kept on the webhook, for the people of the project.
  */
-class DeliverWebhook
+class DeliverWebhook implements ShouldQueue
 {
-    use Dispatchable;
+    use Queueable;
+
+    public int $tries = 1;
 
     private const CONNECT_SECONDS = 5;
 

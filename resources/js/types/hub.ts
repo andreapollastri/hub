@@ -35,6 +35,8 @@ export interface RepositoryInfo {
     description: string | null;
     default_branch: string;
     clone_url: string;
+    /** Null when this Hub does not answer over SSH. */
+    ssh_url: string | null;
 }
 
 export interface Member {
@@ -88,6 +90,15 @@ export interface AccessTokenInfo {
     last_used_at: number | null;
     expires_at: number | null;
     expired: boolean;
+}
+
+export interface SshKeyInfo {
+    id: number;
+    name: string;
+    type: string;
+    fingerprint: string;
+    created_at: number;
+    last_used_at: number | null;
 }
 
 export type PipelineStatus = 'queued' | 'pending' | 'running' | 'passed' | 'failed' | 'canceled' | 'skipped';

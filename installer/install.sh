@@ -28,6 +28,7 @@
 #       HUB_ACME_SERVER=URL (another ACME directory, such as the staging one of Let's Encrypt)
 #       HUB_HTTP_ONLY=1 (plain HTTP and no certificate: for a private network or a trial, not
 #           for a proxy that does the HTTPS, because Hub does not read forwarded headers yet)
+#       HUB_SSH=no (Git over HTTPS only: hub-admin ssh enable  turns SSH on later)
 #       HUB_REPO / HUB_BRANCH (default: this repository, branch main)
 #
 set -Eeuo pipefail
@@ -281,7 +282,7 @@ say "Packages"
 note "The details go to $LOG."
 apt_run update
 apt_run install ca-certificates curl gnupg git unzip openssl sqlite3 cron logrotate nginx certbot \
-    php-cli php-fpm php-sqlite3 php-mbstring php-xml php-curl php-zip php-bcmath php-intl composer
+    sudo openssh-server php-cli php-fpm php-sqlite3 php-mbstring php-xml php-curl php-zip php-bcmath php-intl composer
 
 PHP_VERSION=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 note "PHP $PHP_VERSION, $(git --version | cut -d' ' -f3 | sed 's/^/Git /'), $(nginx -v 2>&1 | sed 's#.*nginx/#nginx #; s/ .Ubuntu.//')"
@@ -393,6 +394,11 @@ else
     warn "the account was not created; create one with:  hub-admin user"
 fi
 
+if [ "${HUB_SSH:-yes}" != no ]; then
+    # Not worth stopping an installation for: HTTPS works without it
+    /usr/local/bin/hub-admin ssh enable || warn "Git works over HTTPS only for now. Later:  hub-admin ssh enable"
+fi
+
 say "Services"
 cat > /etc/cron.d/hub <<CRON
 # Hub: a backup of the database and the repositories every night (kept in /var/backups/hub)
@@ -443,9 +449,9 @@ if [ "$ACCOUNT" = failed ]; then
 else
     credentials_banner
 fi
-note "Next: sign in, create a project and a repository, then make a token in Settings › Access tokens."
-note "Clone with that token as the password:  git clone $APP_URL/git/<project>/<repository>.git"
-note "Look after it with  hub-admin:  update · backup · restore · user · password · certificate · status · uninstall"
+note "Next: sign in, then create a project and a repository. The Clone button of the repository shows"
+note "how to sign in from Git, with an SSH key or with an access token, step by step."
+note "Look after it with  hub-admin:  update · backup · restore · user · password · certificate · ssh · status · uninstall"
 note "Backups are made every night in /var/backups/hub. Copy them off this server: Hub does not yet."
 note "Pipelines are off: they run the code of your repositories, in Docker.  sudo hub-admin pipelines enable  turns them on."
 note "Mail (password resets) is off: set MAIL_* in $ENV_FILE, then  hub-admin artisan optimize"

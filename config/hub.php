@@ -55,6 +55,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Git over SSH
+    |--------------------------------------------------------------------------
+    |
+    | "hub-admin ssh enable" prepares the server and turns it on. The user is
+    | the one of the addresses (git@…), the host is the one of APP_URL unless
+    | you give another. The command is what a key is allowed to run; the host
+    | keys are read to show their fingerprints on the page of the SSH keys.
+    |
+    */
+
+    'ssh' => [
+        'enabled' => filter_var(env('HUB_SSH', false), FILTER_VALIDATE_BOOLEAN),
+        'user' => env('HUB_SSH_USER', 'git'),
+        'host' => env('HUB_SSH_HOST'),
+        'port' => (int) env('HUB_SSH_PORT', 22),
+        'command' => env('HUB_SSH_COMMAND', '/usr/local/lib/hub/ssh-serve'),
+        'host_keys' => env('HUB_SSH_HOST_KEYS', '/etc/ssh/ssh_host_*_key.pub'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | The API
     |--------------------------------------------------------------------------
     |

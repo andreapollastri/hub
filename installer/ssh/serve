@@ -1,0 +1,4 @@
+#!/bin/sh
+# Hub, Git over SSH, 2 of 3. The one command a key of Hub may run, with the id of the key. It runs
+# as the user of the addresses (git), who can read nothing of Hub: the user hub does the work.
+exec sudo -n -u hub -- /usr/local/lib/hub/ssh-run "$1" "${SSH_ORIGINAL_COMMAND:-}" "${GIT_PROTOCOL:-}" "${SSH_CONNECTION%% *}"

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\ProjectRole;
 use App\Models\Repository;
+use App\Services\Ssh\SshAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,7 @@ class RepositoryResource extends JsonResource
             'default_branch' => $this->default_branch,
             'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
             'clone_url' => $this->cloneUrl(),
+            'ssh_url' => SshAccess::cloneUrl($this->resource),
             'html_url' => $this->htmlUrl(),
             'pushed_at' => $this->pushed_at?->toIso8601String(),
             'created_at' => $this->created_at->toIso8601String(),
