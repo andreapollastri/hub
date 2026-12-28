@@ -7,12 +7,13 @@ use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Services\PullRequests\PullRequests;
 use App\Services\Webhooks\WebhookSender;
 
 /**
  * What Hub does when a push is over, whatever door it came through: the
- * default branch, the security log, the versions of a Composer package, the
- * pipelines and the webhooks.
+ * default branch, the security log, the pull requests, the versions of a
+ * Composer package, the pipelines and the webhooks.
  */
 final class PushRecorder
 {
@@ -26,7 +27,7 @@ final class PushRecorder
     /**
      * @param  array<string, string>  $before  the refs before the push, from GitRepository::refs()
      */
-    public function record(Repository $repository, User $user, array $before): void
+    public function record(Repository $repository, User $user, array $before, string $trigger = 'push'): void
     {
         $git = $repository->git();
         $repository->forceFill(['pushed_at' => now(), 'default_branch' => $git->ensureHead() ?? $repository->default_branch])->save();
@@ -34,9 +35,11 @@ final class PushRecorder
 
         $this->audit->pushed($repository, $user, $before, $after);
 
+        rescue(fn () => app(PullRequests::class)->pushed($repository, $user, $before, $after));
+
         // The push is done and answered: a pipeline or a webhook that cannot start must not turn it into an error.
         rescue(fn () => $this->packages->pushed($repository));
-        rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after));
+        rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after, $trigger));
         rescue(fn () => $this->webhooks->pushedAfterResponse($repository, $user, $before, $after));
     }
 }

@@ -37,7 +37,7 @@ final class PipelineTrigger
      * @param  array<string, string>  $after  the refs after it
      * @return list<PipelineRun>
      */
-    public function pushed(Repository $repository, ?User $user, array $before, array $after): array
+    public function pushed(Repository $repository, ?User $user, array $before, array $after, string $trigger = 'push'): array
     {
         if (! self::enabled()) {
             return [];
@@ -55,7 +55,7 @@ final class PipelineTrigger
                 ? ['tag', substr($name, strlen('refs/tags/'))]
                 : ['branch', substr($name, strlen('refs/heads/'))];
 
-            if ($run = $this->start($repository, $user, $ref, $type, $commit, 'push')) {
+            if ($run = $this->start($repository, $user, $ref, $type, $commit, $trigger)) {
                 $runs[] = $run;
             }
         }

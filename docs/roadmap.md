@@ -16,6 +16,8 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **ZIP downloads** of any branch, tag or commit
 - **Web editor** with commits to the current branch or to a new one
 - **Pipelines** from a `.hub.yml` in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
+- **[Pull requests](pull-requests.md)**: coloured diffs, comments on the lines, reviews, and the merge, with the state of the pipeline
+- **[Protected branches](pull-requests.md#protected-branches)**: who pushes, who merges, approvals, a pipeline that passed, no rewriting
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
 - **Webhooks**, signed, in the format of GitHub, on every branch or tag that moves
 - **Deploy tokens**, which read one repository, for the servers that deploy it
@@ -31,19 +33,12 @@ All of it is covered by tests, the Git transport, the pipelines and the registry
 
 ## Next: the rest of the core
 
-- Protected branches
 - For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
 - For packages: a token of its own for every pipeline run and every server, tokens for some packages only, versions that wait for their pipeline to pass
 
 ## Planned
 
 What follows is designed, not built. The pictures come from the [design preview](https://hub.web.ap.it/preview/), a navigable mock with sample data.
-
-#### Pull requests
-
-Coloured diffs, review and approval, and the results of the [pipeline](pipelines.md) of the branch, with the notes of the checks next to the lines they are about.
-
-![Design preview of a pull request: a coloured diff with the notes of the static analysis next to the lines](img/shots/preview-pull-request-1080.webp)
 
 #### Deployments through Cipi
 

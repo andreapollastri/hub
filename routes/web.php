@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\CommitController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectSettingsController;
+use App\Http\Controllers\PullRequestController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\RepositoryFileController;
 use App\Http\Controllers\RepositorySettingsController;
@@ -132,6 +134,9 @@ Route::middleware(['auth'])->group(function () {
             Route::put('settings', [RepositorySettingsController::class, 'update'])->name('repositories.settings.update');
             Route::post('settings/move', [RepositorySettingsController::class, 'move'])->name('repositories.move');
             Route::delete('settings', [RepositorySettingsController::class, 'destroy'])->name('repositories.destroy');
+            Route::post('settings/branches', [RepositorySettingsController::class, 'protect'])->name('repositories.branches.store');
+            Route::put('settings/branches/{rule}', [RepositorySettingsController::class, 'protect'])->whereNumber('rule')->name('repositories.branches.update');
+            Route::delete('settings/branches/{rule}', [RepositorySettingsController::class, 'unprotect'])->whereNumber('rule')->name('repositories.branches.destroy');
         });
 
         Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
@@ -140,6 +145,26 @@ Route::middleware(['auth'])->group(function () {
         Route::post('integrations/webhooks', [IntegrationController::class, 'storeWebhook'])->name('integrations.webhooks.store');
         Route::delete('integrations/webhooks/{webhook}', [IntegrationController::class, 'destroyWebhook'])->whereNumber('webhook')->name('integrations.webhooks.destroy');
         Route::post('integrations/webhooks/{webhook}/ping', [IntegrationController::class, 'pingWebhook'])->whereNumber('webhook')->name('integrations.webhooks.ping');
+
+        Route::get('commits/{ref}', [CommitController::class, 'index'])->where('ref', '.*')->name('commits.index');
+        Route::get('commit/{sha}', [CommitController::class, 'show'])->where('sha', '[0-9a-f]{7,64}')->name('commits.show');
+
+        Route::get('pulls', [PullRequestController::class, 'index'])->name('pulls.index');
+        Route::get('pulls/new', [PullRequestController::class, 'create'])->name('pulls.create');
+        Route::post('pulls', [PullRequestController::class, 'store'])->name('pulls.store');
+        Route::prefix('pulls/{number}')->whereNumber(['number', 'comment'])->name('pulls.')->group(function () {
+            Route::get('/{tab?}', [PullRequestController::class, 'show'])->whereIn('tab', ['commits', 'changes'])->name('show');
+            Route::put('/', [PullRequestController::class, 'update'])->name('update');
+            Route::put('state', [PullRequestController::class, 'state'])->name('state');
+            Route::put('reviewers', [PullRequestController::class, 'reviewers'])->name('reviewers');
+            Route::post('reviews', [PullRequestController::class, 'review'])->name('review');
+            Route::post('comments', [PullRequestController::class, 'comment'])->name('comment');
+            Route::put('comments/{comment}', [PullRequestController::class, 'editComment'])->name('comments.update');
+            Route::delete('comments/{comment}', [PullRequestController::class, 'deleteComment'])->name('comments.destroy');
+            Route::put('comments/{comment}/resolved', [PullRequestController::class, 'resolve'])->name('comments.resolve');
+            Route::post('merge', [PullRequestController::class, 'merge'])->name('merge');
+            Route::delete('branch', [PullRequestController::class, 'deleteBranch'])->name('branch');
+        });
 
         Route::get('pipelines', [PipelineController::class, 'index'])->name('pipelines.index');
         Route::post('pipelines', [PipelineController::class, 'store'])->name('pipelines.store');

@@ -91,7 +91,7 @@ class SshTest extends TestCase
 
             public function __construct(private readonly ?\Closure $push) {}
 
-            public function run(string $program, string $path, string $protocol): int
+            public function run(string $program, string $path, string $protocol, array $environment = []): int
             {
                 $this->runs[] = [$program, $path, $protocol];
                 ($this->push)?->__invoke();

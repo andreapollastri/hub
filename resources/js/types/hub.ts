@@ -96,7 +96,135 @@ export interface RepositoryPageProps {
     project: ProjectInfo;
     repository: RepositoryInfo;
     can: Abilities;
+    /** Pull requests waiting. */
+    open_pulls?: number;
 }
+
+export interface BranchRule {
+    id: number;
+    pattern: string;
+    push: string;
+    merge: string;
+    force: boolean;
+    delete: boolean;
+    approvals: number;
+    pipeline: boolean;
+}
+
+/** A line of a diff: "+", "-" or " ", its number before and after, and its text. */
+export type DiffLine = [string, number | null, number | null, string];
+
+export type DiffSide = 'old' | 'new';
+
+export interface DiffFile {
+    path: string;
+    old_path: string | null;
+    status: 'added' | 'deleted' | 'renamed' | 'changed';
+    mode: string | null;
+    additions: number;
+    deletions: number;
+    binary: boolean;
+    large: boolean;
+    hunks: { old: number; new: number; title: string; lines: DiffLine[] }[];
+}
+
+export interface Diff {
+    files: DiffFile[];
+    files_count: number;
+    additions: number;
+    deletions: number;
+    cut: boolean;
+}
+
+/** The last pipeline of a commit. */
+export interface PipelineSummary {
+    number: number;
+    status: PipelineStatus;
+    duration: number | null;
+    commit: string;
+}
+
+export type PullStatus = 'open' | 'merged' | 'closed';
+
+export interface PullSummary {
+    number: number;
+    title: string;
+    source: string;
+    target: string;
+    status: PullStatus;
+    draft: boolean;
+    author: string | null;
+    created_at: number;
+    updated_at: number;
+    finished_at: number | null;
+}
+
+export interface PullInfo extends PullSummary {
+    commits: number;
+    files_count: number;
+    additions: number;
+    deletions: number;
+    description: string | null;
+    description_html: string;
+    head_sha: string;
+    merge_sha: string | null;
+    finished_by: string | null;
+    mine: boolean;
+    comments_count: number;
+}
+
+export interface PullMerge {
+    open: boolean;
+    can_delete_branch?: boolean;
+    ready: boolean;
+    waiting: string[];
+    conflicts: string[];
+    refusal: string | null;
+    approvals: number;
+    approvals_needed: number;
+    pipeline_needed: boolean;
+}
+
+export type Verdict = 'approved' | 'changes' | 'comment';
+
+export interface PullReviewer {
+    id: number;
+    name: string;
+    asked: boolean;
+    verdict: Verdict | null;
+    stale: boolean;
+}
+
+export interface PullComment {
+    id: number;
+    by: string | null;
+    at: number;
+    edited: boolean;
+    body: string;
+    body_html: string;
+    mine: boolean;
+    can_delete: boolean;
+}
+
+export interface PullThread {
+    id: number;
+    at: number;
+    path: string | null;
+    side: DiffSide | null;
+    /** Where the line is now, or null when it changed. */
+    line: number | null;
+    was: number | null;
+    excerpt: DiffLine[] | null;
+    resolved: boolean;
+    resolved_by: string | null;
+    can_resolve: boolean;
+    comments: PullComment[];
+}
+
+export type PullTimelineItem =
+    | { kind: 'event'; id: string; at: number; by: string | null; type: string; details: Record<string, unknown> }
+    | { kind: 'review'; id: string; at: number; by: string | null; verdict: Verdict; body_html: string; commit: string; stale: boolean }
+    | { kind: 'thread'; id: string; at: number; thread: PullThread };
 
 export interface TokenAccessOption extends Option {
     purpose: string;

@@ -49,6 +49,10 @@ enum AuditAction: string
     case RepositoryMoved = 'repository.moved';
     case RepositoryDeleted = 'repository.deleted';
     case RepositoryRestored = 'repository.restored';
+    case BranchProtected = 'branch.protected';
+    case BranchRuleChanged = 'branch.rule_changed';
+    case BranchUnprotected = 'branch.unprotected';
+    case PullRequestMerged = 'pull_request.merged';
     case SecretSet = 'secret.set';
     case SecretDeleted = 'secret.deleted';
     case WebhookAdded = 'webhook.added';
@@ -113,6 +117,10 @@ enum AuditAction: string
             self::RepositoryMoved => 'Repository moved',
             self::RepositoryDeleted => 'Repository deleted',
             self::RepositoryRestored => 'Repository restored from a backup',
+            self::BranchProtected => 'Branch protected',
+            self::BranchRuleChanged => 'Rule of a branch changed',
+            self::BranchUnprotected => 'Branch no longer protected',
+            self::PullRequestMerged => 'Pull request merged',
             self::SecretSet => 'Secret set',
             self::SecretDeleted => 'Secret deleted',
             self::WebhookAdded => 'Webhook added',
@@ -140,7 +148,7 @@ enum AuditAction: string
     {
         return in_array($this, [
             self::SignInFailed, self::SignInBlocked, self::TwoFactorDisabled, self::RecoveryCodeUsed, self::PasswordReset, self::ForcePushed, self::RecoverySheetRead,
-            self::ProjectDeleted, self::RepositoryDeleted, self::PasswordLinkMade,
+            self::ProjectDeleted, self::RepositoryDeleted, self::PasswordLinkMade, self::BranchUnprotected,
         ], true);
     }
 
@@ -153,7 +161,7 @@ enum AuditAction: string
     {
         return array_values(array_map(
             fn (self $action) => ['value' => $action->value, 'label' => $action->label()],
-            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'secret', 'webhook', 'deploy_token', 'package', 'code'], true) && $action !== self::PackageRulesChanged),
+            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'branch', 'pull_request', 'secret', 'webhook', 'deploy_token', 'package', 'code'], true) && $action !== self::PackageRulesChanged),
         ));
     }
 }

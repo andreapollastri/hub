@@ -58,6 +58,28 @@ class Repository extends Model
         return $this->pipelineRuns()->chaperone('repository')->where('number', $number)->with('user:id,name')->firstOrFail();
     }
 
+    /**
+     * @return HasMany<BranchRule, $this>
+     */
+    public function branchRules(): HasMany
+    {
+        return $this->hasMany(BranchRule::class)->orderBy('pattern');
+    }
+
+    /**
+     * @return HasMany<PullRequest, $this>
+     */
+    public function pullRequests(): HasMany
+    {
+        return $this->hasMany(PullRequest::class);
+    }
+
+    /** The pull request with this number, or a 404. */
+    public function pullRequest(int $number): PullRequest
+    {
+        return $this->pullRequests()->chaperone('repository')->where('number', $number)->firstOrFail();
+    }
+
     public function htmlUrl(): string
     {
         return url('/projects/'.$this->fullName());

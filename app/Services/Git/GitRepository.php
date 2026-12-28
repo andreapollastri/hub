@@ -101,7 +101,7 @@ final class GitRepository
         $head = $this->headBranch();
         // With HEAD in it, a clone of the file checks the default branch out
         $with = $head !== null && in_array($head, $this->branches(), true) ? ['HEAD'] : [];
-        $this->run(['bundle', 'create', '--quiet', $file, '--branches', '--tags', ...$with], timeout: null);
+        $this->run(['bundle', 'create', '--quiet', $file, '--branches', '--tags', '--glob=refs/hub/pulls', ...$with], timeout: null);
 
         return self::bundled($file);
     }
@@ -130,6 +130,9 @@ final class GitRepository
         }
 
         $this->run(['fetch', '--quiet', '--no-tags', '--prune', '--atomic', $file, '+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*'], timeout: null);
+
+        // The commits of the pull requests, without taking away the ones of today
+        $this->run(['fetch', '--quiet', '--no-tags', $file, '+refs/hub/pulls/*:refs/hub/pulls/*'], timeout: null);
 
         if ($head !== null && in_array($head, $this->branches(), true)) {
             $this->run(['symbolic-ref', 'HEAD', 'refs/heads/'.$head]);
@@ -479,6 +482,148 @@ final class GitRepository
             @unlink($index);
             @unlink($index.'.lock');
         }
+    }
+
+    /** The commit of a branch, and of nothing else with that name. */
+    public function branchCommit(string $branch): ?string
+    {
+        return self::isSafeRevision($branch) ? $this->tryRun(['rev-parse', '--verify', '--quiet', 'refs/heads/'.$branch.'^{commit}']) ?: null : null;
+    }
+
+    /** Where the history of two commits parted, or null when they have nothing in common. */
+    public function mergeBase(string $one, string $other): ?string
+    {
+        return $this->tryRun(['merge-base', $one, $other]) ?: null;
+    }
+
+    /**
+     * What putting $source into $target would give, without touching a branch.
+     *
+     * @return array{tree: string|null, conflicts: list<string>} no tree when there are conflicts
+     */
+    public function mergeTree(string $target, string $source): array
+    {
+        $process = $this->process(['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', $target, $source]);
+        $process->run();
+        $parts = array_values(array_filter(explode("\0", $process->getOutput()), fn (string $part) => $part !== ''));
+
+        // 1 is a conflict; anything else is Git that could not do it
+        if (! in_array($process->getExitCode(), [0, 1], true) || $parts === []) {
+            throw new GitException(trim($process->getErrorOutput()) ?: 'git merge-tree failed.');
+        }
+
+        return $process->isSuccessful() ? ['tree' => $parts[0], 'conflicts' => []] : ['tree' => null, 'conflicts' => array_values(array_unique(array_slice($parts, 1)))];
+    }
+
+    /**
+     * Write a commit with a tree that is there already.
+     *
+     * @param  list<string>  $parents
+     * @param  array{name: string, email: string}  $author
+     * @param  array{name: string, email: string}  $committer
+     */
+    public function commitTree(string $tree, array $parents, string $message, array $author, array $committer): string
+    {
+        $args = ['commit-tree', $tree];
+
+        foreach ($parents as $parent) {
+            array_push($args, '-p', $parent);
+        }
+
+        return $this->run($args, [
+            'GIT_AUTHOR_NAME' => $author['name'], 'GIT_AUTHOR_EMAIL' => $author['email'],
+            'GIT_COMMITTER_NAME' => $committer['name'], 'GIT_COMMITTER_EMAIL' => $committer['email'],
+        ], $message."\n");
+    }
+
+    /** Move a ref, only if it is where we think it is. An empty $from is a ref that is not there. */
+    public function moveRef(string $ref, string $to, ?string $from): bool
+    {
+        return $this->tryRun(['update-ref', $ref, $to, $from ?? self::ZERO]) !== null;
+    }
+
+    /** Point one of Hub's own refs somewhere, wherever it was. */
+    public function keepRef(string $ref, string $commit): void
+    {
+        $this->run(['update-ref', 'refs/hub/'.$ref, $commit]);
+    }
+
+    public function deleteBranch(string $branch, string $from): bool
+    {
+        return $this->tryRun(['update-ref', '-d', 'refs/heads/'.$branch, $from]) !== null;
+    }
+
+    /**
+     * The commits that are in one history and not in the other, newest first.
+     *
+     * @return list<array{sha: string, short: string, author_name: string, author_email: string, date: int, subject: string}>
+     */
+    public function commitsBetween(string $base, string $head, int $limit): array
+    {
+        $out = $this->run(['log', '--max-count='.$limit, '--format='.self::COMMIT, $base.'..'.$head]);
+
+        return array_values(array_filter(array_map(self::parseCommit(...), explode("\n", $out))));
+    }
+
+    public function countBetween(string $base, string $head): int
+    {
+        return (int) $this->tryRun(['rev-list', '--count', $base.'..'.$head]);
+    }
+
+    /** The whole message of a commit. */
+    public function message(string $commit): string
+    {
+        return $this->run(['log', '-1', '--format=%B', $commit]);
+    }
+
+    /** The first parent of a commit, or the empty tree for the first commit of all. */
+    public function parentOf(string $commit): string
+    {
+        return $this->tryRun(['rev-parse', '--verify', '--quiet', $commit.'^1']) ?: $this->run(['hash-object', '-t', 'tree', '--stdin'], input: '');
+    }
+
+    /** The id of a file in a commit: two commits with the same one have the same file. */
+    public function blobId(string $commit, string $path): ?string
+    {
+        return $this->tryRun(['rev-parse', '--verify', '--quiet', $commit.':'.$path]) ?: null;
+    }
+
+    /** The files that differ, with the lines added and taken away, as Diff reads them. */
+    public function numstat(string $from, string $to): string
+    {
+        return $this->run(['diff', '--no-ext-diff', '--no-textconv', '-M', '--numstat', '-z', $from, $to], trim: false);
+    }
+
+    /**
+     * The differences as text, at most this many bytes of them.
+     *
+     * @param  list<string>  $paths  only these files; for a renamed one, both its names
+     * @return array{0: string, 1: bool} the text, and whether it is all there
+     */
+    public function patch(string $from, string $to, int $bytes, int $context = 3, array $paths = []): array
+    {
+        $process = $this->process([
+            '-c', 'core.quotePath=false', 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', '-U'.$context,
+            '--src-prefix=a/', '--dst-prefix=b/', $from, $to, ...($paths === [] ? [] : ['--', ...array_map(fn (string $path) => ':(literal)'.$path, $paths)]),
+        ]);
+        $process->start();
+        $text = '';
+
+        foreach ($process->getIterator(Process::ITER_SKIP_ERR) as $chunk) {
+            $text .= $chunk;
+
+            if (strlen($text) > $bytes) {
+                $process->stop(0);
+
+                return [substr($text, 0, $bytes), false];
+            }
+        }
+
+        if (! $process->isSuccessful()) {
+            throw new GitException(trim($process->getErrorOutput()) ?: 'git diff failed.');
+        }
+
+        return [$text, true];
     }
 
     /**

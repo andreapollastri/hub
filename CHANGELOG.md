@@ -14,6 +14,12 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **Personal data**: a file with everything Hub knows about a person, and erasure from the security log.
 - The pages of a project and of a repository have tabs.
 
+### Pull requests and branches
+
+- **[Pull requests](docs/pull-requests.md)**: two branches compared, coloured changes, comments that follow their line, reviews, and a merge that keeps every commit or makes one of them.
+- **[Protected branches](docs/pull-requests.md#protected-branches)**: who pushes and who merges, how many approvals, a pipeline that has to pass, no force-push and no deletion. Git, the web editor and the pull requests keep to them.
+- The **history** of a branch, and a page for each commit with what it changed.
+
 ### Packages
 
 - **A waiting time for each package.** A new release still waits three days, or what the rules say; on the page of a mirrored package an administrator can now give it its own number of days, or [no waiting at all](docs/mirror.md#a-package-that-waits-more-less-or-not-at-all). The rules list the packages that have one.

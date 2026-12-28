@@ -174,7 +174,7 @@ A [backup on S3 or SFTP](backups.md#to-s3-or-sftp) is encrypted on this server, 
 - **No single sign-on.**
 - **Access tokens are not limited to a repository.** An access token has a level, and within it reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository, and do not read packages.
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
-- **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
+- **Branches are not protected until you say so.** Without a [rule](pull-requests.md#protected-branches), a developer can push or commit to any branch, `main` included, and can force-push. Tags have no rules.
 - **Reading is only partly in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.
 - **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 

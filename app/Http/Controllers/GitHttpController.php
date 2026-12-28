@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProjectRole;
 use App\Models\AccessToken;
 use App\Models\DeployToken;
 use App\Models\FormerAddress;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Git\BranchRules;
 use App\Services\Git\PushRecorder;
 use App\Support\TokenAuth;
 use Illuminate\Http\Request;
@@ -69,7 +71,7 @@ class GitHttpController extends Controller
                 app(AuditLog::class)->fetched($repository, $credential);
             }
 
-            return $this->backend($request, $repository, null, $suffix, false);
+            return $this->backend($request, $repository, null, null, $suffix, false);
         }
 
         $user = $credential->user;
@@ -91,7 +93,7 @@ class GitHttpController extends Controller
             app(AuditLog::class)->fetched($repository, $user);
         }
 
-        return $this->backend($request, $repository, $user, $suffix, $write && $request->isMethod('POST'));
+        return $this->backend($request, $repository, $user, $write ? $role : null, $suffix, $write && $request->isMethod('POST'));
     }
 
     /**
@@ -107,7 +109,7 @@ class GitHttpController extends Controller
         return $token;
     }
 
-    private function backend(Request $request, Repository $repository, ?User $user, string $suffix, bool $pushed): Response
+    private function backend(Request $request, Repository $repository, ?User $user, ?ProjectRole $writes, string $suffix, bool $pushed): Response
     {
         $path = $repository->storagePath();
         $protocol = (string) $request->headers->get('Git-Protocol', '');
@@ -125,7 +127,7 @@ class GitHttpController extends Controller
             'GIT_PROTOCOL' => preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : false,
             'REMOTE_USER' => $user->email ?? 'deploy-token',
             'REMOTE_ADDR' => (string) $request->ip(),
-        ]);
+        ] + ($writes === null ? BranchRules::config(['transfer.hideRefs' => 'refs/hub']) : BranchRules::environment($repository, $writes)));
 
         // Where every branch and tag is before a push, to see afterwards which ones it moved.
         $before = $pushed ? $repository->git()->refs() : [];

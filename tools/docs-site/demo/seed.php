@@ -33,12 +33,14 @@ use App\Models\Secret;
 use App\Models\User;
 use App\Services\Backups\RecoverySheet;
 use App\Services\Backups\Worker;
+use App\Services\Git\BranchRules;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Summary;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
+use App\Services\PullRequests\PullRequests;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
@@ -196,12 +198,22 @@ class RefundService
 
 PHP;
 
+// Two people who refund the same order at the same moment: the second one waits, and sees what is left
+$refundV3 = strtr($refundV2, [
+    "use App\\Models\\Refund;\n" => "use App\\Models\\Refund;\nuse Illuminate\\Support\\Facades\\DB;\n",
+    "        \$left = \$order->total - \$order->refunds()->sum('amount');\n" => "        return DB::transaction(function () use (\$order, \$amount, \$reason) {\n            \$order = Order::lockForUpdate()->findOrFail(\$order->id);\n            \$left = \$order->total - \$order->refunds()->sum('amount');\n",
+    "        \$amount ??= \$left;\n" => "            \$amount ??= \$left;\n",
+    "        if (\$amount < 1 || \$amount > \$left) {\n            throw new InvalidArgumentException(\"Cannot refund {\$amount}: {\$left} left on order {\$order->number}.\");\n        }\n" => "            if (\$amount < 1 || \$amount > \$left) {\n                throw new InvalidArgumentException(\"Cannot refund {\$amount}: {\$left} left on order {\$order->number}.\");\n            }\n",
+    "        \$charge = " => "            \$charge = ",
+    "        return \$order->refunds()->create([\n            'amount' => \$amount,\n            'reason' => \$reason,\n            'gateway_id' => \$charge['id'],\n            'refunded_at' => now(),\n        ]);\n" => "            return \$order->refunds()->create([\n                'amount' => \$amount,\n                'reason' => \$reason,\n                'gateway_id' => \$charge['id'],\n                'refunded_at' => now(),\n            ]);\n        });\n",
+]);
+
 $readme = static fn (bool $refunds): string => "# shop-api\n\nThe REST API of the Acme shop: orders, payments and refunds.\n\n## Endpoints\n\n"
     ."| Method | Path | What it does |\n| --- | --- | --- |\n| GET | `/api/orders` | The orders of the signed-in customer |\n| POST | `/api/orders` | Place an order |\n"
     .($refunds ? "| POST | `/api/orders/{order}/refunds` | Refund an order, in full or in part |\n" : '')
     ."\n## Tests\n\n```sh\ncomposer test\n```\n";
 
-$shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $marco, $refundV1, $refundV2, $readme): void {
+$shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $marco, $refundV1, $refundV2, $refundV3, $readme): void {
     $commit($dir, $marco, 21 * 1440, 'Initial commit', [
         'README.md' => $readme(false),
         '.gitignore' => "/vendor\n/node_modules\n.env\n.phpunit.cache\n",
@@ -238,6 +250,7 @@ $shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $ma
     $commit($dir, $marco, 75, 'Give the gateway fifteen seconds', ['config/shop.php' => "<?php\n\nreturn [\n    'currency' => 'EUR',\n\n    'gateway' => [\n        'url' => env('GATEWAY_URL', 'https://pay.example.com/v1'),\n        'key' => env('GATEWAY_KEY'),\n        'timeout' => 15,\n    ],\n];\n"]);
     $git($dir, ['checkout', '-q', '-b', 'feature/partial-refunds', 'main']);
     $commit($dir, $sara, 40, 'Test several partial refunds on one order', ['tests/Feature/PartialRefundTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse App\\Models\\Order;\nuse Tests\\TestCase;\n\nclass PartialRefundTest extends TestCase\n{\n    public function test_refunds_add_up_to_the_total_and_no_further(): void\n    {\n        \$order = Order::factory()->paid(4990)->create();\n\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\", ['amount' => 3000])->assertCreated();\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\", ['amount' => 3000])->assertUnprocessable();\n    }\n}\n"]);
+    $commit($dir, $sara, 38, 'Lock the order while it is refunded', ['app/Services/RefundService.php' => $refundV3]);
     $git($dir, ['checkout', '-q', '-b', 'hotfix/vat-rounding', 'main']);
     $commit($dir, $andrea, 26, 'Round VAT half up, to the cent', ['app/Services/Vat.php' => "<?php\n\nnamespace App\\Services;\n\nclass Vat\n{\n    public static function of(int \$net, float \$rate): int\n    {\n        return (int) round(\$net * \$rate, 0, PHP_ROUND_HALF_UP);\n    }\n}\n"]);
     $git($dir, ['checkout', '-q', 'main']);
@@ -380,6 +393,30 @@ $run('main', $sara, 'push', 189, 'passed', ['build' => 39, 'test' => 12, 'qualit
 $run('develop', $marco, 'push', 74, 'passed', ['build' => 36, 'test' => 12, 'quality' => 7, 'security' => 5]);
 $run('feature/partial-refunds', $sara, 'push', 39, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
 $run('hotfix/vat-rounding', $andrea, 'push', 25, 'passed', ['build' => 38, 'test' => 12, 'quality' => 6, 'security' => 5]);
+
+// ------------------------------------------------------------------ the rules of main, and the pull requests
+
+$rules = app(BranchRules::class);
+$rules->save($api, null, ['pattern' => 'main', 'push' => 'nobody', 'merge' => 'maintainer', 'approvals' => 1, 'pipeline' => true], $andrea);
+$rules->save($api, null, ['pattern' => 'release/*', 'push' => 'maintainer', 'merge' => 'maintainer'], $andrea);
+$pulls = app(PullRequests::class);
+$at = static function (int $minutesAgo, Closure $do): mixed {
+    Date::setTestNow(now()->subMinutes($minutesAgo));
+    try {
+        return $do();
+    } finally {
+        Date::setTestNow();
+    }
+};
+
+$at(72, fn () => $pulls->open($api, $marco, ['title' => 'Give the gateway fifteen seconds', 'source' => 'develop', 'target' => 'main', 'draft' => true]));
+$partial = $at(37, fn () => $pulls->open($api, $sara, ['title' => 'Several partial refunds on one order', 'source' => 'feature/partial-refunds', 'target' => 'main', 'reviewers' => [$marco->id, $andrea->id],
+    'description' => "The shop refunds **one item at a time**, so an order gets more refunds than one.\n\n- the sum never goes past what was paid;\n- `RefundService` locks the order, so two people cannot refund the same money twice."]));
+$vat = $at(24, fn () => $pulls->open($api, $andrea, ['title' => 'Round VAT half up, to the cent', 'source' => 'hotfix/vat-rounding', 'target' => 'main', 'reviewers' => [$marco->id], 'description' => 'What the tax office does. `0.5` goes up.']));
+$question = $at(31, fn () => $pulls->comment($partial, $marco, ['body' => 'What happens to the refund at the gateway if saving ours fails after it?', 'path' => 'app/Services/RefundService.php', 'side' => 'new', 'line' => 28]));
+$at(20, fn () => $pulls->comment($partial, $sara, ['body' => 'Good point: I pass the id of our row as the idempotency key, so asking again does not pay twice. Pushing it after lunch.', 'thread_id' => $question->id]));
+$at(18, fn () => $pulls->review($partial, $marco, ['verdict' => 'changes', 'body' => 'The lock is right. Let us close the question on the gateway first, and Pint has something to say.']));
+$at(9, fn () => $pulls->review($vat, $marco, ['verdict' => 'approved']));
 
 // ------------------------------------------------------------------ the registry: private packages, mirrors, the rules
 

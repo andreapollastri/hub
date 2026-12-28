@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\FormerAddress;
 use App\Models\SshKey;
 use App\Services\Audit\AuditLog;
+use App\Services\Git\BranchRules;
 use App\Services\Git\PushRecorder;
 use App\Services\Ssh\GitCommand;
 use App\Services\Ssh\GitProcess;
@@ -72,7 +73,8 @@ class SshServe extends Command
 
         $protocol = (string) getenv('GIT_PROTOCOL');
         $before = $command->writes() ? $repository->git()->refs() : [];
-        $code = $git->run($command->program, $repository->storagePath(), preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : '');
+        $code = $git->run($command->program, $repository->storagePath(), preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : '',
+            $command->writes() ? BranchRules::environment($repository, $role) : BranchRules::config(['transfer.hideRefs' => 'refs/hub']));
 
         // A push that was refused for one branch may have moved another: look at the refs, not at the code.
         if ($command->writes() && $repository->git()->refs() !== $before) {

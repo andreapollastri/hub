@@ -1,3 +1,4 @@
+import { BranchRules } from '@/components/branch-rules';
 import { DeleteByName } from '@/components/delete-by-name';
 import InputError from '@/components/input-error';
 import { NotAMember } from '@/components/project';
@@ -9,17 +10,18 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { plural, urls } from '@/lib/hub';
-import { type Option, type RepositoryPageProps } from '@/types/hub';
+import { type BranchRule, type Option, type RepositoryPageProps } from '@/types/hub';
 import { Head, useForm } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
 
 interface Props extends RepositoryPageProps {
     branches: string[];
     targets: Option[];
+    rules: BranchRule[];
     counts: { pipelines: number; packages: number; webhooks: number; deploy_tokens: number };
 }
 
-export default function RepositorySettings({ project, repository, can, branches, targets, counts }: Props) {
+export default function RepositorySettings({ project, repository, can, branches, targets, rules, counts }: Props) {
     const url = urls.repositorySettings(project.slug, repository.slug);
     const form = useForm({ name: repository.slug, description: repository.description ?? '', default_branch: repository.default_branch });
     // The server derives the address from the name and reports problems under "slug".
@@ -114,6 +116,8 @@ export default function RepositorySettings({ project, repository, can, branches,
                             </form>
                         </CardContent>
                     </Card>
+
+                    <BranchRules rules={rules} url={`${url}/branches`} own={can.own} branches={branches} main={repository.default_branch} />
 
                     {can.own && (
                         <>

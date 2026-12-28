@@ -17,6 +17,8 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Code browser** | Branches, directories with the last commit of every entry, files with syntax highlighting. | [Code browser and ZIP downloads](#code-browser-and-zip-downloads) |
 | **ZIP downloads** | Any branch, tag or commit as an archive. | [Code browser and ZIP downloads](#zip-downloads) |
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
+| **Pull requests** | Changes seen in colour, discussed line by line, reviewed and merged, with the state of the pipeline. | [Pull requests](docs/pull-requests.md) |
+| **Protected branches** | Who pushes to `main` and who merges into it, how many approvals, a pipeline that passed. Git itself refuses the rest. | [Protected branches](docs/pull-requests.md#protected-branches) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
 | **People** | Invitations, a table of who reaches which project, and accounts that can be suspended, helped back in or deleted, for administrators. | [People](docs/people.md) |
@@ -35,7 +37,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 
 ### What is not built yet
 
-Pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, protected branches and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Releases decided by Hub, security scans of your own code on every push, GitHub sync and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -321,7 +323,7 @@ Every member can download, reporters included.
 Write a commit message, then choose where the commit goes:
 
 - **Commit directly to the branch** you are on.
-- **Create a new branch for this commit**. Hub suggests a name; the branch starts from the commit the editor was opened on.
+- **Create a new branch for this commit**. Hub suggests a name; the branch starts from the commit the editor was opened on. From there it can go on to a [pull request](docs/pull-requests.md). On a [protected branch](docs/pull-requests.md#protected-branches) that does not take your commits, this is the only choice.
 
 The commit is made in your name, with the name and the email of your account.
 
@@ -392,6 +394,9 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Git/PushRecorder.php` | What happens after a push, whichever way it came |
 | `app/Http/Controllers/Api/`, `app/Http/Resources/`, `routes/api.php` | The API |
 | `app/Services/Webhooks/`, `app/Jobs/CallWebhooks.php` | What Hub sends when a branch moves, the addresses it does not call, and the calls after a push over SSH |
+| `app/Services/Git/BranchRules.php`, `resources/git-hooks/update` | Protected branches: the rules, and the hook with which Git refuses a push |
+| `app/Services/PullRequests/`, `app/Services/Git/Diff.php` | Pull requests: what happens to them, what a merge waits for, and how the changes are read |
+| `app/Services/People/` | Members, invitations and accounts |
 | `app/Services/Security/` | The second factor and the sessions |
 | `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php` | The security log, and everything it can record |
 | `app/Http/Controllers/Repository*.php` | The code browser, ZIP downloads and the web editor |

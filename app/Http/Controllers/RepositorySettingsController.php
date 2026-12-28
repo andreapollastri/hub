@@ -6,6 +6,7 @@ use App\Enums\ProjectRole;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Git\BranchRules;
 use App\Services\RepositoryEditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class RepositorySettingsController extends Controller
         return Inertia::render('repositories/settings', RepositoryController::shared($project, $repository, $role) + [
             'branches' => $repository->git()->branches(),
             'targets' => $this->targets($request->user(), $project)->map(fn (Project $target) => ['value' => $target->slug, 'label' => $target->name])->values(),
+            'rules' => $repository->branchRules->map(BranchRules::present(...)),
             'counts' => [
                 'pipelines' => $repository->pipelineRuns()->count(),
                 'packages' => $repository->packages()->count(),
@@ -67,6 +69,23 @@ class RepositorySettingsController extends Controller
         $this->editor->delete($repository, (string) $request->input('confirmation'), $request->user());
 
         return to_route($role === null ? 'projects.settings' : 'projects.show', $project);
+    }
+
+    /** A rule for the branches with a certain name, new or changed. */
+    public function protect(Request $request, Project $project, Repository $repository, BranchRules $rules, ?int $rule = null): RedirectResponse
+    {
+        $this->ownsProject($request, $project);
+        $rules->save($repository, $rule === null ? null : $repository->branchRules()->findOrFail($rule), $request->only('pattern', 'push', 'merge', 'force', 'delete', 'approvals', 'pipeline'), $request->user());
+
+        return back();
+    }
+
+    public function unprotect(Request $request, Project $project, Repository $repository, BranchRules $rules, int $rule): RedirectResponse
+    {
+        $this->ownsProject($request, $project);
+        $rules->remove($repository, $repository->branchRules()->findOrFail($rule), $request->user());
+
+        return back();
     }
 
     private function allowed(Request $request, Project $project): ?ProjectRole

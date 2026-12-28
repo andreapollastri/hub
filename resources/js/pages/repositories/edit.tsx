@@ -4,6 +4,7 @@ import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository'
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -20,17 +21,20 @@ interface Props extends RepositoryPageProps {
     base: string;
     content: string;
     suggested_branch: string;
+    /** Why this person cannot commit to this branch. */
+    protected: string | null;
 }
 
-export default function RepositoryEdit({ project, repository, can, revision, path, base, content, suggested_branch }: Props) {
+export default function RepositoryEdit({ project, repository, can, revision, path, base, content, suggested_branch, protected: refusal }: Props) {
     const name = path.split('/').pop()!;
 
-    const form = useForm<{ content: string; message: string; target: 'current' | 'new'; branch: string; base: string }>({
+    const form = useForm<{ content: string; message: string; target: 'current' | 'new'; branch: string; base: string; propose: boolean }>({
         content,
         message: `Update ${name}`,
-        target: 'current',
+        target: refusal === null ? 'current' : 'new',
         branch: suggested_branch,
         base,
+        propose: true,
     });
 
     const changed = form.data.content !== content;
@@ -93,10 +97,12 @@ export default function RepositoryEdit({ project, repository, can, revision, pat
                                 name="target"
                                 className="accent-primary size-4"
                                 checked={form.data.target === 'current'}
+                                disabled={refusal !== null}
                                 onChange={() => form.setData('target', 'current')}
                             />
                             <span>
                                 Commit directly to <span className="font-mono text-[13px]">{revision}</span>
+                                {refusal && <span className="text-muted-foreground block text-xs">{refusal}</span>}
                             </span>
                         </label>
                         <label className="flex items-center gap-2 text-sm">
@@ -120,6 +126,10 @@ export default function RepositoryEdit({ project, repository, can, revision, pat
                                     required
                                 />
                                 <InputError message={form.errors.branch} />
+                                <Label className="flex items-center gap-2 font-normal">
+                                    <Checkbox checked={form.data.propose} onCheckedChange={(checked) => form.setData('propose', checked === true)} />
+                                    Then propose it with a pull request
+                                </Label>
                             </div>
                         )}
                     </fieldset>

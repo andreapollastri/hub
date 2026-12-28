@@ -189,6 +189,7 @@ class RepositoryController extends Controller
                 'ssh_url' => SshAccess::cloneUrl($repository),
             ],
             'can' => ProjectController::abilities($role),
+            'open_pulls' => $role === null ? 0 : $repository->pullRequests()->where('status', 'open')->count(),
         ];
     }
 }

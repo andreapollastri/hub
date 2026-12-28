@@ -4,12 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\Repository;
-use App\Services\Audit\AuditLog;
+use App\Services\Git\BranchRules;
 use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
-use App\Services\Packages\Composer\ComposerPackages;
-use App\Services\Pipelines\PipelineTrigger;
-use App\Services\Webhooks\WebhookSender;
+use App\Services\Git\PushRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -32,13 +30,14 @@ class RepositoryFileController extends Controller
             'path' => $path,
             'base' => $commit,
             'content' => $content,
+            'protected' => BranchRules::refusal($repository, $role, $ref),
             'suggested_branch' => 'hub/edit-'.Str::slug(pathinfo($path, PATHINFO_FILENAME) ?: 'file').'-'.Str::lower(Str::random(4)),
         ]);
     }
 
-    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger, WebhookSender $webhooks, AuditLog $audit): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository, string $path, PushRecorder $pushes): RedirectResponse
     {
-        $this->projectRole($request, $project, 'write');
+        $role = $this->projectRole($request, $project, 'write');
         [$ref, $path] = $this->editable($repository, $path);
 
         $data = $request->validate([
@@ -57,10 +56,16 @@ class RepositoryFileController extends Controller
             throw ValidationException::withMessages(['branch' => 'This is not a valid branch name.']);
         }
 
+        if ($refusal = BranchRules::refusal($repository, $role, $branch)) {
+            throw ValidationException::withMessages([$new ? 'branch' : 'content' => $refusal]);
+        }
+
         // The edit starts from the commit the editor was opened on. For a new
         // branch that is always fine; for the current branch git refuses the
         // update when someone pushed in the meantime.
         abort_if($git->resolveCommit($data['base']) !== $data['base'], 422);
+
+        $before = $git->refs();
 
         try {
             $git->commitFile($branch, $data['base'], $path, (string) $data['content'], $data['message'], $request->user()->name, $request->user()->email, $new);
@@ -68,15 +73,11 @@ class RepositoryFileController extends Controller
             throw ValidationException::withMessages([$new && str_contains($e->getMessage(), 'branch') ? 'branch' : 'content' => $e->getMessage()]);
         }
 
-        $repository->forceFill(['pushed_at' => now()])->save();
+        // A commit from the editor is a push like any other
+        $pushes->record($repository, $request->user(), $before, 'editor');
 
-        // A commit from the editor is a push like any other.
-        if (($commit = $git->resolveCommit($branch)) !== null) {
-            $moved = [$new ? [] : ['refs/heads/'.$branch => $data['base']], ['refs/heads/'.$branch => $commit]];
-            $audit->pushed($repository, $request->user(), ...$moved);
-            rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
-            rescue(fn () => app(ComposerPackages::class)->pushed($repository));
-            $webhooks->pushedAfterResponse($repository, $request->user(), ...$moved);
+        if ($new && $request->boolean('propose')) {
+            return redirect()->to('/projects/'.$repository->fullName().'/pulls/new?'.http_build_query(['source' => $branch, 'target' => $ref]));
         }
 
         return to_route('repositories.blob', [$project, $repository, $branch.'/'.$path]);

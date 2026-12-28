@@ -44,7 +44,7 @@ export default function RepositoryBlob({ project, repository, can, branches, rev
                 </RevisionBar>
 
                 <Card className="overflow-hidden">
-                    <CommitBar commit={latest} />
+                    <CommitBar commit={latest} project={project} repository={repository} />
                     <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 border-b px-4 py-2 text-xs">
                         <span className="text-foreground font-mono text-[13px] font-medium">{name}</span>
                         {file.content !== null && <span>{plural(lines, 'line', 'lines')}</span>}
