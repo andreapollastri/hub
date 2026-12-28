@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\AccessTokenController;
 use App\Http\Controllers\Settings\ActivityController;
+use App\Http\Controllers\Settings\NotificationController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -29,6 +30,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('settings/two-factor', [SecurityController::class, 'disableTwoFactor'])->name('two-factor.disable');
         Route::delete('settings/sessions', [SecurityController::class, 'endOtherSessions'])->name('sessions.end');
     });
+
+    Route::get('settings/notifications', [NotificationController::class, 'edit'])->name('notifications.edit');
+    Route::put('settings/notifications', [NotificationController::class, 'update'])->name('notifications.update');
 
     Route::get('settings/activity', ActivityController::class)->name('activity');
 

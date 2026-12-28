@@ -19,6 +19,7 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **[Test results and remarks](pipelines.md#test-results-and-remarks)** of the checks on the page of the run and next to the lines of a pull request, and [artifacts](pipelines.md#artifacts) to download
 - **[Pull requests](pull-requests.md)**: coloured diffs, comments on the lines, reviews, and the merge, with the state of the pipeline
 - **[Protected branches](pull-requests.md#protected-branches)**: who pushes, who merges, approvals, a pipeline that passed, no rewriting
+- **[Notifications](notifications.md)** by email about reviews, pull requests and pipelines, chosen by each person
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
 - **Webhooks**, signed, in the format of GitHub, for pushes, pipelines and pull requests
 - **Deploy tokens**, which read one repository, for the servers that deploy it
@@ -54,10 +55,6 @@ Secrets left in the code and risky patterns in your own repositories, found on e
 #### GitHub sync, and the rest of the API
 
 A mirror towards GitHub, to keep open-source projects there while working here. An API for everything the interface does.
-
-#### Notifications
-
-By email, about pipelines and what happens in a project. Today one is sent when a password is reset, and when the backups stop working.
 
 ## The design preview
 

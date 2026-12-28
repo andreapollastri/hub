@@ -31,6 +31,7 @@ final class PersonalData
                 'created_at' => $user->created_at?->toIso8601ZuluString(),
                 'last_active_at' => $user->last_active_at?->toIso8601ZuluString(),
                 'suspended_at' => $user->suspended_at?->toIso8601ZuluString(),
+                'notifications' => $user->notices,
                 'two_factor_since' => $user->two_factor_confirmed_at?->toIso8601ZuluString(),
             ],
             'projects' => $user->projects()->orderBy('slug')->get()->map(fn ($project) => ['project' => $project->slug, 'role' => $project->pivot->role, 'since' => $project->pivot->created_at?->toIso8601ZuluString()])->all(),

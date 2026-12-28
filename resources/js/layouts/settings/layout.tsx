@@ -32,6 +32,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Notifications',
+        url: '/settings/notifications',
+        icon: null,
+    },
+    {
         title: 'Activity',
         url: '/settings/activity',
         icon: null,

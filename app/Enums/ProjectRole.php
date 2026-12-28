@@ -39,4 +39,10 @@ enum ProjectRole: string
     {
         return ucfirst($this->value);
     }
+
+    /** For a sentence: "an owner", "a developer". */
+    public function withArticle(): string
+    {
+        return ($this === self::Owner ? 'an ' : 'a ').$this->value;
+    }
 }

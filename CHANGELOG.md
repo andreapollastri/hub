@@ -20,6 +20,10 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **[Protected branches](docs/pull-requests.md#protected-branches)**: who pushes and who merges, how many approvals, a pipeline that has to pass, no force-push and no deletion. Git, the web editor and the pull requests keep to them.
 - The **history** of a branch, and a page for each commit with what it changed.
 
+### Notifications
+
+- **[By email](docs/notifications.md)**: reviews asked for, answers in a pull request, pipelines that break or work again, a new role in a project. Everybody chooses which and from which projects, and one conversation is one email. It takes [a mailer](docs/production.md#mail).
+
 ### Pipelines
 
 - **[By the clock](docs/pipelines.md#by-the-clock)**: `schedule: 0 3 * * *` in the `.hub.yml` of the default branch.

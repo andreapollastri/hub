@@ -4,6 +4,7 @@ namespace App\Services\People;
 
 use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
+use App\Events\MembershipChanged;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
@@ -41,6 +42,7 @@ final class Memberships
             $this->keepAnOwner($project, $user, 'member');
             $project->members()->detach($user);
             $this->audit->record(AuditAction::MemberRemoved, $by, $project, $user->is($by) ? 'Left ('.$role->value.')' : $user->name.' ('.$role->value.')', person: $user);
+            rescue(fn () => MembershipChanged::dispatch($project, $user, $role, null, $by));
         });
     }
 

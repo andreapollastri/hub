@@ -130,7 +130,7 @@ final class PullRequests
         $pull->unsetRelation('reviewers');
 
         if ($new->isNotEmpty() && ! $quietly) {
-            $pull->note('asked', $by, ['people' => $new->pluck('name')->all()]);
+            $pull->note('asked', $by, ['people' => $new->pluck('name')->all(), 'ids' => $new->modelKeys()]);
         }
     }
 

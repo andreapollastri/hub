@@ -26,6 +26,7 @@ return (static function (): array {
         'file:docs/git.md' => ['/docs/git/', 'Clone and push', 'Over HTTPS with an access token, or over SSH with a key, step by step.'],
         'Access tokens' => ['/docs/tokens/', 'Access tokens', 'A password for a program: shown once, stored as a hash, with a level and an expiration, revoked in one click.'],
         'Code browser and ZIP downloads' => ['/docs/code/', 'Code browser and ZIP downloads', 'Branches, the last commit of every entry, highlighted files, and any revision as an archive.'],
+        'file:docs/notifications.md' => ['/docs/notifications/', 'Notifications', 'The emails about reviews, pull requests and pipelines, and how everybody chooses their own.'],
         'file:docs/pull-requests.md' => ['/docs/pull-requests/', 'Pull requests', 'Changes seen, discussed line by line and merged, and the branches that ask for it.'],
         'Web editor' => ['/docs/editor/', 'Web editor', 'Edit a file in the browser and commit to the current branch or to a new one.'],
         'file:docs/pipelines.md' => ['/docs/pipelines/', 'Pipelines', 'A <code>.hub.yml</code> in the repository, and every push runs its stages, each job in a fresh Docker container.'],

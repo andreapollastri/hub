@@ -18,6 +18,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **ZIP downloads** | Any branch, tag or commit as an archive. | [Code browser and ZIP downloads](#zip-downloads) |
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
 | **Pull requests** | Changes seen in colour, discussed line by line, reviewed and merged, with the state of the pipeline. | [Pull requests](docs/pull-requests.md) |
+| **Notifications** | An email when somebody asks for a review, answers, or a pipeline breaks. Everybody chooses their own. | [Notifications](docs/notifications.md) |
 | **Protected branches** | Who pushes to `main` and who merges into it, how many approvals, a pipeline that passed. Git itself refuses the rest. | [Protected branches](docs/pull-requests.md#protected-branches) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |

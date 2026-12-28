@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
 
 ## Accounts
 
@@ -143,6 +143,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | The key of the authenticator app (encrypted) and the hashes of the recovery codes | The database | The second factor is turned off, or the account is deleted |
 | The security log: name, action, IP address, browser | The database | A year, or `HUB_AUDIT_DAYS` |
 | Who added a webhook or a deploy token | The database | It is deleted, or the account is |
+| What they want to hear of by email, and the emails that wait to leave | The database | The account is deleted; an email, when it leaves or after a day |
 | Membership and role in each project | The database | The account is deleted |
 | An invitation: email address, projects, who made it | The database | It is accepted or withdrawn |
 | Name and email address in commits | The repositories | For as long as the history exists |

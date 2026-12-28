@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\NoticeTopic;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -48,6 +49,7 @@ class User extends Authenticatable implements PasskeyUser
         'two_factor_last_used',
         'suspended_at',
         'last_active_at',
+        'notices',
     ];
 
     /**
@@ -66,6 +68,7 @@ class User extends Authenticatable implements PasskeyUser
             'is_admin' => 'boolean',
             'suspended_at' => 'datetime',
             'last_active_at' => 'datetime',
+            'notices' => 'array',
         ];
     }
 
@@ -94,6 +97,14 @@ class User extends Authenticatable implements PasskeyUser
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;
+    }
+
+    /** Whether they want an email about something, in general or when it happens in this project. */
+    public function hearsOf(NoticeTopic $topic, ?Project $project = null): bool
+    {
+        $quiet = $project !== null && $topic !== NoticeTopic::Membership && in_array($project->id, $this->notices['muted'] ?? [], true);
+
+        return ! $quiet && ($this->notices['topics'][$topic->value] ?? $topic->isOnByDefault());
     }
 
     /** Remember that the person was here, every five minutes at most. */
