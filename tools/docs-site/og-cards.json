@@ -84,6 +84,18 @@
         "path": "/docs/packages/"
     },
     {
+        "slug": "webhooks",
+        "title": "Webhooks and deploy tokens",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/webhooks/"
+    },
+    {
+        "slug": "api",
+        "title": "API",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/api/"
+    },
+    {
         "slug": "configuration",
         "title": "Configuration",
         "kicker": "Docs · Run",
@@ -116,7 +128,7 @@
     {
         "slug": "cipi",
         "title": "Deploying with Cipi",
-        "kicker": "Docs · Project",
+        "kicker": "Docs · Using Hub",
         "path": "/docs/cipi/"
     },
     {

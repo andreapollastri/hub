@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AccessToken;
+use App\Models\DeployToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Services\Webhooks\WebhookSender;
 use App\Support\TokenAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +20,8 @@ use Symfony\Component\Process\Process;
  * Git over HTTPS: clone, fetch and push.
  *
  * The request is authenticated with an access token, checked against the
- * project's members, and then handed to `git http-backend`, which speaks the
+ * project's members, or with a deploy token, which reads the one repository
+ * it was made for. Then it is handed to `git http-backend`, which speaks the
  * smart HTTP protocol. Responses are streamed, so packs never sit in memory.
  */
 class GitHttpController extends Controller
@@ -39,14 +43,26 @@ class GitHttpController extends Controller
 
     private function serve(Request $request, string $projectSlug, string $repositorySlug, string $suffix, bool $write): Response
     {
-        $user = $this->authenticate($request);
+        $credential = $this->authenticate($request);
 
-        if ($user === null) {
+        if ($credential === null) {
             return $this->plain('Sign in with an access token as the password.', 401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
 
         $project = Project::where('slug', $projectSlug)->first();
         $repository = $project?->repositories()->where('slug', substr($repositorySlug, 0, -4))->first();
+
+        if ($credential instanceof DeployToken) {
+            if ($repository === null || $credential->repository_id !== $repository->id) {
+                return $this->plain('Repository not found.', 404);
+            }
+
+            return $write
+                ? $this->plain('A deploy token can read this repository, not push to it.', 403)
+                : $this->backend($request, $repository, null, $suffix, false);
+        }
+
+        $user = $credential->user;
         $role = $project?->roleOf($user);
 
         if ($repository === null || $role === null) {
@@ -64,12 +80,16 @@ class GitHttpController extends Controller
      * The token is sent as the password; the user name is ignored. A token in
      * the user name with an empty password works too, as with other hosts.
      */
-    private function authenticate(Request $request): ?User
+    private function authenticate(Request $request): AccessToken|DeployToken|null
     {
-        return TokenAuth::user($request);
+        $plain = TokenAuth::plain($request);
+        $token = AccessToken::findUsable($plain) ?? DeployToken::findUsable($plain);
+        $token?->touchLastUsed();
+
+        return $token;
     }
 
-    private function backend(Request $request, Repository $repository, User $user, string $suffix, bool $pushed): Response
+    private function backend(Request $request, Repository $repository, ?User $user, string $suffix, bool $pushed): Response
     {
         $path = $repository->storagePath();
         $protocol = (string) $request->headers->get('Git-Protocol', '');
@@ -85,12 +105,12 @@ class GitHttpController extends Controller
             'CONTENT_LENGTH' => false,
             'HTTP_CONTENT_ENCODING' => $encoding !== '' ? $encoding : false,
             'GIT_PROTOCOL' => preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : false,
-            'REMOTE_USER' => $user->email,
+            'REMOTE_USER' => $user->email ?? 'deploy-token',
             'REMOTE_ADDR' => (string) $request->ip(),
         ]);
 
         // Where every branch and tag is before a push, to see afterwards which ones it moved.
-        $before = $pushed && PipelineTrigger::enabled() ? $repository->git()->refs() : null;
+        $before = $pushed && (PipelineTrigger::enabled() || $repository->webhooks()->exists()) ? $repository->git()->refs() : null;
 
         $process->setInput($request->getContent(true));
         $process->setTimeout(3600);
@@ -158,7 +178,9 @@ class GitHttpController extends Controller
 
                 if ($before !== null) {
                     // The push is done and answered: a pipeline that cannot start must not turn it into an error.
-                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $repository->git()->refs()));
+                    $after = $repository->git()->refs();
+                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $after));
+                    app(WebhookSender::class)->pushedAfterResponse($repository, $user, $before, $after);
                 }
             }
         }, $status, $headers);

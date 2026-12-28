@@ -31,10 +31,10 @@ git config --global credential.helper manager       # Windows, Git Credential Ma
 git config --global credential.helper cache         # Linux: in memory, for a while
 ```
 
-On a server, a script can pass the token from the environment. Give that script a token of its own, with an expiration, so it can be revoked without touching anybody's laptop:
+On a server, use a [deploy token](webhooks.md#deploy-tokens) instead: it reads one repository and nothing else, and it can be deleted without touching anybody's laptop. A script can pass it from the environment:
 
 ```sh
-git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
+git clone "https://deploy:${HUB_DEPLOY_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
 ```
 
 ## Who can do what
@@ -43,6 +43,7 @@ git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.gi
 | --- | --- | --- |
 | Reporter | Yes | No |
 | Developer, maintainer, owner | Yes | Yes |
+| A deploy token | Yes, its repository only | No |
 
 ## When Git says no
 
@@ -50,13 +51,13 @@ git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.gi
 | --- | --- |
 | `Authentication failed` | No token, a wrong one, or one that expired or was revoked |
 | `repository … not found` | The repository does not exist, or you are not a member of its project. Hub does not say which of the two. |
-| `The requested URL returned error: 403` | The token is fine, but its owner is a reporter in this project and cannot push |
+| `The requested URL returned error: 403` | The token is fine, but its owner is a reporter in this project and cannot push, or it is a deploy token |
 
 ## Under the hood
 
 Hub answers three addresses per repository: `info/refs`, `git-upload-pack` for clones and fetches, and `git-receive-pack` for pushes. For each request it checks the token and the role, then runs `git http-backend` on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
 
-After a push, Hub records when it happened. After the first push, it points the repository at a branch that exists.
+After a push, Hub records when it happened, starts the [pipelines](pipelines.md) and calls the [webhooks](webhooks.md). After the first push, it points the repository at a branch that exists.
 
 ## Large pushes
 

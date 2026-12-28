@@ -53,6 +53,35 @@ class Repository extends Model
     }
 
     /**
+     * @return HasMany<DeployToken, $this>
+     */
+    public function deployTokens(): HasMany
+    {
+        return $this->hasMany(DeployToken::class);
+    }
+
+    /**
+     * @return HasMany<Webhook, $this>
+     */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(Webhook::class);
+    }
+
+    /**
+     * "acme-shop/shop-api": how the API and the webhooks name a repository.
+     */
+    public function fullName(): string
+    {
+        return $this->project->slug.'/'.$this->slug;
+    }
+
+    public function cloneUrl(): string
+    {
+        return url('/git/'.$this->fullName().'.git');
+    }
+
+    /**
      * Absolute path of the bare repository on disk. The path never contains
      * the project or repository name, so renames do not move anything.
      */

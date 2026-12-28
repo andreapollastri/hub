@@ -3,6 +3,7 @@ import {
     CloneDialog,
     CommitBar,
     DownloadZipButton,
+    IntegrationsButton,
     PipelinesButton,
     repositoryBreadcrumbs,
     RepositoryTitle,
@@ -25,7 +26,7 @@ interface Props extends RepositoryPageProps {
     latest: Commit | null;
 }
 
-export default function RepositoryShow({ project, repository, empty, branches, revision, path, entries, latest }: Props) {
+export default function RepositoryShow({ project, repository, can, empty, branches, revision, path, entries, latest }: Props) {
     const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 
     return (
@@ -34,6 +35,7 @@ export default function RepositoryShow({ project, repository, empty, branches, r
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <RepositoryTitle project={project} repository={repository}>
                     <PipelinesButton project={project} repository={repository} />
+                    {can.manage && <IntegrationsButton project={project} repository={repository} />}
                     <CloneDialog repository={repository} />
                     {!empty && <DownloadZipButton project={project} repository={repository} revision={revision} />}
                 </RepositoryTitle>

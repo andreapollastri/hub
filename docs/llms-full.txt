@@ -6,12 +6,12 @@ Source: https://hub.web.ap.it/
 
 URL: https://hub.web.ap.it/
 
-Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, and a private registry for Composer and npm that mirrors public packages and scans them before it serves them. Pull requests and deploys with Cipi are on the roadmap.
+Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, a private registry for Composer and npm that mirrors public packages and scans them before it serves them, an API, and signed webhooks that deploy to Cipi. Pull requests are on the roadmap.
 
 PreviewProjects, Git over HTTPS, code browser, web editor and pipelines work today
  Your code.On your server.
 
- Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser, a web editor, pipelines for PHP and a private registry for Composer and npm that scans what it mirrors, today. Pull requests and zero-downtime deploys with Cipi are on the way.
+ Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser, a web editor, pipelines for PHP, a private registry for Composer and npm that scans what it mirrors, and deploys to Cipi on every push, today. Pull requests are on the way.
 
  Install Hub
  Watch it work
@@ -248,13 +248,13 @@ Nothing exotic to keep alive: PHP, Git, and two things to back up.
 
 Works withMade to sit next to
 the tools you host yourself
-Hub speaks standard Git, and its pipelines run Checkpoint. The other connectors to the family are designed, and labelled here for what they are.
+Hub speaks standard Git, a push deploys to your Cipi servers, and its pipelines run Checkpoint. What is still a design is labelled as one.
 
  Any Git client
 Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.
 Git over HTTPS Cipi
-Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.
-The design of the integration Checkpoint
+Today: connect a server with a token, and a push deploys there with zero downtime, through a read-only deploy token and a signed webhook that Cipi adds by itself. Planned: Hub decides when a release goes out.
+Connect a server Checkpoint
 Today: the checkpoint step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub's own, with the findings of every repository over time.
 The steps of a pipeline
 
@@ -306,7 +306,7 @@ One command on a fresh Ubuntu server, as root. It asks for the domain and the fi
 Is Hub free?
 Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.
 How is it different from Gitea, Forgejo or GitLab?
-They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pipelines made for PHP and a registry for Composer and npm that scans what it mirrors, which it has, and deploys with Cipi, which are planned and not built.
+They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pipelines made for PHP and a registry for Composer and npm that scans what it mirrors, and pushes that deploy to your servers with Cipi.
 Where is my code stored?
 In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: how it works.
 How do people sign in to Git?
@@ -355,10 +355,14 @@ PipelinesA .hub.yml in the repository, and every push runs its stages: Composer,
 SecretsValues the pipelines of a project need, stored encrypted and never shown again.Secrets
 Private packagesA Composer repository and an npm registry on your server. A repository with a composer.json is a package, its tags the versions; npm packages are sent with npm publish.Packages
 Mirror of the public registriesA public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served.Mirrored packages
+WebhooksHub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub.Webhooks and deploy tokens
+Deploy tokensA key for a server: it reads one repository and nothing else.Webhooks and deploy tokens
+APIProjects, repositories, webhooks and deploy tokens, with an access token.API
+CipiA server connected with a token deploys on every push.Deploying with Cipi
 
 What is not built yet
 
-Git over SSH, pull requests, deployments through Cipi, security scans of your own code on every push, GitHub sync, webhooks, the public API, the audit log, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
+Git over SSH, pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
 
 ---
 
@@ -588,29 +592,30 @@ git config --global credential.helper osxkeychain # macOS
 git config --global credential.helper manager # Windows, Git Credential Manager
 git config --global credential.helper cache # Linux: in memory, for a while
 
-On a server, a script can pass the token from the environment. Give that script a token of its own, with an expiration, so it can be revoked without touching anybody's laptop:
+On a server, use a deploy token instead: it reads one repository and nothing else, and it can be deleted without touching anybody's laptop. A script can pass it from the environment:
 
 Terminal
-git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
+git clone "https://deploy:${HUB_DEPLOY_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
 
 Who can do what
 
 RoleClone and fetchPush
 ReporterYesNo
 Developer, maintainer, ownerYesYes
+A deploy tokenYes, its repository onlyNo
 
 When Git says no
 
 What you seeWhy
 Authentication failedNo token, a wrong one, or one that expired or was revoked
 repository … not foundThe repository does not exist, or you are not a member of its project. Hub does not say which of the two.
-The requested URL returned error: 403The token is fine, but its owner is a reporter in this project and cannot push
+The requested URL returned error: 403The token is fine, but its owner is a reporter in this project and cannot push, or it is a deploy token
 
 Under the hood
 
 Hub answers three addresses per repository: info/refs, git-upload-pack for clones and fetches, and git-receive-pack for pushes. For each request it checks the token and the role, then runs git http-backend on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
 
-After a push, Hub records when it happened. After the first push, it points the repository at a branch that exists.
+After a push, Hub records when it happened, starts the pipelines and calls the webhooks. After the first push, it points the repository at a branch that exists.
 
 Large pushes
 
@@ -636,7 +641,9 @@ Settings › Access tokens: a name that says where the token will live (a laptop
 
 What a token can do
 
-Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. The same token is what Composer and npm send to the package registry: it installs the private packages of your projects and the mirrored ones, and publishes where you are a developer or more. A token does not sign in to the web interface. Tokens limited to one repository or to reading are on the roadmap.
+Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. The same token is what Composer and npm send to the package registry: it installs the private packages of your projects and the mirrored ones, and publishes where you are a developer or more. With Use the API too ticked, the token also works for the API, with your role in each project. A token does not sign in to the web interface.
+
+For a server that deploys, a deploy token is a better fit: it reads one repository and nothing else.
 
 Revoking
 
@@ -869,7 +876,7 @@ HUB_PIPELINES_EXECUTORdockerlocal runs the steps on the machine itself, with not
 
 What is not there yet
 
-Deployments. The deploy: section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: deploying with Cipi is designed, not built. The page of a run says so.
+Deployments. The deploy: section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: releases decided by Hub are designed, not built. A push can deploy already, with a webhook. The page of a run says so.
 Checks on pull requests, because there are no pull requests yet
 Scheduled runs (a nightly scan)
 Artifacts to download from a run, and test results shown outside the log
@@ -1132,6 +1139,177 @@ Rules about licences.
 
 ---
 
+# Webhooks and deploy tokens
+
+URL: https://hub.web.ap.it/docs/webhooks/
+
+How a server reads one repository, and how Hub tells it that the code changed.
+
+Two things connect a repository to a server that deploys it: a deploy token, with which the server reads the code, and a webhook, with which Hub tells the server that the code changed. Owners and maintainers find both under Integrations, on the page of the repository.
+
+A server with Cipi adds them by itself.
+
+Deploy tokens
+
+A deploy token clones and fetches one repository. It does not push, it does not open the other repositories of the project, and it does not work with the API.
+
+Integrations › Create a deploy token: a name that says which server will use it. The token starts with hub_dep_ and is shown once; Hub stores only its hash. Use it as the password, with any user name:
+
+Terminal
+git clone https://hub.example.com/git/acme-shop/shop-api.git
+
+Text
+Username for 'https://hub.example.com': server
+Password for 'https://server@hub.example.com': hub_dep_…
+
+It belongs to the repository, not to a person: it keeps working when whoever made it leaves the project. Delete stops it at once. The list says when each one was last used.
+
+An access token works on a server too, but it carries the rights of a person in every project of theirs. For a server, a deploy token is the right size.
+
+Webhooks
+
+Hub calls a webhook when a branch or a tag of the repository is created, moves or is deleted: after a push, and after a commit from the web editor.
+
+Integrations › Add a webhook asks for two things, and both come from the tool that receives the call:
+
+Address: it starts with https:// and is on the public internet.
+Secret: at least 16 characters. It signs every call. It is stored encrypted and never shown again.
+
+Test calls the address at once, with a ping, and the list shows what it answered. Next to every webhook is the outcome of its last call: the status, or why there was no answer.
+
+What Hub sends
+
+A POST with a JSON body, one for each branch or tag that moved, ten at most for one push. The format is the one of GitHub, so what receives GitHub's webhooks receives Hub's.
+
+HeaderValue
+X-GitHub-Event, X-Hub-Eventpush, or ping for a test
+X-Hub-Signature-256sha256= and the HMAC-SHA256 of the body, with the secret as the key
+X-GitHub-Delivery, X-Hub-DeliveryAn identifier of the call
+
+JSON
+{
+ "ref": "refs/heads/main",
+ "before": "5f0c2a9d1e7b4c3a8f6e0d2b9c7a1e4f3b5d6c80",
+ "after": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+ "created": false,
+ "deleted": false,
+ "repository": {
+ "id": 1,
+ "name": "shop-api",
+ "full_name": "acme-shop/shop-api",
+ "private": true,
+ "default_branch": "main",
+ "html_url": "https://hub.example.com/projects/acme-shop/shop-api",
+ "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git"
+ },
+ "pusher": { "name": "Sara Conti" },
+ "head_commit": {
+ "id": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+ "message": "Add a file",
+ "timestamp": "2026-12-28T17:54:57Z",
+ "url": "https://hub.example.com/projects/acme-shop/shop-api/tree/8c6dc74266078d5bf17525ce13721761b4f85c54",
+ "author": { "name": "Sara Conti" }
+ }
+}
+
+For a branch that was created, before is forty zeros; for one that was deleted, after is, and head_commit is null. The body carries names and no email address.
+
+Checking the signature
+
+Compute it on the body as it came, before parsing it, and compare in constant time:
+
+PHP
+$expected = 'sha256='.hash_hmac('sha256', $request->getContent(), config('services.hub.secret'));
+
+abort_unless(hash_equals($expected, (string) $request->header('X-Hub-Signature-256')), 403);
+
+When a call goes out
+
+After the push is answered: whoever pushed does not wait for it. All the webhooks of the repository are called at the same time, and each has ten seconds. A call that fails is not repeated: the list says why, and Test or the next push tries again.
+
+Addresses Hub does not call
+
+The call leaves from the server of Hub, so Hub refuses an address that only that server could reach: localhost, private networks, the metadata address of a cloud provider, and names that point to any of them. It calls the address it checked, whatever the DNS says a moment later, and it does not follow redirects.
+
+If the servers to call are on your own network, HUB_WEBHOOKS_ALLOW_PRIVATE=true lifts the refusal, for http:// addresses too. Whoever manages a repository can then make Hub call the machines of that network.
+
+Settings
+
+SettingDefaultWhat it is
+HUB_WEBHOOKS_ALLOW_PRIVATEfalseWhether webhooks may call private addresses, and http:// ones
+HUB_WEBHOOKS_TIMEOUT10Seconds a call may take
+
+---
+
+# API
+
+URL: https://hub.web.ap.it/docs/api/
+
+Projects, repositories, webhooks and deploy tokens, with an access token.
+
+A small REST API for the tools that work with your repositories: a deploy script, a panel, a server with Cipi. It lists projects and repositories, and manages webhooks and deploy tokens. It does not do everything the interface does: creating projects and repositories, for one, is still a matter of the browser.
+
+Signing in
+
+With an access token made for it: tick Use the API too when you create one. A token made without it, for Git and packages, is refused, and so is a deploy token.
+
+Terminal
+curl -H "Authorization: Bearer ${HUB_TOKEN}" https://hub.example.com/api/v1/repositories
+
+The token has your role in each project, no more: a reporter reads, an owner or a maintainer also manages deploy tokens and webhooks. What you are not a member of answers 404, like what does not exist.
+
+Addresses
+
+All under /api/v1. A repository is {project}/{repository}, as in its Git address without .git.
+
+RequestWhat it doesWho
+GET /userWhose token this isEverybody
+GET /projectsYour projects, with your roleEverybody
+GET /repositoriesThe repositories of your projectsEverybody
+GET /repositories/{project}/{repository}One repositoryMembers
+GET /repositories/{project}/{repository}/branchesIts branches, with the commit of eachMembers
+GET /repositories/{project}/{repository}/pipelinesIts last 50 pipelinesMembers
+GET /repositories/{project}/{repository}/deploy-tokensIts deploy tokens, without their valueOwners, maintainers
+POST /repositories/{project}/{repository}/deploy-tokensA new one: name. The answer has the token, this onceOwners, maintainers
+DELETE /repositories/{project}/{repository}/deploy-tokens/{id}Deletes oneOwners, maintainers
+GET /repositories/{project}/{repository}/webhooksIts webhooks, with the outcome of the last callOwners, maintainers
+POST /repositories/{project}/{repository}/webhooksA new one: url, secretOwners, maintainers
+POST /repositories/{project}/{repository}/webhooks/{id}/pingCalls it now, and says how it wentOwners, maintainers
+DELETE /repositories/{project}/{repository}/webhooks/{id}Deletes oneOwners, maintainers
+
+Answers
+
+JSON, with what you asked for under data:
+
+JSON
+{
+ "data": [
+ {
+ "full_name": "acme-shop/shop-api",
+ "project": "acme-shop",
+ "name": "shop-api",
+ "description": "The API of the shop",
+ "default_branch": "main",
+ "pushed_at": "2026-12-28T17:54:57Z",
+ "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git",
+ "html_url": "https://hub.example.com/projects/acme-shop/shop-api",
+ "role": "owner",
+ "can": { "write": true, "manage": true }
+ }
+ ]
+}
+
+A DELETE answers 204 and nothing else. An error has a message, and a 422 says under errors what is wrong with each field.
+
+StatusWhy
+401No token, a wrong one, or one that expired or was revoked
+403The token was not made for the API, or your role does not allow this
+404It does not exist, or you are not a member of its project
+422A field is missing or will not do
+429More than 120 requests in a minute
+
+---
+
 # Configuration
 
 URL: https://hub.web.ap.it/docs/configuration/
@@ -1145,6 +1323,8 @@ HUB_REPOSITORIES_PATHstorage/app/repositoriesWhere the bare repositories live. T
 HUB_REGISTRATIONtrueWhether whoever reaches the sign-in page can create an account. The installer sets it to false unless you ask for it; accounts are then made with hub-admin user, or php artisan hub:make-user.
 HUB_GIT_BINARYgitThe Git to run, when the one on the PATH is not the one you want
 HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in bytes
+HUB_WEBHOOKS_ALLOW_PRIVATEfalseWhether webhooks may call private addresses
+HUB_WEBHOOKS_TIMEOUT10Seconds the call of a webhook may take
 HUB_PIPELINESfalseWhether pipelines run. hub-admin pipelines enable sets it, with Docker and the runner. The other settings of pipelines are with them.
 HUB_PACKAGEStrueWhether the package registry answers. The other settings of packages are with them.
 HUB_PACKAGES_PATHstorage/app/packagesWhere the mirrored documents and archives, and the private npm packages, live. Back it up with the database.
@@ -1400,7 +1580,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure, and the webhooks that the owners and the maintainers of a repository add.
 
 Accounts
 
@@ -1417,12 +1597,20 @@ Access tokens
 A token is 40 random characters after the hub_pat_ prefix. It is shown once.
 Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-Tokens work for Git only. They do not sign in to the web interface.
+A token works for Git. It works for the API only if that was ticked when it was made, and the ones made before the API existed do not. No token signs in to the web interface.
 The list of your tokens says when each one was last used.
+
+Webhooks and deploy tokens
+
+A deploy token reads one repository. It cannot push, open another repository or use the API. Only its hash is stored. It stays when the person who made it leaves the project: look at the list when somebody goes.
+The secret of a webhook is stored encrypted with the key of the application and never sent to a browser or by the API. It signs every call.
+A call carries the name of the branch, the commit and its first line, the name of the repository, and the names of who pushed and who committed. No email address, and nothing of the code.
+Hub does not call addresses that only its server can reach: this machine, private networks, the metadata of a cloud provider. The name is resolved once, every address it gives is checked, and the call goes to those; redirects are not followed, and what the address answers is not shown, only its status.
+Only owners and maintainers see, add and delete them.
 
 Permissions
 
-Every request, from the browser and from Git alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets not found for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+Every request, from the browser, from Git and from the API alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets not found for the project, its repositories and its Git addresses, so the names of your projects do not leak.
 
 How Hub runs Git
 
@@ -1470,6 +1658,7 @@ DataWhereUntil
 Name, email address, password hashThe databaseThe account is deleted
 Sessions, with IP address and browserThe databaseThey expire, or the person signs out
 Access tokens: name, hash, last useThe databaseRevoked, or the account is deleted
+Who added a webhook or a deploy tokenThe databaseIt is deleted, or the account is
 Membership and role in each projectThe databaseThe account is deleted
 Name and email address in commitsThe repositoriesFor as long as the history exists
 Who started a pipeline, and the author of its commitThe databaseThe repository is deleted
@@ -1482,9 +1671,9 @@ Known gaps
 
 Registration is open unless you close it. The installer closes it (accounts are then made with hub-admin user) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see Production.
 No second factor, no passkeys, no single sign-on.
-Tokens are not scoped. A token can do with Git and with the package registry everything its owner can. A token that only reads packages, for a server or a pipeline, does not exist yet.
+Access tokens are not limited to a project. A token can do with Git and with the package registry everything its owner can, and with the API too if it was made for it. Deploy tokens are limited to one repository, and do not read packages: a token that only reads packages, for a server or a pipeline, does not exist yet.
 No protected branches. A developer can push or commit to any branch, main included, and can force-push.
-No audit log. Outside the package registry, which keeps its own history, Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret: only the last change is kept.
+No audit log. Outside the package registry, which keeps its own history, Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret, a webhook or a deploy token: only the last change is kept.
 Pipelines share the server with Hub. There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 No screen for members. Roles are given from the command line: see Projects and roles.
 
@@ -1538,6 +1727,10 @@ ZIP downloads of any branch, tag or commit
 Web editor with commits to the current branch or to a new one
 Pipelines from a .hub.yml in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
 Secrets for pipelines, per project, encrypted and hidden in the logs
+Webhooks, signed, in the format of GitHub, on every branch or tag that moves
+Deploy tokens, which read one repository, for the servers that deploy it
+An API for projects, repositories, branches, pipelines, webhooks and deploy tokens
+Cipi: a server connected with a token deploys an application on every push
 Private packages for Composer and npm: a repository with a composer.json is a Composer package, npm packages arrive with npm publish
 A mirror of Packagist and npm, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
@@ -1562,15 +1755,15 @@ Coloured diffs, review and approval, and the results of the pipeline of the bran
 
 Deployments through Cipi
 
-Zero-downtime releases on your own servers, as the last stage of a pipeline: the deploy: section of .hub.yml, which is read and checked today and deploys nothing yet. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes the design.
+Zero-downtime releases on your own servers, as the last stage of a pipeline: the deploy: section of .hub.yml, which is read and checked today and deploys nothing yet. What works today is simpler: a push deploys, with a webhook. In the design, nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes it.
 
 Security scans
 
 Secrets left in the code and risky patterns in your own repositories, found on every push with Checkpoint and able to stop a release, next to the vulnerable dependencies the registry already knows about.
 
-GitHub sync, webhooks, tokens and the API
+GitHub sync, and the rest of the API
 
-A mirror towards GitHub, to keep open-source projects there while working here. Signed webhooks, tokens limited to a repository or to reading, and an API for everything the interface does.
+A mirror towards GitHub, to keep open-source projects there while working here. Webhooks for pipelines, access tokens limited to a project or to reading, and an API for everything the interface does.
 
 Audit log, backups and notifications
 
@@ -1586,16 +1779,62 @@ The design preview is the whole platform as a navigable page with sample data. I
 
 URL: https://hub.web.ap.it/docs/cipi/
 
-The design of the integration: an API token, a deploy key, signed webhooks.
+Connect a server with a token, and a push deploys. What comes next is a design.
 
-This integration is designed, not built. This page says how it is meant to work, so the design can be discussed before the code exists.
+Cipi installs and runs PHP applications on your own VPS, with zero-downtime releases. Connect a server to Hub once, and every application on it that comes from a Hub repository is deployed by a push.
 
-Cipi installs and runs PHP applications on your own VPS, with zero-downtime releases. Hub is meant to be the place where a release is decided, and Cipi the place where it happens.
+The first half of this page works today. The second, Hub in charge of the release, is a design.
 
-How the two will talk
+Connect a server
+
+In Hub, Settings › Access tokens: create a token for the server, with Use the API too ticked. Its owner must be an owner or a maintainer of the projects the server will deploy.
+On the server, tell Cipi where Hub is and give it the token:Terminal
+cipi git hub-url https://hub.example.com
+cipi git hub-token hub_pat_…
+
+cipi git status says that it is connected, and cipi git remove-hub forgets both.
+
+Create an application
+
+With the address of the repository, the one the Clone button gives:
+
+Terminal
+cipi app create --user=shop --domain=shop.example.com --repository=https://hub.example.com/git/acme-shop/shop-api.git --branch=main
+
+Cipi asks Hub for what the application needs, and both show up under Integrations in the repository:
+
+A deploy token, cipi:shop, which reads that repository and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.
+A webhook, signed with a secret of its own. After a push to the branch of the application, Cipi deploys it.
+
+cipi git refresh shop makes both again, and deleting the application removes them from Hub.
+
+The address of the webhook
+
+Give the server a domain of its own, a wildcard, before the first application:
+
+Terminal
+cipi server domain set *.example.com
+
+The webhooks then go to https://webhooks.example.com/<application>, one address for every kind of application, instead of a path on the domain of each one. A domain that no application uses is the best choice: a webhook then keeps working while an application is broken, changes its domain, or is behind a password. A domain for the server has the details.
+
+Hub calls public https:// addresses. If the server is on your own network, see the addresses Hub does not call.
+
+Without giving Cipi a token
+
+It works by hand too. Tell Cipi the address of Hub (cipi git hub-url), create the application, then under Integrations:
+
+create a deploy token, and give it to the application on the server:Terminal
+cipi git hub-deploy-token shop hub_dep_…
+
+add the webhook, with the address and the secret that Cipi printed. cipi app webhook show shop says them again.
+
+Hub in charge of the release
+
+ What follows is designed, not built. It says how it is meant to work, so the design can be discussed before the code exists.
+
+Today a push deploys. The plan is that Hub decides the release, and Cipi carries it out:
 
 Hub calls Cipi with an API token. One token per server, stored encrypted in Hub. Hub uses it to create applications, start deploys, roll back and read their status.
-Cipi pulls the code with a deploy key. Hub adds a read-only key for each linked application, so a server can fetch that one repository and nothing else.
 Cipi reports back with signed webhooks. Progress, health checks and the outcome of a deploy arrive as signed events and show up next to the commit that caused them.
 
 A release, step by step
@@ -1611,10 +1850,6 @@ The Cipi application of each environment, created when the environment is added
 A preview application for a pull request, removed when it closes
 The secrets of the project, written to the .env of the application at deploy time
 
-Today
-
-None of this exists in Hub yet. What exists is Git over HTTPS: a deploy script on any server can clone and pull a repository with an access token of its own.
-
 ---
 
 # Where things live
@@ -1627,8 +1862,10 @@ PathContents
 app/Services/Git/GitRepository.phpEverything that talks to the git command line
 app/Http/Controllers/GitHttpController.phpGit over HTTPS: the token, the role, the hand-off to git http-backend
 app/Http/Controllers/Repository*.phpThe code browser, ZIP downloads and the web editor
-app/Models, app/EnumsProjects, repositories, the roles of members, access tokens
-routes/web.php, routes/git.phpThe routes of the browser and the routes of Git
+app/Http/Controllers/ApiThe API
+app/Services/WebhooksWhat Hub sends when a branch moves, and the addresses it does not call
+app/Models, app/EnumsProjects, repositories, the roles of members, access tokens, deploy tokens, webhooks
+routes/web.php, routes/git.php, routes/api.phpThe routes of the browser, of Git and of the API
 resources/js/pagesThe Inertia pages (React, shadcn/ui components)
 config/hub.phpThe storage path, the Git binary, the size limits, and the settings of pipelines
 app/Services/Pipelines/PipelineConfig.phpThe .hub.yml format: every key, every step and the command it becomes

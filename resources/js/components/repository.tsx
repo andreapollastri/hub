@@ -7,7 +7,7 @@ import { copyText, timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
 import { type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
 import { Link, router } from '@inertiajs/react';
-import { Check, Code, Copy, Download, GitBranch, Workflow } from 'lucide-react';
+import { Check, Code, Copy, Download, GitBranch, Webhook, Workflow } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
 
 /** Top-bar breadcrumbs for every page inside a repository. */
@@ -46,6 +46,18 @@ export function PipelinesButton({ project, repository }: { project: ProjectInfo;
             <Link href={urls.pipelines(project.slug, repository.slug)}>
                 <Workflow />
                 Pipelines
+            </Link>
+        </Button>
+    );
+}
+
+/** Deploy tokens and webhooks, for whoever manages the repository. */
+export function IntegrationsButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
+    return (
+        <Button variant="outline" asChild>
+            <Link href={urls.integrations(project.slug, repository.slug)}>
+                <Webhook />
+                Integrations
             </Link>
         </Button>
     );

@@ -4,7 +4,7 @@ $faq = [
     ['Is Hub ready for my team?', 'Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no SSH, no protected branches, and members are added from the command line. Read the <a href="/docs/roadmap/">roadmap</a> and the <a href="/docs/security/#known-gaps">known gaps</a>, then decide.'],
     ['How do I install it?', 'One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called <code>hub-admin</code> updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. <a href="/docs/installation/">The installation guide</a> has the details.'],
     ['Is Hub free?', 'Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.'],
-    ['How is it different from Gitea, Forgejo or GitLab?', 'They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: <a href="/docs/pipelines/">pipelines made for PHP</a> and <a href="/docs/packages/">a registry for Composer and npm</a> that scans what it mirrors, which it has, and deploys with <a href="/docs/cipi/">Cipi</a>, which are planned and not built.'],
+    ['How is it different from Gitea, Forgejo or GitLab?', 'They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: <a href="/docs/pipelines/">pipelines made for PHP</a> and <a href="/docs/packages/">a registry for Composer and npm</a> that scans what it mirrors, and pushes that deploy to your servers with <a href="/docs/cipi/">Cipi</a>.'],
     ['Where is my code stored?', 'In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: <a href="/docs/how-it-works/">how it works</a>.'],
     ['How do people sign in to Git?', 'With a personal access token as the password, over HTTPS. A token is shown once, stored as a SHA-256 hash, can expire and can be revoked. Git over SSH with keys is next on the roadmap. <a href="/docs/git/">Git over HTTPS</a>.'],
     ['Will my GitHub Actions workflows run on it?', 'No, by design. Hub has pipelines of its own, for PHP only: a <code>.hub.yml</code> file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. <a href="/docs/pipelines/">Pipelines</a> has the format.'],
@@ -17,7 +17,7 @@ return [
     'path' => '/',
     'title' => 'Hub — Your code, on your server',
     'seo_title' => 'Hub — A private, self-hosted Git platform for PHP teams',
-    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, and a private registry for Composer and npm that mirrors public packages and scans them before it serves them. Pull requests and deploys with Cipi are on the roadmap.',
+    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, a private registry for Composer and npm that mirrors public packages and scans them before it serves them, an API, and signed webhooks that deploy to Cipi. Pull requests are on the roadmap.',
     'layout' => 'home',
     'og' => ['title' => 'Your code. {On your server.}', 'kicker' => 'A private Git platform for PHP teams'],
     'faq' => $faq,
@@ -27,7 +27,7 @@ return [
   <div class="wrap hero-in">
     <a class="pill" href="/docs/roadmap/"><b>Preview</b><span>Projects, Git over HTTPS, code browser, web editor and pipelines work today</span><?= icon('arrow') ?></a>
     <h1>Your code.<span class="line2"><span class="mark draw">On your server.</span></span></h1>
-    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor, <strong>pipelines for PHP</strong> and <strong>a private registry for Composer and npm</strong> that scans what it mirrors, today. Pull requests and zero-downtime deploys with Cipi are on the way.</p>
+    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor, <strong>pipelines for PHP</strong>, <strong>a private registry for Composer and npm</strong> that scans what it mirrors, and <strong>deploys to Cipi on every push</strong>, today. Pull requests are on the way.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="/docs/installation/">Install Hub <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>
@@ -290,9 +290,9 @@ return [
     ['server', 'Sysadmins', 'Nothing exotic to keep alive: PHP, Git, and two things to back up.', ['Git’s own http-backend does the transport', 'A database and a directory hold everything', 'Three settings in .env']],
 ]) ?>
 
-<?= mk_family(['Works with', 'Made to sit next to<br>the tools you host yourself', 'Hub speaks standard Git, and its pipelines run Checkpoint. The other connectors to the family are designed, and labelled here for what they are.'], [
+<?= mk_family(['Works with', 'Made to sit next to<br>the tools you host yourself', 'Hub speaks standard Git, a push deploys to your Cipi servers, and its pipelines run Checkpoint. What is still a design is labelled as one.'], [
     ['Any Git client', '/docs/git/', 'Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.', 'Git over HTTPS'],
-    ['Cipi', '/docs/cipi/', 'Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.', 'The design of the integration'],
+    ['Cipi', '/docs/cipi/', 'Today: connect a server with a token, and a push deploys there with zero downtime, through a read-only deploy token and a signed webhook that Cipi adds by itself. Planned: Hub decides when a release goes out.', 'Connect a server'],
     ['Checkpoint', '/docs/pipelines/#steps', 'Today: the <code>checkpoint</code> step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub\'s own, with the findings of every repository over time.', 'The steps of a pipeline'],
 ]) ?>
 

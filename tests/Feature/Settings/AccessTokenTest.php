@@ -43,6 +43,16 @@ class AccessTokenTest extends TestCase
         $this->assertNull($user->accessTokens()->sole()->expires_at);
     }
 
+    public function test_a_token_is_for_git_only_unless_the_api_is_asked_for(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/settings/tokens', ['name' => 'laptop'])->assertSessionHasNoErrors();
+        $this->post('/settings/tokens', ['name' => 'cipi', 'api' => true])->assertSessionHasNoErrors();
+
+        $this->assertSame(['laptop' => false, 'cipi' => true], $user->accessTokens()->orderBy('id')->pluck('api', 'name')->all());
+    }
+
     public function test_a_revoked_token_stops_working(): void
     {
         $user = User::factory()->create();

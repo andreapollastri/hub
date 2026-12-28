@@ -15,16 +15,15 @@ final class TokenAuth
 {
     public static function user(Request $request): ?User
     {
-        $token = AccessToken::findUsable((string) ($request->bearerToken() ?: $request->getPassword() ?: $request->getUser()));
+        $token = AccessToken::findUsable(self::plain($request));
+        $token?->touchLastUsed();
 
-        if ($token === null) {
-            return null;
-        }
+        return $token?->user;
+    }
 
-        if ($token->last_used_at === null || $token->last_used_at->lt(now()->subMinute())) {
-            $token->forceFill(['last_used_at' => now()])->save();
-        }
-
-        return $token->user;
+    /** What the client sent, not checked: Git also takes a deploy token here. */
+    public static function plain(Request $request): string
+    {
+        return (string) ($request->bearerToken() ?: $request->getPassword() ?: $request->getUser());
     }
 }

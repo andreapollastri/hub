@@ -1,0 +1,221 @@
+<?php
+
+namespace App\Services\Webhooks;
+
+use App\Models\Repository;
+use App\Models\User;
+use App\Models\Webhook;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Calls the webhooks of a repository when a branch or a tag moves.
+ *
+ * The events look like GitHub's, headers and signature included, because the
+ * tools that receive webhooks already know those: Cipi, a deploy script, a chat.
+ */
+class WebhookSender
+{
+    /** What Git writes for a branch that is not there. */
+    private const NOTHING = '0000000000000000000000000000000000000000';
+
+    private const MAX_ANSWER_BYTES = 256 * 1024;
+
+    public function __construct(private readonly WebhookAddress $address) {}
+
+    /**
+     * Deliver a push once the answer to it has left: nobody waits for
+     * somebody else's server with their terminal open.
+     *
+     * @param  array<string, string>  $before  the refs before the push, from GitRepository::refs()
+     * @param  array<string, string>  $after  the refs after it
+     */
+    public function pushedAfterResponse(Repository $repository, ?User $user, array $before, array $after): void
+    {
+        app()->terminating(function () use ($repository, $user, $before, $after) {
+            // PHP-FPM has closed the connection by now. Without this a client that hangs up would stop the calls.
+            ignore_user_abort(true);
+            rescue(fn () => $this->pushed($repository, $user, $before, $after));
+        });
+    }
+
+    /**
+     * One event for every branch and tag a push created, moved or deleted.
+     *
+     * @param  array<string, string>  $before
+     * @param  array<string, string>  $after
+     */
+    public function pushed(Repository $repository, ?User $user, array $before, array $after): void
+    {
+        $webhooks = $repository->webhooks()->get();
+
+        if ($webhooks->isEmpty()) {
+            return;
+        }
+
+        $refs = array_filter(array_unique([...array_keys($after), ...array_keys($before)]), fn (string $ref) => ($before[$ref] ?? null) !== ($after[$ref] ?? null));
+
+        foreach (array_slice($refs, 0, (int) config('hub.webhooks.max_refs_per_push', 10)) as $ref) {
+            $this->deliver($webhooks, 'push', $this->push($repository, $user, $ref, $before[$ref] ?? null, $after[$ref] ?? null));
+        }
+    }
+
+    /**
+     * Ask a webhook whether it is there, without anything having happened.
+     */
+    public function ping(Webhook $webhook): void
+    {
+        $this->deliver(collect([$webhook]), 'ping', ['zen' => 'Your code stays on your server.', 'hook_id' => $webhook->id, 'repository' => $this->repository($webhook->repository)]);
+    }
+
+    /**
+     * Send one event to every webhook at the same time, and keep how it went.
+     *
+     * @param  Collection<int, Webhook>  $webhooks
+     * @param  array<string, mixed>  $payload
+     */
+    private function deliver(Collection $webhooks, string $event, array $payload): void
+    {
+        $body = (string) json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        $targets = [];
+        $outcomes = [];
+
+        foreach ($webhooks as $webhook) {
+            try {
+                $targets[$webhook->id] = $this->address->resolve($webhook->url);
+            } catch (WebhookException $e) {
+                $outcomes[$webhook->id] = $e;
+            }
+        }
+
+        $outcomes += Http::pool(fn (Pool $pool) => $webhooks->filter(fn (Webhook $webhook) => isset($targets[$webhook->id]))->map(
+            fn (Webhook $webhook) => $pool->as((string) $webhook->id)
+                ->withHeaders($this->headers($event, $body, $webhook->secret))
+                ->withOptions($this->options($targets[$webhook->id]))
+                ->withBody($body, 'application/json')
+                ->post($webhook->url)
+        )->all());
+
+        foreach ($webhooks as $webhook) {
+            $outcome = $outcomes[$webhook->id] ?? null;
+
+            // A webhook deleted in the meantime is not brought back: this is an update, never an insert.
+            Webhook::whereKey($webhook->id)->update([
+                'delivered_at' => now(),
+                'status' => $outcome instanceof Response ? $outcome->status() : null,
+                'error' => $outcome instanceof Response ? null : self::reason($outcome),
+            ]);
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function headers(string $event, string $body, string $secret): array
+    {
+        $id = (string) Str::uuid();
+
+        return [
+            'User-Agent' => 'Hub-Webhook',
+            'X-Hub-Event' => $event,
+            'X-Hub-Delivery' => $id,
+            'X-Hub-Signature-256' => 'sha256='.hash_hmac('sha256', $body, $secret),
+            'X-GitHub-Event' => $event,
+            'X-GitHub-Delivery' => $id,
+        ];
+    }
+
+    /**
+     * @param  array{host: string, port: int, addresses: list<string>}  $target
+     * @return array<string, mixed>
+     */
+    private function options(array $target): array
+    {
+        $addresses = array_map(fn (string $address) => str_contains($address, ':') ? '['.$address.']' : $address, $target['addresses']);
+
+        return [
+            // A redirect could lead where the check would have refused to go.
+            'allow_redirects' => false,
+            'connect_timeout' => 5,
+            'timeout' => (int) config('hub.webhooks.timeout', 10),
+            'http_errors' => false,
+            'curl' => [
+                CURLOPT_RESOLVE => [$target['host'].':'.$target['port'].':'.implode(',', $addresses)],
+            ],
+            // Only the status of the answer counts. One that never ends must not fill the memory.
+            'progress' => function (int $size, int $received) {
+                if ($received > self::MAX_ANSWER_BYTES) {
+                    throw new WebhookException('The answer was too long.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function push(Repository $repository, ?User $user, string $ref, ?string $before, ?string $after): array
+    {
+        $commit = $after === null ? null : $repository->git()->lastCommit($after);
+
+        return [
+            'ref' => $ref,
+            'before' => $before ?? self::NOTHING,
+            'after' => $after ?? self::NOTHING,
+            'created' => $before === null,
+            'deleted' => $after === null,
+            'repository' => $this->repository($repository),
+            // Names, not addresses: a webhook leaves the server, and an email is not needed to deploy.
+            'pusher' => ['name' => $user->name ?? 'Hub'],
+            'head_commit' => $commit === null ? null : [
+                'id' => $after,
+                'message' => $commit['subject'],
+                'timestamp' => gmdate('Y-m-d\TH:i:s\Z', (int) $commit['date']),
+                'url' => url('/projects/'.$repository->project->slug.'/'.$repository->slug.'/tree/'.$after),
+                'author' => ['name' => $commit['author_name']],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function repository(Repository $repository): array
+    {
+        return [
+            'id' => $repository->id,
+            'name' => $repository->slug,
+            'full_name' => $repository->fullName(),
+            'private' => true,
+            'default_branch' => $repository->default_branch,
+            'html_url' => url('/projects/'.$repository->fullName()),
+            'clone_url' => $repository->cloneUrl(),
+        ];
+    }
+
+    /**
+     * Why a call did not get an answer, in words. What curl says is not for
+     * the page: it names addresses of the server.
+     */
+    private static function reason(mixed $outcome): string
+    {
+        for ($cause = $outcome; $cause instanceof Throwable; $cause = $cause->getPrevious()) {
+            if ($cause instanceof WebhookException) {
+                return $cause->getMessage();
+            }
+        }
+
+        $message = $outcome instanceof Throwable ? $outcome->getMessage() : '';
+
+        return match (true) {
+            preg_match('/cURL error 28\b/', $message) === 1 => 'No answer in time.',
+            preg_match('/cURL error (35|51|58|60|77|83|90)\b/', $message) === 1 => 'The certificate of the address was not accepted.',
+            preg_match('/cURL error 7\b/', $message) === 1 => 'Nothing answers at this address.',
+            default => 'The call failed.',
+        };
+    }
+}

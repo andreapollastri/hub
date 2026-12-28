@@ -11,13 +11,14 @@ class AccessToken extends Model
 {
     public const PREFIX = 'hub_pat_';
 
-    protected $fillable = ['name', 'expires_at'];
+    protected $fillable = ['name', 'api', 'expires_at'];
 
     protected $hidden = ['token_hash'];
 
     protected function casts(): array
     {
         return [
+            'api' => 'boolean',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
@@ -33,15 +34,15 @@ class AccessToken extends Model
 
     /**
      * Create a token for the user. The plain value is returned once and
-     * only its hash is stored.
+     * only its hash is stored. It works for Git, and for the API when asked to.
      *
      * @return array{0: self, 1: string}
      */
-    public static function issue(User $user, string $name, ?Carbon $expiresAt = null): array
+    public static function issue(User $user, string $name, ?Carbon $expiresAt = null, bool $api = false): array
     {
         $plain = self::PREFIX.Str::random(40);
 
-        $token = new self(['name' => $name, 'expires_at' => $expiresAt]);
+        $token = new self(['name' => $name, 'api' => $api, 'expires_at' => $expiresAt]);
         $token->user_id = $user->id;
         $token->token_hash = hash('sha256', $plain);
         $token->save();
@@ -65,5 +66,16 @@ class AccessToken extends Model
         }
 
         return $token;
+    }
+
+    /**
+     * Remember that the token was used. Once a minute is enough to find the
+     * ones nobody uses, and a clone makes several requests.
+     */
+    public function touchLastUsed(): void
+    {
+        if ($this->last_used_at === null || $this->last_used_at->lt(now()->subMinute())) {
+            $this->forceFill(['last_used_at' => now()])->save();
+        }
     }
 }

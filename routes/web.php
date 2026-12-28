@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PackageRulesController;
 use App\Http\Controllers\PipelineController;
@@ -46,6 +47,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('archive/{ref}.zip', [RepositoryController::class, 'archive'])->where('ref', '.*')->name('repositories.archive');
         Route::get('edit/{path}', [RepositoryFileController::class, 'edit'])->where('path', '.*')->name('repositories.edit');
         Route::put('edit/{path}', [RepositoryFileController::class, 'update'])->where('path', '.*')->name('repositories.update');
+
+        Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+        Route::post('integrations/deploy-tokens', [IntegrationController::class, 'storeDeployToken'])->name('integrations.deploy-tokens.store');
+        Route::delete('integrations/deploy-tokens/{token}', [IntegrationController::class, 'destroyDeployToken'])->whereNumber('token')->name('integrations.deploy-tokens.destroy');
+        Route::post('integrations/webhooks', [IntegrationController::class, 'storeWebhook'])->name('integrations.webhooks.store');
+        Route::delete('integrations/webhooks/{webhook}', [IntegrationController::class, 'destroyWebhook'])->whereNumber('webhook')->name('integrations.webhooks.destroy');
+        Route::post('integrations/webhooks/{webhook}/ping', [IntegrationController::class, 'pingWebhook'])->whereNumber('webhook')->name('integrations.webhooks.ping');
 
         Route::get('pipelines', [PipelineController::class, 'index'])->name('pipelines.index');
         Route::post('pipelines', [PipelineController::class, 'store'])->name('pipelines.store');
