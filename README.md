@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, and a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them. Next: pull requests and zero-downtime deployments to [Cipi](https://cipi.sh) servers.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests and releases decided by Hub.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -19,17 +19,20 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
-| **API and webhooks** | Projects, repositories, commits and pipelines for your scripts, and a signed request at every push. | [API and webhooks](docs/api.md) |
 | **Two-factor and passkeys** | A code after the password, or a fingerprint in place of both. A Hub can ask everybody for one. | [Security](docs/security.md#the-second-factor) |
 | **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
 | **Mirror of the public registries** | A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served. | [Mirrored packages](docs/packages.md#mirrored-packages) |
+| **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
+| **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
+| **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
+| **Cipi** | A server connected with a token deploys on every push. | [Deploying with Cipi](docs/cipi.md) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
 ### What is not built yet
 
-Pull requests, deployments through Cipi, security scans of your own code on every push, GitHub sync, protected branches, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, protected branches, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -230,7 +233,7 @@ You choose one of three levels when you create it. Each one includes the one bef
 
 | Level | What it is for | What it does |
 | --- | --- | --- |
-| **Read only** | A server that deploys, a script that reads | Clones, fetches, installs [packages](docs/packages.md) |
+| **Read only** | A script or a server that only reads | Clones, fetches, installs [packages](docs/packages.md) |
 | **Git** | Your computer | Clones, fetches and pushes, installs and publishes packages |
 | **Git and API** | Another application, such as [Studio](https://studio.web.ap.it/) | All of that, and the [API](docs/api.md) |
 
@@ -239,6 +242,8 @@ Within its level a token does what you can do in your projects: it reads where y
 ### Creating a token
 
 For your computer, the quickest way is **Clone** on the page of a repository: it makes one on the spot. For everything else, **Settings › Access tokens**: a name that says where the token will live (a laptop, a server, a script), a level, and an expiration of 7, 30, 90 or 365 days, or none. The token starts with `hub_pat_` and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
+
+For a server that deploys one repository, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads that repository and nothing else, and it belongs to no person.
 
 ### Revoking
 
@@ -310,7 +315,8 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_SSH` | `false` | Whether Hub answers [over SSH](docs/git.md#over-ssh). `hub-admin ssh enable` sets it, with what the server needs |
 | `HUB_SSH_HOST`, `HUB_SSH_PORT`, `HUB_SSH_USER` | the host of `APP_URL`, `22`, `git` | What the SSH addresses are made of |
 | `HUB_API_PER_MINUTE` | `300` | How many requests a minute a person can make to the [API](docs/api.md) |
-| `HUB_WEBHOOKS_ALLOW_LOCAL` | `false` | Whether a webhook can go to this same machine: [Webhooks](docs/api.md#deliveries) |
+| `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether [webhooks](docs/webhooks.md#addresses-hub-does-not-call) may call private addresses |
+| `HUB_WEBHOOKS_TIMEOUT` | `10` | Seconds the call of a webhook may take |
 | `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it, with Docker and the runner. The [other settings of pipelines](docs/pipelines.md#settings) are with them. |
 | `HUB_PACKAGES` | `true` | Whether the package registry answers. The [other settings of packages](docs/packages.md#settings) are with them. |
 | `HUB_PACKAGES_PATH` | `storage/app/packages` | Where the mirrored documents and archives, and the private npm packages, live. Back it up with the database. |
@@ -347,12 +353,12 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Ssh/`, `app/Console/Commands/SshServe.php`, `installer/ssh/` | Git over SSH: the keys, what a key may ask for, and what sshd runs |
 | `app/Services/Git/PushRecorder.php` | What happens after a push, whichever way it came |
 | `app/Http/Controllers/Api/`, `app/Http/Resources/`, `routes/api.php` | The API |
-| `app/Services/Webhooks/`, `app/Jobs/DeliverWebhook.php` | The webhooks: what they carry, where they may go, how they are delivered |
+| `app/Services/Webhooks/`, `app/Jobs/CallWebhooks.php` | What Hub sends when a branch moves, the addresses it does not call, and the calls after a push over SSH |
 | `app/Services/Security/` | The second factor and the sessions |
 | `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php` | The security log, and everything it can record |
 | `app/Http/Controllers/Repository*.php` | The code browser, ZIP downloads and the web editor |
-| `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens |
-| `routes/web.php`, `routes/git.php` | The routes of the browser and the routes of Git |
+| `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens, deploy tokens, webhooks |
+| `routes/web.php`, `routes/git.php`, `routes/api.php` | The routes of the browser, of Git and of the API |
 | `resources/js/pages` | The Inertia pages (React, shadcn/ui components) |
 | `config/hub.php` | The storage path, the Git binary, the size limits, and the settings of pipelines |
 | `app/Services/Pipelines/PipelineConfig.php` | The `.hub.yml` format: every key, every step and the command it becomes |

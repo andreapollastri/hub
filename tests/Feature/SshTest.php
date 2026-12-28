@@ -268,10 +268,9 @@ class SshTest extends TestCase
 
     public function test_a_push_does_what_it_does_over_https(): void
     {
-        config(['hub.webhooks.allow_local' => true]);
         Http::fake(['*' => Http::response()]);
         $key = $this->keyOf(ProjectRole::Developer);
-        Webhook::register($this->repository, $key->user, ['url' => 'https://ci.example.test/hook', 'secret' => 'a-long-enough-secret']);
+        Webhook::add($this->repository, $key->user, ['url' => 'https://93.184.215.14/hook', 'secret' => 'a-long-enough-secret']);
 
         [$code] = $this->ask($key, "git-receive-pack 'shop/api.git'", fn () => $this->repository->git()
             ->commitFile('main', $this->repository->git()->resolveCommit('main'), 'a.txt', "a\n", 'Add a', 'Sara', 'sara@example.test'));
@@ -279,7 +278,7 @@ class SshTest extends TestCase
         $this->assertSame(0, $code);
         $this->assertNotNull($this->repository->fresh()->pushed_at);
         $this->assertDatabaseHas('audit_events', ['action' => 'code.pushed', 'user_id' => $key->user_id, 'door' => 'ssh', 'subject' => 'main']);
-        Http::assertSent(fn (Request $request) => $request['ref'] === 'refs/heads/main' && $request['pusher'] === ['name' => 'Sara'] && $request['head_commit']['subject'] === 'Add a');
+        Http::assertSent(fn (Request $request) => $request['ref'] === 'refs/heads/main' && $request['pusher'] === ['name' => 'Sara'] && $request['head_commit']['message'] === 'Add a');
     }
 
     public function test_a_push_that_moved_nothing_is_not_a_push(): void

@@ -24,6 +24,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('hub.api.per_minute'))->by((string) $request->user()?->id));
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('hub.api.per_minute'))->by('api:'.($request->user()?->id ?: $request->ip())));
     }
 }

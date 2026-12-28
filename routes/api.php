@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\DeployTokenController;
 use App\Http\Controllers\Api\PipelineController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\RepositoryController;
@@ -35,6 +36,10 @@ Route::name('api.')->group(function () {
         Route::get('pipelines/{number}/steps/{step}/log', [PipelineController::class, 'log'])->whereNumber(['number', 'step'])->name('pipelines.log');
         Route::post('pipelines/{number}/cancel', [PipelineController::class, 'cancel'])->whereNumber('number')->name('pipelines.cancel');
         Route::post('pipelines/{number}/rerun', [PipelineController::class, 'rerun'])->whereNumber('number')->name('pipelines.rerun');
+
+        Route::get('deploy-tokens', [DeployTokenController::class, 'index'])->name('deploy-tokens.index');
+        Route::post('deploy-tokens', [DeployTokenController::class, 'store'])->name('deploy-tokens.store');
+        Route::delete('deploy-tokens/{token}', [DeployTokenController::class, 'destroy'])->whereNumber('token')->name('deploy-tokens.destroy');
 
         Route::get('webhooks', [WebhookController::class, 'index'])->name('webhooks.index');
         Route::post('webhooks', [WebhookController::class, 'store'])->name('webhooks.store');

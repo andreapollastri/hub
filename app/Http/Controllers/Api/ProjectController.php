@@ -15,7 +15,7 @@ class ProjectController extends Controller
         return ProjectResource::collection($request->user()->projects()
             ->withCount(['repositories', 'members'])
             ->orderBy('name')->orderBy('projects.id')
-            ->simplePaginate($this->perPage($request)));
+            ->simplePaginate($this->perPage($request, self::ALL))->withQueryString());
     }
 
     public function store(Request $request): JsonResponse

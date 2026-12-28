@@ -15,8 +15,11 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Web editor** with commits to the current branch or to a new one
 - **Pipelines** from a `.hub.yml` in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
-- **An [API](api.md)** for projects, repositories, branches, commits and pipelines, and **signed webhooks** at every push
-- **A [security log](security.md#the-security-log)** of accounts, projects and code, for each person, each project and the server, with a retention period
+- **Webhooks**, signed, in the format of GitHub, on every branch or tag that moves
+- **Deploy tokens**, which read one repository, for the servers that deploy it
+- **An [API](api.md)** for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
+- **Cipi**: a server connected with a token deploys an application [on every push](cipi.md)
+- A [security log](security.md#the-security-log) of accounts, projects and code, for each person, each project and the server, with a retention period
 - **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`
 - **A mirror of Packagist and npm**, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
@@ -42,7 +45,7 @@ Coloured diffs, review and approval, and the results of the [pipeline](pipelines
 
 #### Deployments through Cipi
 
-Zero-downtime releases on your own servers, as the last stage of a pipeline: the `deploy:` section of `.hub.yml`, which is read and checked today and deploys nothing yet. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. [Deploying with Cipi](cipi.md) describes the design.
+Zero-downtime releases on your own servers, as the last stage of a pipeline: the `deploy:` section of `.hub.yml`, which is read and checked today and deploys nothing yet. What works today is simpler: a push deploys, [with a webhook](cipi.md#connect-a-server). In the design, nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. [Deploying with Cipi](cipi.md#hub-in-charge-of-the-release) describes it.
 
 ![Design preview of a pipeline run with its deployments: staging, an approval, production](img/shots/preview-pipeline-1080.webp)
 
@@ -54,9 +57,9 @@ Secrets left in the code and risky patterns in your own repositories, found on e
 
 ![Design preview of the security page: advisories by severity, with the package and the fixed version](img/shots/preview-security-1080.webp)
 
-#### GitHub sync
+#### GitHub sync, and the rest of the API
 
-A mirror towards GitHub, to keep open-source projects there while working here. Tokens limited to a repository will come with it.
+A mirror towards GitHub, to keep open-source projects there while working here. Webhooks for pipelines, access tokens limited to a project, and an API for everything the interface does.
 
 #### Backups and notifications
 

@@ -9,7 +9,7 @@ use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
-use App\Services\Webhooks\WebhookDispatcher;
+use App\Services\Webhooks\WebhookSender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -36,7 +36,7 @@ class RepositoryFileController extends Controller
         ]);
     }
 
-    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger, WebhookDispatcher $webhooks, AuditLog $audit): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger, WebhookSender $webhooks, AuditLog $audit): RedirectResponse
     {
         $this->projectRole($request, $project, 'write');
         [$ref, $path] = $this->editable($repository, $path);
@@ -76,7 +76,7 @@ class RepositoryFileController extends Controller
             $audit->pushed($repository, $request->user(), ...$moved);
             rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
             rescue(fn () => app(ComposerPackages::class)->pushed($repository));
-            rescue(fn () => $webhooks->pushed($repository, $request->user(), ...$moved));
+            $webhooks->pushedAfterResponse($repository, $request->user(), ...$moved);
         }
 
         return to_route('repositories.blob', [$project, $repository, $branch.'/'.$path]);

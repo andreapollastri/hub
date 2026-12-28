@@ -15,15 +15,15 @@ use Illuminate\Pagination\Paginator;
 
 class RepositoryController extends Controller
 {
-    /** Every repository the person reaches, the ones pushed to last first. */
+    /** Every repository the person reaches, project by project. */
     public function index(Request $request): AnonymousResourceCollection
     {
         $projects = $request->user()->projects()->get()->keyBy('id');
 
         $page = Repository::query()
             ->whereIn('project_id', $projects->keys())
-            ->orderByRaw('pushed_at is null')->orderByDesc('pushed_at')->orderBy('id')
-            ->simplePaginate($this->perPage($request));
+            ->orderBy(Project::select('slug')->whereColumn('projects.id', 'repositories.project_id'))->orderBy('slug')
+            ->simplePaginate($this->perPage($request, self::ALL))->withQueryString();
 
         // The project that came through the person knows their role in it.
         $page->each(fn (Repository $repository) => $repository->setRelation('project', $projects[$repository->project_id]));
@@ -36,7 +36,7 @@ class RepositoryController extends Controller
         $this->projectRole($request, $project);
         $mine = $this->mine($request, $project);
 
-        $page = $project->repositories()->orderBy('name')->simplePaginate($this->perPage($request));
+        $page = $project->repositories()->orderBy('slug')->simplePaginate($this->perPage($request, self::ALL))->withQueryString();
         $page->each(fn (Repository $repository) => $repository->setRelation('project', $mine));
 
         return RepositoryResource::collection($page);
@@ -96,7 +96,7 @@ class RepositoryController extends Controller
         $this->projectRole($request, $project);
 
         $request->validate(['page' => ['integer', 'min:1', 'max:1000000']]);
-        $perPage = $this->perPage($request);
+        $perPage = $this->perPage($request, self::ALL);
         $page = $request->integer('page', 1);
         $all = array_map(
             fn (array $ref) => $ref + ($kind === 'heads' ? ['default' => $ref['name'] === $repository->default_branch] : []),
@@ -112,7 +112,7 @@ class RepositoryController extends Controller
      */
     private function paginate(Request $request, array $items, int $perPage, int $page): Paginator
     {
-        return new Paginator($items, $perPage, $page, ['path' => $request->url()]);
+        return (new Paginator($items, $perPage, $page, ['path' => $request->url()]))->withQueryString();
     }
 
     /** The project as the person sees it, with their role on the pivot. */

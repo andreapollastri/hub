@@ -18,10 +18,10 @@ class RefResource extends JsonResource
         return [
             'name' => $ref['name'],
             ...(isset($ref['default']) ? ['default' => $ref['default']] : []),
-            'sha' => $ref['sha'],
+            'commit' => $ref['sha'],
             'subject' => $ref['subject'],
             'author' => $ref['author_name'],
-            'date' => date(DATE_ATOM, $ref['date']),
+            'date' => gmdate('Y-m-d\TH:i:s\Z', $ref['date']),
         ];
     }
 }

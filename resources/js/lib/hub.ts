@@ -16,7 +16,7 @@ export const urls = {
     pipelines: (project: string, repository: string) => `${repo(project, repository)}/pipelines`,
     pipeline: (project: string, repository: string, run: number) => `${repo(project, repository)}/pipelines/${run}`,
     pipelineLog: (project: string, repository: string, run: number, step: number) => `${repo(project, repository)}/pipelines/${run}/steps/${step}`,
-    webhooks: (project: string, repository: string) => `${repo(project, repository)}/webhooks`,
+    integrations: (project: string, repository: string) => `${repo(project, repository)}/integrations`,
     secrets: (project: string) => `/projects/${project}/secrets`,
     audit: (project: string) => `/projects/${project}/-/audit`,
     packages: (tab?: string) => (tab ? `/packages?tab=${tab}` : '/packages'),

@@ -24,7 +24,7 @@ class PipelineController extends Controller
             ->with('user:id,name')
             ->when($data['ref'] ?? null, fn ($runs, string $ref) => $runs->where('ref', $ref))
             ->latest('number')
-            ->simplePaginate($this->perPage($request)));
+            ->simplePaginate($this->perPage($request))->withQueryString());
     }
 
     /** Run the pipeline of a branch. */

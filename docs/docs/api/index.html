@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>API and webhooks — Hub</title>
-<meta name="description" content="Projects, repositories, commits and pipelines for your scripts, and a signed request at every push.">
+<title>API — Hub</title>
+<meta name="description" content="Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.">
 <link rel="canonical" href="https://hub.web.ap.it/docs/api/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f7f7fc" media="(prefers-color-scheme: light)">
@@ -12,19 +12,19 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Hub">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="API and webhooks">
-<meta property="og:description" content="Projects, repositories, commits and pipelines for your scripts, and a signed request at every push.">
+<meta property="og:title" content="API">
+<meta property="og:description" content="Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.">
 <meta property="og:url" content="https://hub.web.ap.it/docs/api/">
 <meta property="og:image" content="https://hub.web.ap.it/og/api.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="API and webhooks — Hub, the self-hosted Git platform for PHP teams">
+<meta property="og:image:alt" content="API — Hub, the self-hosted Git platform for PHP teams">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="API and webhooks">
-<meta name="twitter:description" content="Projects, repositories, commits and pipelines for your scripts, and a signed request at every push.">
+<meta name="twitter:title" content="API">
+<meta name="twitter:description" content="Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.">
 <meta name="twitter:image" content="https://hub.web.ap.it/og/api.png">
-<meta name="twitter:image:alt" content="API and webhooks — Hub, the self-hosted Git platform for PHP teams">
+<meta name="twitter:image:alt" content="API — Hub, the self-hosted Git platform for PHP teams">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=5a1801cbf6">
 <script>(function(){try{var t=localStorage.getItem('hub-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hub.web.ap.it/#website","url":"https://hub.web.ap.it/","name":"Hub","description":"A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS and SSH, a code browser and a web editor.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"API and webhooks","description":"Projects, repositories, commits and pipelines for your scripts, and a signed request at every push.","url":"https://hub.web.ap.it/docs/api/","image":"https://hub.web.ap.it/og/api.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://hub.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Hub"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hub","item":"https://hub.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hub.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"API and webhooks","item":"https://hub.web.ap.it/docs/api/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hub.web.ap.it/#website","url":"https://hub.web.ap.it/","name":"Hub","description":"A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS and SSH, a code browser and a web editor.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"API","description":"Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.","url":"https://hub.web.ap.it/docs/api/","image":"https://hub.web.ap.it/og/api.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://hub.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Hub"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hub","item":"https://hub.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hub.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"API","item":"https://hub.web.ap.it/docs/api/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -55,21 +55,21 @@
           <h5>Start</h5>
       <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li></ul>
           <h5>Using Hub</h5>
-      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/api/" aria-current="page">API and webhooks</a></li></ul>
+      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/webhooks/">Webhooks and deploy tokens</a></li><li><a href="/docs/api/" aria-current="page">API</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li></ul>
           <h5>Run</h5>
       <ul><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/testing/">Testing</a></li></ul>
           <h5>Project</h5>
-      <ul><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
+      <ul><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
   <main id="main" class="docs-main">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Using Hub</span></nav>
     <header class="docs-head">
-      <h1>API and webhooks</h1>
-      <p class="lead">Projects, repositories, commits and pipelines for your scripts, and a signed request at every push.</p>    </header>
+      <h1>API</h1>
+      <p class="lead">Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.</p>    </header>
     <article class="prose">
-<p>What a script needs to work with Hub without a browser: read projects, repositories, branches and commits, create a repository, start a pipeline, and be told about a push the moment it happens. <a href="https://studio.web.ap.it/">Studio</a> uses nothing else.</p>
+<p>What a script needs to work with Hub without a browser: read projects, repositories, branches and commits, create a repository, start a pipeline, add a <a href="/docs/webhooks/">webhook or a deploy token</a>. <a href="https://studio.web.ap.it/">Studio</a> and a server with <a href="/docs/cipi/">Cipi</a> use nothing else.</p>
 <h2 id="the-first-request">The first request<a class="anchor" href="#the-first-request" aria-label="Link to this section">#</a></h2>
-<p>Create a token in <strong>Settings › Access tokens</strong> and choose <strong>Git and API</strong>. The other two levels, <em>Read only</em> and <em>Git</em>, do not open the API.</p>
+<p>Create a token in <strong>Settings › Access tokens</strong> and choose <strong>Git and API</strong>. The other two levels, <em>Read only</em> and <em>Git</em>, do not open the API, and neither does a deploy token.</p>
 <div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">curl</span> https://hub.example.com/api/v1/user -H <span class="s">&quot;Authorization: Bearer $HUB_TOKEN&quot;</span></code></pre></div>
 <div class="code"><div class="code-bar"><span>JSON</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>{
   <span class="k">&quot;data&quot;</span>: {
@@ -81,76 +81,42 @@
 <p><code>pipelines</code> says whether pipelines are on in this Hub.</p>
 <p>Every address starts with <code>/api/v1</code>. A request sends and gets JSON, and an answer keeps its content under <code>data</code>. A token does what the person who made it can do: the <a href="/docs/projects/#roles">roles</a> are the ones of the browser.</p>
 <h2 id="projects-and-repositories">Projects and repositories<a class="anchor" href="#projects-and-repositories" aria-label="Link to this section">#</a></h2>
-<div class="table-wrap"><table><thead><tr><th>Request</th><th>What it does</th><th>Needs</th></tr></thead><tbody><tr><td><code>GET /projects</code></td><td>Your projects, with your role in each</td><td>A member</td></tr><tr><td><code>POST /projects</code></td><td>A new project: <code>name</code>, <code>stack</code>, and <code>description</code> if you like</td><td>Anybody</td></tr><tr><td><code>GET /projects/{project}</code></td><td>One project</td><td>A member</td></tr><tr><td><code>GET /projects/{project}/repositories</code></td><td>Its repositories</td><td>A member</td></tr><tr><td><code>POST /projects/{project}/repositories</code></td><td>A new repository: <code>name</code>, and <code>description</code> and <code>readme</code> (true or false) if you like</td><td>A maintainer</td></tr><tr><td><code>GET /repositories</code></td><td>Every repository you can see, the last pushed first</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}</code></td><td>One repository</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}/branches</code></td><td>Its branches, each with its last commit</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}/tags</code></td><td>Its tags</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}/commits?ref=main</code></td><td>The history of a branch, a tag or a commit</td><td>A member</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Request</th><th>What it does</th><th>Needs</th></tr></thead><tbody><tr><td><code>GET /projects</code></td><td>Your projects, with your role in each</td><td>A member</td></tr><tr><td><code>POST /projects</code></td><td>A new project: <code>name</code>, <code>stack</code>, and <code>description</code> if you like</td><td>Anybody</td></tr><tr><td><code>GET /projects/{project}</code></td><td>One project</td><td>A member</td></tr><tr><td><code>GET /projects/{project}/repositories</code></td><td>Its repositories</td><td>A member</td></tr><tr><td><code>POST /projects/{project}/repositories</code></td><td>A new repository: <code>name</code>, and <code>description</code> and <code>readme</code> (true or false) if you like</td><td>A maintainer</td></tr><tr><td><code>GET /repositories</code></td><td>Every repository you can see, project by project</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}</code></td><td>One repository</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}/branches</code></td><td>Its branches, each with its last commit</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}/tags</code></td><td>Its tags</td><td>A member</td></tr><tr><td><code>GET /repositories/{project}/{repository}/commits?ref=main</code></td><td>The history of a branch, a tag or a commit</td><td>A member</td></tr></tbody></table></div>
 <p>A repository says what you need to clone it and what you may do in it:</p>
 <div class="code"><div class="code-bar"><span>JSON</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>{
   <span class="k">&quot;data&quot;</span>: {
     <span class="k">&quot;full_name&quot;</span>: <span class="s">&quot;acme-shop/shop-api&quot;</span>,
     <span class="k">&quot;name&quot;</span>: <span class="s">&quot;shop-api&quot;</span>,
-    <span class="k">&quot;project&quot;</span>: { <span class="k">&quot;slug&quot;</span>: <span class="s">&quot;acme-shop&quot;</span>, <span class="k">&quot;name&quot;</span>: <span class="s">&quot;Acme Shop&quot;</span> },
+    <span class="k">&quot;project&quot;</span>: <span class="s">&quot;acme-shop&quot;</span>,
     <span class="k">&quot;description&quot;</span>: <span class="s">&quot;Orders, payments and stock&quot;</span>,
     <span class="k">&quot;default_branch&quot;</span>: <span class="s">&quot;main&quot;</span>,
+    <span class="k">&quot;role&quot;</span>: <span class="s">&quot;maintainer&quot;</span>,
     <span class="k">&quot;can&quot;</span>: { <span class="k">&quot;write&quot;</span>: true, <span class="k">&quot;manage&quot;</span>: true },
     <span class="k">&quot;clone_url&quot;</span>: <span class="s">&quot;https://hub.example.com/git/acme-shop/shop-api.git&quot;</span>,
     <span class="k">&quot;ssh_url&quot;</span>: <span class="s">&quot;git@hub.example.com:acme-shop/shop-api.git&quot;</span>,
     <span class="k">&quot;html_url&quot;</span>: <span class="s">&quot;https://hub.example.com/projects/acme-shop/shop-api&quot;</span>,
-    <span class="k">&quot;pushed_at&quot;</span>: <span class="s">&quot;2026-12-28T09:12:44+00:00&quot;</span>,
-    <span class="k">&quot;created_at&quot;</span>: <span class="s">&quot;2026-11-02T15:03:10+00:00&quot;</span>
+    <span class="k">&quot;pushed_at&quot;</span>: <span class="s">&quot;2026-12-28T09:12:44Z&quot;</span>,
+    <span class="k">&quot;created_at&quot;</span>: <span class="s">&quot;2026-11-02T15:03:10Z&quot;</span>
   }
 }</code></pre></div>
 <p><code>ssh_url</code> is <code>null</code> on a Hub that does not answer <a href="/docs/git/#over-ssh">over SSH</a>.</p>
 <h2 id="pipelines">Pipelines<a class="anchor" href="#pipelines" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Request</th><th>What it does</th><th>Needs</th></tr></thead><tbody><tr><td><code>GET …/pipelines?ref=main</code></td><td>The runs, the newest first. <code>ref</code> keeps the ones of a branch or a tag</td><td>A member</td></tr><tr><td><code>POST …/pipelines</code></td><td>Runs the pipeline of a <code>branch</code> now</td><td>A developer</td></tr><tr><td><code>GET …/pipelines/{number}</code></td><td>One run, with its jobs and their steps</td><td>A member</td></tr><tr><td><code>GET …/pipelines/{number}/steps/{step}/log</code></td><td>What a step printed, as plain text</td><td>A member</td></tr><tr><td><code>POST …/pipelines/{number}/cancel</code></td><td>Stops it</td><td>A developer</td></tr><tr><td><code>POST …/pipelines/{number}/rerun</code></td><td>Runs the same commit again</td><td>A developer</td></tr></tbody></table></div>
 <p><code>…</code> stands for <code>/repositories/{project}/{repository}</code>.</p>
+<h2 id="webhooks-and-deploy-tokens">Webhooks and deploy tokens<a class="anchor" href="#webhooks-and-deploy-tokens" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Request</th><th>What it does</th><th>Needs</th></tr></thead><tbody><tr><td><code>GET …/webhooks</code></td><td>The webhooks, each with the outcome of its last call</td><td>A maintainer</td></tr><tr><td><code>POST …/webhooks</code></td><td>Adds one: <code>url</code>, <code>secret</code>, and <code>branch</code> to hear of one branch only</td><td>A maintainer</td></tr><tr><td><code>POST …/webhooks/{id}/ping</code></td><td>Calls it now, and says how it went</td><td>A maintainer</td></tr><tr><td><code>DELETE …/webhooks/{id}</code></td><td>Removes it</td><td>A maintainer</td></tr><tr><td><code>GET …/deploy-tokens</code></td><td>The deploy tokens, without their value</td><td>A maintainer</td></tr><tr><td><code>POST …/deploy-tokens</code></td><td>Makes one: <code>name</code>. The answer has the <code>token</code>, this once</td><td>A maintainer</td></tr><tr><td><code>DELETE …/deploy-tokens/{id}</code></td><td>Deletes it: whatever uses it stops reading at once</td><td>A maintainer</td></tr></tbody></table></div>
+<p><a href="/docs/webhooks/">Webhooks and deploy tokens</a> says what each one is for, and what a webhook sends. A <code>DELETE</code> answers <code>204</code> and nothing else.</p>
 <h2 id="long-lists">Long lists<a class="anchor" href="#long-lists" aria-label="Link to this section">#</a></h2>
-<p>A list comes in pages of 50. <code>per_page</code> takes up to 100, and <code>links.next</code> is the address of the next page, or <code>null</code> at the end:</p>
+<p>Commits and pipelines come 50 at a time, everything else whole, up to a thousand. <code>per_page</code> asks for pages of up to 100, and <code>links.next</code> is the address of the next one, or <code>null</code> at the end:</p>
 <div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">curl</span> <span class="s">&quot;https://hub.example.com/api/v1/repositories?per_page=100&quot;</span> -H <span class="s">&quot;Authorization: Bearer $HUB_TOKEN&quot;</span></code></pre></div>
 <h2 id="when-hub-says-no">When Hub says no<a class="anchor" href="#when-hub-says-no" aria-label="Link to this section">#</a></h2>
-<div class="table-wrap"><table><thead><tr><th>Answer</th><th>Why</th></tr></thead><tbody><tr><td><code>401</code></td><td>No token, a wrong one, or one that expired or was revoked</td></tr><tr><td><code>403</code></td><td>The token does not open the API, or your role in the project does not allow this</td></tr><tr><td><code>404</code></td><td>It does not exist, or you are not a member of its project. Hub does not say which of the two</td></tr><tr><td><code>422</code></td><td>Something in the request is not right: <code>errors</code> says what, field by field</td></tr><tr><td><code>429</code></td><td>More than 300 requests in a minute (<code>HUB_API_PER_MINUTE</code>). <code>Retry-After</code> says how many seconds to wait</td></tr></tbody></table></div>
-<h2 id="webhooks">Webhooks<a class="anchor" href="#webhooks" aria-label="Link to this section">#</a></h2>
-<p>A webhook is a request Hub sends to an address of yours at every push: over HTTPS, over SSH, or from the web editor. Owners and maintainers add one with <strong>Webhooks</strong> on the page of a repository, or with the API:</p>
-<div class="code"><div class="code-bar"><span>Terminal</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">curl</span> https://hub.example.com/api/v1/repositories/acme-shop/shop-api/webhooks \
-  -H <span class="s">&quot;Authorization: Bearer $HUB_TOKEN&quot;</span> -H <span class="s">&quot;Content-Type: application/json&quot;</span> \
-  <span class="f">-d</span> <span class="s">&#039;{&quot;url&quot;: &quot;https://deploy.example.com/hooks/hub&quot;, &quot;secret&quot;: &quot;&#039;</span><span class="s">&quot;$WEBHOOK_SECRET&quot;</span><span class="s">&#039;&quot;, &quot;branch&quot;: &quot;main&quot;}&#039;</span></code></pre></div>
-<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>hub.example.com</span></div><a href="/img/shots/webhooks.webp?v=c750144ccd" data-zoom aria-label="Open the full screenshot: The webhooks of a repository, with the answer of the last delivery, and the form to add one"><img src="/img/shots/webhooks.webp?v=c750144ccd" srcset="/img/shots/webhooks-1080.webp?v=11cf89ca84 1080w, /img/shots/webhooks.webp?v=c750144ccd 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="The webhooks of a repository, with the answer of the last delivery, and the form to add one" loading="lazy" decoding="async"></a></div></figure>
-<p><code>branch</code> is optional: without it, the webhook hears of every branch and tag. The secret has at least 16 characters, is stored encrypted and is never shown again. A repository has ten webhooks at most.</p>
-<div class="table-wrap"><table><thead><tr><th>Request</th><th>What it does</th></tr></thead><tbody><tr><td><code>GET …/webhooks</code></td><td>The webhooks, each with the outcome of its last delivery</td></tr><tr><td><code>POST …/webhooks</code></td><td>Adds one: <code>url</code>, <code>secret</code>, <code>branch</code></td></tr><tr><td><code>DELETE …/webhooks/{id}</code></td><td>Removes it</td></tr><tr><td><code>POST …/webhooks/{id}/ping</code></td><td>Sends a test and says how it went</td></tr></tbody></table></div>
-<h2 id="what-arrives">What arrives<a class="anchor" href="#what-arrives" aria-label="Link to this section">#</a></h2>
-<p>One request for each branch or tag that moved:</p>
-<div class="code"><div class="code-bar"><span>Text</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>X-Hub-Event: push
-X-Hub-Delivery: 9d3f1c1e-6a0f-4a51-9d0b-3c1d3c0c9f55
-X-Hub-Signature-256: sha256=5f0c…</code></pre></div>
-<div class="code"><div class="code-bar"><span>JSON</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>{
-  <span class="k">&quot;event&quot;</span>: <span class="s">&quot;push&quot;</span>,
-  <span class="k">&quot;ref&quot;</span>: <span class="s">&quot;refs/heads/main&quot;</span>,
-  <span class="k">&quot;before&quot;</span>: <span class="s">&quot;1f0e…&quot;</span>,
-  <span class="k">&quot;after&quot;</span>: <span class="s">&quot;93c9…&quot;</span>,
-  <span class="k">&quot;created&quot;</span>: false,
-  <span class="k">&quot;deleted&quot;</span>: false,
-  <span class="k">&quot;repository&quot;</span>: {
-    <span class="k">&quot;full_name&quot;</span>: <span class="s">&quot;acme-shop/shop-api&quot;</span>,
-    <span class="k">&quot;default_branch&quot;</span>: <span class="s">&quot;main&quot;</span>,
-    <span class="k">&quot;clone_url&quot;</span>: <span class="s">&quot;https://hub.example.com/git/acme-shop/shop-api.git&quot;</span>,
-    <span class="k">&quot;html_url&quot;</span>: <span class="s">&quot;https://hub.example.com/projects/acme-shop/shop-api&quot;</span>
-  },
-  <span class="k">&quot;pusher&quot;</span>: { <span class="k">&quot;name&quot;</span>: <span class="s">&quot;Ada Lovelace&quot;</span> },
-  <span class="k">&quot;head_commit&quot;</span>: { <span class="k">&quot;sha&quot;</span>: <span class="s">&quot;93c9…&quot;</span>, <span class="k">&quot;subject&quot;</span>: <span class="s">&quot;Add refunds&quot;</span>, <span class="k">&quot;author&quot;</span>: <span class="s">&quot;Ada Lovelace&quot;</span>, <span class="k">&quot;date&quot;</span>: <span class="s">&quot;2026-12-28T09:12:41+00:00&quot;</span> }
-}</code></pre></div>
-<p><code>before</code> is all zeros for a branch that is new, <code>after</code> for one that was deleted. No e-mail address leaves Hub.</p>
-<h2 id="checking-the-signature">Checking the signature<a class="anchor" href="#checking-the-signature" aria-label="Link to this section">#</a></h2>
-<p><code>X-Hub-Signature-256</code> is the HMAC-SHA256 of the body, exactly as it arrived, with your secret. Check it before you read anything else:</p>
-<div class="code"><div class="code-bar"><span>PHP</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>$expected = &#039;sha256=&#039;.hash_hmac(&#039;sha256&#039;, $request-&gt;getContent(), config(&#039;services.hub.secret&#039;));
-
-abort_unless(hash_equals($expected, (string) $request-&gt;header(&#039;X-Hub-Signature-256&#039;)), 401);</code></pre></div>
-<h2 id="deliveries">Deliveries<a class="anchor" href="#deliveries" aria-label="Link to this section">#</a></h2>
-<p>Answer with a <code>2xx</code> within ten seconds, and do the slow work afterwards. If you do not, Hub tries once more and then waits for the next push: the page of the webhooks shows the last answer it got.</p>
-<p>Hub does not deliver to its own machine or to link-local addresses, where a cloud keeps the credentials of the server. A webhook for a service on the same server needs <code>HUB_WEBHOOKS_ALLOW_LOCAL=true</code>: turn it on only if you trust everybody who can add one.</p>    </article>
+<div class="table-wrap"><table><thead><tr><th>Answer</th><th>Why</th></tr></thead><tbody><tr><td><code>401</code></td><td>No token, a wrong one, or one that expired or was revoked</td></tr><tr><td><code>403</code></td><td>The token does not open the API, or your role in the project does not allow this</td></tr><tr><td><code>404</code></td><td>It does not exist, or you are not a member of its project. Hub does not say which of the two</td></tr><tr><td><code>422</code></td><td>Something in the request is not right: <code>errors</code> says what, field by field</td></tr><tr><td><code>429</code></td><td>More than 300 requests in a minute (<code>HUB_API_PER_MINUTE</code>). <code>Retry-After</code> says how many seconds to wait</td></tr></tbody></table></div>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/packages/"><small>← Previous</small>Packages</a>      <a class="next" href="/docs/configuration/"><small>Next →</small>Configuration</a>    </nav>
+      <a class="prev" href="/docs/webhooks/"><small>← Previous</small>Webhooks and deploy tokens</a>      <a class="next" href="/docs/cipi/"><small>Next →</small>Deploying with Cipi</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class=""><a href="#the-first-request">The first request</a></li><li class=""><a href="#projects-and-repositories">Projects and repositories</a></li><li class=""><a href="#pipelines">Pipelines</a></li><li class=""><a href="#long-lists">Long lists</a></li><li class=""><a href="#when-hub-says-no">When Hub says no</a></li><li class=""><a href="#webhooks">Webhooks</a></li><li class=""><a href="#what-arrives">What arrives</a></li><li class=""><a href="#checking-the-signature">Checking the signature</a></li><li class=""><a href="#deliveries">Deliveries</a></li></ul>
+      <ul><li class=""><a href="#the-first-request">The first request</a></li><li class=""><a href="#projects-and-repositories">Projects and repositories</a></li><li class=""><a href="#pipelines">Pipelines</a></li><li class=""><a href="#webhooks-and-deploy-tokens">Webhooks and deploy tokens</a></li><li class=""><a href="#long-lists">Long lists</a></li><li class=""><a href="#when-hub-says-no">When Hub says no</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/hub/edit/main/docs/api.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>

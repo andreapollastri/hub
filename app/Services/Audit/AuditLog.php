@@ -4,6 +4,7 @@ namespace App\Services\Audit;
 
 use App\Enums\AuditAction;
 use App\Models\AuditEvent;
+use App\Models\DeployToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
@@ -33,7 +34,7 @@ final class AuditLog
     /**
      * @param  array<string, mixed>  $details
      */
-    public function record(AuditAction $action, ?User $user = null, Project|Repository|null $on = null, ?string $subject = null, array $details = []): void
+    public function record(AuditAction $action, ?User $user = null, Project|Repository|null $on = null, ?string $subject = null, array $details = [], ?string $actor = null): void
     {
         [$door, $ip, $agent] = $this->from();
 
@@ -41,7 +42,7 @@ final class AuditLog
         rescue(fn () => AuditEvent::create([
             'action' => $action,
             'user_id' => $user?->id,
-            'actor' => $user?->name ?? ($door === 'server' ? 'Server' : null),
+            'actor' => $user?->name ?? $actor ?? ($door === 'server' ? 'Server' : null),
             'project_id' => $on instanceof Repository ? $on->project_id : $on?->id,
             'repository_id' => $on instanceof Repository ? $on->id : null,
             'subject' => $subject === null ? null : Str::limit($subject, 250, ''),
@@ -86,17 +87,19 @@ final class AuditLog
 
     /**
      * A clone or a fetch. Editors fetch every few minutes, so a person has one
-     * line an hour for each repository and each door.
+     * line an hour for each repository and each door. A server that reads with
+     * a deploy token is no person: its lines have the name of the token.
      */
-    public function fetched(Repository $repository, User $user): void
+    public function fetched(Repository $repository, User|DeployToken $reader): void
     {
+        [$user, $actor] = $reader instanceof User ? [$reader, $reader->name] : [null, Str::limit('Deploy token '.$reader->name, 250, '')];
         [$door] = $this->from();
 
-        $known = AuditEvent::where('user_id', $user->id)->where('repository_id', $repository->id)->where('door', $door)
+        $known = AuditEvent::where('user_id', $user?->id)->where('actor', $actor)->where('repository_id', $repository->id)->where('door', $door)
             ->where('action', AuditAction::Fetched)->where('created_at', '>', now()->subHour())->exists();
 
         if (! $known) {
-            $this->record(AuditAction::Fetched, $user, $repository);
+            $this->record(AuditAction::Fetched, $user, $repository, actor: $actor);
         }
     }
 

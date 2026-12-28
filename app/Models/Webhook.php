@@ -6,23 +6,16 @@ use App\Enums\AuditAction;
 use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 /**
- * An address Hub tells about the pushes to a repository, with a request
- * signed with the secret of the webhook. The secret is encrypted with the
- * application key and is never shown again, like the ones of the pipelines.
- *
- * @property int $id
- * @property string $url
- * @property string $secret
- * @property string|null $branch
+ * An address Hub calls when a branch or a tag of the repository moves. The
+ * secret signs what is sent; like the secrets of a pipeline it is encrypted
+ * and never sent back.
  */
 class Webhook extends Model
 {
-    /** The most webhooks one repository may have: a push calls them all. */
-    public const MAX_PER_REPOSITORY = 10;
+    /** The most a repository can have. */
+    public const LIMIT = 20;
 
     protected $fillable = ['url', 'secret', 'branch'];
 
@@ -32,46 +25,9 @@ class Webhook extends Model
     {
         return [
             'secret' => 'encrypted',
-            'last_delivered_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'status' => 'integer',
         ];
-    }
-
-    /**
-     * A new webhook, from the page of the repository and from the API alike.
-     * Whoever calls it has already checked the role of the person.
-     *
-     * @param  array<string, mixed>  $input  url, secret, branch
-     */
-    public static function register(Repository $repository, User $user, array $input): self
-    {
-        $data = Validator::make($input, [
-            'url' => ['required', 'string', 'max:500', 'url:http,https'],
-            'secret' => ['required', 'string', 'min:16', 'max:255'],
-            'branch' => ['nullable', 'string', 'max:200'],
-        ])->validate();
-
-        if ($repository->webhooks()->count() >= self::MAX_PER_REPOSITORY) {
-            throw ValidationException::withMessages(['url' => 'A repository can have '.self::MAX_PER_REPOSITORY.' webhooks at most.']);
-        }
-
-        $webhook = $repository->webhooks()->make($data);
-        $webhook->createdBy()->associate($user);
-        $webhook->save();
-        app(AuditLog::class)->record(AuditAction::WebhookAdded, $user, $repository, $webhook->host());
-
-        return $webhook;
-    }
-
-    /** Where it goes, without the rest of the address: that can hold a key, and the security log holds none. */
-    private function host(): string
-    {
-        return (string) parse_url($this->url, PHP_URL_HOST);
-    }
-
-    public function remove(User $user): void
-    {
-        $this->delete();
-        app(AuditLog::class)->record(AuditAction::WebhookRemoved, $user, $this->repository, $this->host());
     }
 
     /**
@@ -91,10 +47,44 @@ class Webhook extends Model
     }
 
     /**
-     * Whether a push that moved this ref ("refs/heads/main") is for it.
+     * Add one, from the page of the repository and from the API alike, with
+     * the fields WebhookRequest has checked.
+     *
+     * @param  array<string, mixed>  $data
      */
+    public static function add(Repository $repository, User $user, array $data): self
+    {
+        $webhook = $repository->webhooks()->make($data);
+        $webhook->created_by = $user->id;
+        $webhook->save();
+        app(AuditLog::class)->record(AuditAction::WebhookAdded, $user, $repository, $webhook->host());
+
+        return $webhook;
+    }
+
+    public function remove(User $user): void
+    {
+        $this->delete();
+        app(AuditLog::class)->record(AuditAction::WebhookRemoved, $user, $this->repository, $this->host());
+    }
+
+    /** Whether a push that moved this ref ("refs/heads/main") is for it. */
     public function wants(string $ref): bool
     {
         return $this->branch === null || $ref === 'refs/heads/'.$this->branch;
+    }
+
+    /** Where it goes, without the rest of the address: that can hold a key, and the security log holds none. */
+    private function host(): string
+    {
+        return (string) parse_url($this->url, PHP_URL_HOST);
+    }
+
+    /**
+     * How the last delivery went, or null when there was none.
+     */
+    public function delivered(): ?bool
+    {
+        return $this->delivered_at === null ? null : $this->error === null && $this->status >= 200 && $this->status < 300;
     }
 }

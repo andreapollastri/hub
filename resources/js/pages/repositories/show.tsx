@@ -3,11 +3,11 @@ import { CodeBlock } from '@/components/code-block';
 import {
     CommitBar,
     DownloadZipButton,
+    IntegrationsButton,
     PipelinesButton,
     repositoryBreadcrumbs,
     RepositoryTitle,
     RevisionBar,
-    WebhooksButton,
 } from '@/components/repository';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -39,7 +39,7 @@ export default function RepositoryShow({ project, repository, can, empty, branch
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <RepositoryTitle project={project} repository={repository}>
                     <PipelinesButton project={project} repository={repository} />
-                    {can.manage && <WebhooksButton project={project} repository={repository} />}
+                    {can.manage && <IntegrationsButton project={project} repository={repository} />}
                     <CloneDialog repository={repository} />
                     {!empty && <DownloadZipButton project={project} repository={repository} revision={revision} />}
                 </RepositoryTitle>

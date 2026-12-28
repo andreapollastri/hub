@@ -26,15 +26,16 @@ class RepositoryResource extends JsonResource
         return [
             'full_name' => $this->fullName(),
             'name' => $this->slug,
-            'project' => ['slug' => $this->project->slug, 'name' => $this->project->name],
+            'project' => $this->project->slug,
             'description' => $this->description,
             'default_branch' => $this->default_branch,
+            'role' => $role->value,
             'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
             'clone_url' => $this->cloneUrl(),
             'ssh_url' => SshAccess::cloneUrl($this->resource),
             'html_url' => $this->htmlUrl(),
-            'pushed_at' => $this->pushed_at?->toIso8601String(),
-            'created_at' => $this->created_at->toIso8601String(),
+            'pushed_at' => $this->pushed_at?->toIso8601ZuluString(),
+            'created_at' => $this->created_at->toIso8601ZuluString(),
         ];
     }
 }

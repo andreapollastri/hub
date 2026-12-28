@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AccessToken;
+use App\Models\DeployToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
@@ -18,7 +19,8 @@ use Symfony\Component\Process\Process;
  * Git over HTTPS: clone, fetch and push.
  *
  * The request is authenticated with an access token, checked against the
- * project's members, and then handed to `git http-backend`, which speaks the
+ * project's members, or with a deploy token, which reads the one repository
+ * it was made for. Then it is handed to `git http-backend`, which speaks the
  * smart HTTP protocol. Responses are streamed, so packs never sit in memory.
  */
 class GitHttpController extends Controller
@@ -40,10 +42,10 @@ class GitHttpController extends Controller
 
     private function serve(Request $request, string $projectSlug, string $repositorySlug, string $suffix, bool $write): Response
     {
-        $token = $this->authenticate($request);
+        $credential = $this->authenticate($request);
 
         // Git shows these lines to the person, after "remote:". It is where most of them learn what a token is.
-        if ($token === null) {
+        if ($credential === null) {
             return $this->plain($request->getPassword() === null || $request->getPassword() === ''
                 ? 'Git signs in to Hub with an access token as the password: '.route('tokens.index')
                 : "This is not a valid access token: it is unknown, revoked or expired.\n"
@@ -51,10 +53,26 @@ class GitHttpController extends Controller
                 401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
 
-        $user = $token->user;
-
         $project = Project::where('slug', $projectSlug)->first();
         $repository = $project?->repositories()->where('slug', substr($repositorySlug, 0, -4))->first();
+
+        if ($credential instanceof DeployToken) {
+            if ($repository === null || $credential->repository_id !== $repository->id) {
+                return $this->plain('There is no such repository, or this deploy token is not for it.', 404);
+            }
+
+            if ($write) {
+                return $this->plain('A deploy token reads this repository: it does not push to it.', 403);
+            }
+
+            if ($request->isMethod('POST')) {
+                app(AuditLog::class)->fetched($repository, $credential);
+            }
+
+            return $this->backend($request, $repository, null, $suffix, false);
+        }
+
+        $user = $credential->user;
         $role = $project?->roleOf($user);
 
         if ($repository === null || $role === null) {
@@ -65,8 +83,8 @@ class GitHttpController extends Controller
             return $this->plain('You are a '.strtolower($role->label()).' of '.$project->name.': you can clone and fetch, not push.', 403);
         }
 
-        if ($write && ! $token->access->canPush()) {
-            return $this->plain('This access token ("'.$token->name.'") only reads. To push, use one for Git: '.route('tokens.index'), 403);
+        if ($write && ! $credential->access->canPush()) {
+            return $this->plain('This access token ("'.$credential->name.'") only reads. To push, use one for Git: '.route('tokens.index'), 403);
         }
 
         if (! $write && $request->isMethod('POST')) {
@@ -80,12 +98,16 @@ class GitHttpController extends Controller
      * The token is sent as the password; the user name is ignored. A token in
      * the user name with an empty password works too, as with other hosts.
      */
-    private function authenticate(Request $request): ?AccessToken
+    private function authenticate(Request $request): AccessToken|DeployToken|null
     {
-        return TokenAuth::token($request);
+        $plain = TokenAuth::plain($request);
+        $token = AccessToken::findUsable($plain) ?? DeployToken::findUsable($plain);
+        $token?->touchLastUsed();
+
+        return $token;
     }
 
-    private function backend(Request $request, Repository $repository, User $user, string $suffix, bool $pushed): Response
+    private function backend(Request $request, Repository $repository, ?User $user, string $suffix, bool $pushed): Response
     {
         $path = $repository->storagePath();
         $protocol = (string) $request->headers->get('Git-Protocol', '');
@@ -101,7 +123,7 @@ class GitHttpController extends Controller
             'CONTENT_LENGTH' => false,
             'HTTP_CONTENT_ENCODING' => $encoding !== '' ? $encoding : false,
             'GIT_PROTOCOL' => preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : false,
-            'REMOTE_USER' => $user->email,
+            'REMOTE_USER' => $user->email ?? 'deploy-token',
             'REMOTE_ADDR' => (string) $request->ip(),
         ]);
 

@@ -58,6 +58,19 @@ class Repository extends Model
         return $this->pipelineRuns()->chaperone('repository')->where('number', $number)->with('user:id,name')->firstOrFail();
     }
 
+    public function htmlUrl(): string
+    {
+        return url('/projects/'.$this->fullName());
+    }
+
+    /**
+     * @return HasMany<DeployToken, $this>
+     */
+    public function deployTokens(): HasMany
+    {
+        return $this->hasMany(DeployToken::class);
+    }
+
     /**
      * @return HasMany<Webhook, $this>
      */
@@ -66,7 +79,9 @@ class Repository extends Model
         return $this->hasMany(Webhook::class);
     }
 
-    /** "acme-shop/shop-api": how the API and the webhooks name it. */
+    /**
+     * "acme-shop/shop-api": how the API and the webhooks name a repository.
+     */
     public function fullName(): string
     {
         return $this->project->slug.'/'.$this->slug;
@@ -75,11 +90,6 @@ class Repository extends Model
     public function cloneUrl(): string
     {
         return url('/git/'.$this->fullName().'.git');
-    }
-
-    public function htmlUrl(): string
-    {
-        return url('/projects/'.$this->fullName());
     }
 
     /**

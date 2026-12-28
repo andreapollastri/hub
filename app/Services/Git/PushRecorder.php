@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
-use App\Services\Webhooks\WebhookDispatcher;
+use App\Services\Webhooks\WebhookSender;
 
 /**
  * What Hub does when a push is over, whatever door it came through: the
@@ -19,7 +19,7 @@ final class PushRecorder
     public function __construct(
         private readonly ComposerPackages $packages,
         private readonly PipelineTrigger $pipelines,
-        private readonly WebhookDispatcher $webhooks,
+        private readonly WebhookSender $webhooks,
         private readonly AuditLog $audit,
     ) {}
 
@@ -37,6 +37,6 @@ final class PushRecorder
         // The push is done and answered: a pipeline or a webhook that cannot start must not turn it into an error.
         rescue(fn () => $this->packages->pushed($repository));
         rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after));
-        rescue(fn () => $this->webhooks->pushed($repository, $user, $before, $after));
+        rescue(fn () => $this->webhooks->pushedAfterResponse($repository, $user, $before, $after));
     }
 }

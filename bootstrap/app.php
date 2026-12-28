@@ -27,14 +27,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // File contents from the web editor must reach git byte for byte.
         $middleware->trimStrings(except: ['content']);
 
+        // The token comes first: whoever has none learns nothing about what exists.
+        $middleware->api(prepend: [
+            AuthenticateApiToken::class,
+            'throttle:api',
+        ]);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             RequireTwoFactor::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
-
-        // Before the rest of the group: nobody learns what exists without a token.
-        $middleware->api(prepend: [AuthenticateApiToken::class, 'throttle:api']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());

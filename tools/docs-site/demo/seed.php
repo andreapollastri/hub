@@ -20,6 +20,7 @@ use App\Enums\ProjectRole;
 use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use App\Models\AuditEvent;
+use App\Models\DeployToken;
 use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageFinding;
@@ -477,9 +478,11 @@ $script->forceFill(['last_used_at' => now()->subDays(2), 'created_at' => now()->
 
 $shopApi = PipelineRun::query()->firstOrFail()->repository;
 $shop = $shopApi->project;
-$webhook = $shopApi->webhooks()->make(['url' => 'https://deploy.example.com/hooks/hub', 'secret' => 'a-secret-of-the-demo', 'branch' => 'main']);
+$webhook = $shopApi->webhooks()->make(['url' => 'https://webhooks.example.com/shop', 'secret' => 'a-secret-of-the-demo', 'branch' => 'main']);
 $webhook->createdBy()->associate($andrea);
-$webhook->forceFill(['last_delivered_at' => now()->subMinutes(189), 'last_status' => 200, 'created_at' => now()->subDays(12)])->save();
+$webhook->forceFill(['delivered_at' => now()->subMinutes(189), 'status' => 200, 'created_at' => now()->subDays(12)])->save();
+[$deploy] = DeployToken::issue($shopApi, $andrea, 'cipi:shop');
+$deploy->forceFill(['last_used_at' => now()->subMinutes(189), 'created_at' => now()->subDays(12)])->save();
 $passkey = $andrea->passkeys()->create(['name' => 'MacBook Pro', 'credential_id' => 'demo', 'credential' => []]);
 $passkey->forceFill(['last_used_at' => now()->subHours(3), 'created_at' => now()->subDays(12)])->save();
 

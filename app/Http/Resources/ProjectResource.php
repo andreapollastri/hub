@@ -32,7 +32,7 @@ class ProjectResource extends JsonResource
             'repositories_count' => $this->repositories_count,
             'members_count' => $this->members_count,
             'html_url' => route('projects.show', $this->resource),
-            'created_at' => $this->created_at->toIso8601String(),
+            'created_at' => $this->created_at->toIso8601ZuluString(),
         ];
     }
 }

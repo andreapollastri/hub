@@ -39,6 +39,8 @@ enum AuditAction: string
     case SecretDeleted = 'secret.deleted';
     case WebhookAdded = 'webhook.added';
     case WebhookRemoved = 'webhook.removed';
+    case DeployTokenCreated = 'deploy_token.created';
+    case DeployTokenRevoked = 'deploy_token.revoked';
     case PackagePublished = 'package.published';
     case PackageRemoved = 'package.removed';
     case PackageRulesChanged = 'package.rules_changed';
@@ -80,6 +82,8 @@ enum AuditAction: string
             self::SecretDeleted => 'Secret deleted',
             self::WebhookAdded => 'Webhook added',
             self::WebhookRemoved => 'Webhook removed',
+            self::DeployTokenCreated => 'Deploy token created',
+            self::DeployTokenRevoked => 'Deploy token deleted',
             self::PackagePublished => 'Package published',
             self::PackageRemoved => 'Package removed',
             self::PackageRulesChanged => 'Rules of the registry changed',
@@ -107,7 +111,7 @@ enum AuditAction: string
     {
         return array_values(array_map(
             fn (self $action) => ['value' => $action->value, 'label' => $action->label()],
-            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'secret', 'webhook', 'package', 'code'], true) && $action !== self::PackageRulesChanged),
+            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'secret', 'webhook', 'deploy_token', 'package', 'code'], true) && $action !== self::PackageRulesChanged),
         ));
     }
 }

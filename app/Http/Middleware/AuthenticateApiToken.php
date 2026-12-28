@@ -26,7 +26,7 @@ class AuthenticateApiToken
         }
 
         if (! $token->access->opensApi()) {
-            return response()->json(['message' => 'This token opens Git only. Create one for "Git and API" at '.route('tokens.index')], 403);
+            return response()->json(['message' => 'This token opens Git and packages only. Create one for "Git and API" at '.route('tokens.index')], 403);
         }
 
         $token->touchLastUsed();

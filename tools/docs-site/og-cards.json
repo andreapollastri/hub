@@ -60,12 +60,6 @@
         "path": "/docs/tokens/"
     },
     {
-        "slug": "api",
-        "title": "API and webhooks",
-        "kicker": "Docs · Using Hub",
-        "path": "/docs/api/"
-    },
-    {
         "slug": "code",
         "title": "Code browser and ZIP downloads",
         "kicker": "Docs · Using Hub",
@@ -88,6 +82,18 @@
         "title": "Packages",
         "kicker": "Docs · Using Hub",
         "path": "/docs/packages/"
+    },
+    {
+        "slug": "webhooks",
+        "title": "Webhooks and deploy tokens",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/webhooks/"
+    },
+    {
+        "slug": "api",
+        "title": "API",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/api/"
     },
     {
         "slug": "configuration",
@@ -122,7 +128,7 @@
     {
         "slug": "cipi",
         "title": "Deploying with Cipi",
-        "kicker": "Docs · Project",
+        "kicker": "Docs · Using Hub",
         "path": "/docs/cipi/"
     },
     {

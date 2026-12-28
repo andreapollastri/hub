@@ -48,12 +48,13 @@ export function PipelinesButton({ project, repository }: { project: ProjectInfo;
     );
 }
 
-export function WebhooksButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
+/** Deploy tokens and webhooks, for whoever manages the repository. */
+export function IntegrationsButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
     return (
         <Button variant="outline" asChild>
-            <Link href={urls.webhooks(project.slug, repository.slug)}>
+            <Link href={urls.integrations(project.slug, repository.slug)}>
                 <Webhook />
-                Webhooks
+                Integrations
             </Link>
         </Button>
     );

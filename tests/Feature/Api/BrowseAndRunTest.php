@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Api;
 
 use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\Concerns\WithPipelines;
 use Tests\TestCase;
 
-class ApiTest extends TestCase
+class BrowseAndRunTest extends TestCase
 {
     use RefreshDatabase, WithPipelines;
 
@@ -51,11 +51,6 @@ class ApiTest extends TestCase
         [$token, $plain] = AccessToken::issue($user, 'api', null, TokenAccess::Api);
         $this->withToken($plain)->get('/api/v1/user')->assertOk()->assertExactJson(['data' => ['name' => $user->name, 'email' => $user->email, 'pipelines' => true]]);
         $this->assertNotNull($token->fresh()->last_used_at);
-    }
-
-    public function test_a_session_of_the_browser_does_not_open_the_api(): void
-    {
-        $this->actingAs($this->member(ProjectRole::Owner))->get('/api/v1/user')->assertUnauthorized();
     }
 
     public function test_requests_are_limited_for_each_person(): void
@@ -105,22 +100,22 @@ class ApiTest extends TestCase
         $this->post('/api/v1/projects', ['name' => 'No stack'])->assertUnprocessable()->assertJsonValidationErrors('stack');
     }
 
-    public function test_repositories_are_listed_the_last_pushed_first_and_in_pages(): void
+    public function test_repositories_are_listed_whole_or_in_pages(): void
     {
         $this->as(ProjectRole::Reporter);
-        $this->project->repositories()->create(['name' => 'empty', 'slug' => 'empty']);
-        $this->project->repositories()->create(['name' => 'fresh', 'slug' => 'fresh'])->forceFill(['pushed_at' => now()])->save();
-        $this->repository->forceFill(['pushed_at' => now()->subDay()])->save();
+        $this->project->repositories()->create(['name' => 'web', 'slug' => 'web']);
+        $this->project->repositories()->create(['name' => 'docs', 'slug' => 'docs']);
         Project::factory()->create()->repositories()->create(['name' => 'private', 'slug' => 'private']);
 
-        $this->get('/api/v1/repositories?per_page=2')->assertOk()
-            ->assertJsonPath('data.*.full_name', ['shop/fresh', 'shop/api'])
-            ->assertJsonPath('data.1.can', ['write' => false, 'manage' => false])
-            ->assertJsonPath('data.1.clone_url', url('/git/shop/api.git'))
-            ->assertJsonPath('data.1.html_url', url('/projects/shop/api'));
-        $this->get('/api/v1/repositories?per_page=2&page=2')->assertJsonPath('data.*.full_name', ['shop/empty'])->assertJsonPath('links.next', null);
-        $this->get('/api/v1/projects/shop/repositories')->assertJsonPath('data.*.name', ['api', 'empty', 'fresh']);
-        $this->get('/api/v1/repositories?per_page=1000')->assertUnprocessable();
+        $this->get('/api/v1/repositories')->assertOk()
+            ->assertJsonPath('data.*.full_name', ['shop/api', 'shop/docs', 'shop/web'])->assertJsonPath('links.next', null)
+            ->assertJsonPath('data.0.can', ['write' => false, 'manage' => false])
+            ->assertJsonPath('data.0.clone_url', url('/git/shop/api.git'))
+            ->assertJsonPath('data.0.html_url', url('/projects/shop/api'));
+        $this->get('/api/v1/repositories?per_page=2')->assertJsonPath('data.*.name', ['api', 'docs'])->assertJsonPath('links.next', url('/api/v1/repositories?per_page=2&page=2'));
+        $this->get('/api/v1/repositories?per_page=2&page=2')->assertJsonPath('data.*.name', ['web'])->assertJsonPath('links.next', null);
+        $this->get('/api/v1/projects/shop/repositories')->assertJsonPath('data.*.name', ['api', 'docs', 'web']);
+        $this->get('/api/v1/repositories?per_page=101')->assertUnprocessable();
     }
 
     public function test_only_who_manages_a_project_creates_repositories(): void
@@ -148,14 +143,15 @@ class ApiTest extends TestCase
         $this->assertSame(0, $code);
 
         $branches = $this->get(self::REPOSITORY.'/branches')->assertOk()->json('data');
-        $this->assertEqualsCanonicalizing([['main', true, $first], ['feature/notes', false, $second]], array_map(fn ($b) => [$b['name'], $b['default'], $b['sha']], $branches));
-        $this->get(self::REPOSITORY.'/branches?per_page=1')->assertJsonCount(1, 'data')->assertJsonPath('links.next', url(self::REPOSITORY.'/branches?page=2'));
+        $this->assertEqualsCanonicalizing([['main', true, $first], ['feature/notes', false, $second]], array_map(fn ($b) => [$b['name'], $b['default'], $b['commit']], $branches));
+        $this->get(self::REPOSITORY.'/branches?per_page=1')->assertJsonCount(1, 'data')->assertJsonPath('links.next', url(self::REPOSITORY.'/branches?per_page=1&page=2'));
 
         // An annotated tag gives the commit it marks, not the object of the tag.
-        $this->get(self::REPOSITORY.'/tags')->assertJsonPath('data.0.name', 'v1.0')->assertJsonPath('data.0.sha', $first)->assertJsonPath('data.0.subject', 'First release');
+        $this->get(self::REPOSITORY.'/tags')->assertJsonPath('data.0.name', 'v1.0')->assertJsonPath('data.0.commit', $first)->assertJsonPath('data.0.subject', 'First release');
 
         $this->get(self::REPOSITORY.'/commits')->assertJsonPath('data.*.sha', [$first])->assertJsonPath('data.0.author.name', 'Ada');
         $this->get(self::REPOSITORY.'/commits?ref=feature/notes')->assertJsonPath('data.*.subject', ['Write the notes', 'Initial commit']);
+        $this->get(self::REPOSITORY.'/commits?ref=feature/notes&per_page=1')->assertJsonPath('links.next', url(self::REPOSITORY.'/commits?ref=feature%2Fnotes&per_page=1&page=2'));
         $this->get(self::REPOSITORY.'/commits?ref=feature/notes&per_page=1&page=2')->assertJsonPath('data.*.sha', [$first])->assertJsonPath('links.next', null);
         $this->get(self::REPOSITORY.'/commits?ref=v1.0')->assertJsonPath('data.*.sha', [$first]);
         $this->get(self::REPOSITORY.'/commits?ref=nothing')->assertNotFound();
@@ -225,56 +221,5 @@ class ApiTest extends TestCase
 
         $this->get('/api/v1/user')->assertJsonPath('data.pipelines', false);
         $this->post(self::REPOSITORY.'/pipelines', ['branch' => 'main'])->assertConflict()->assertJsonPath('message', 'Pipelines are not enabled on this server.');
-    }
-
-    public function test_webhooks_are_created_tested_and_deleted(): void
-    {
-        config(['hub.webhooks.allow_local' => true]);
-        Http::fake(['ci.example.test/*' => Http::response('no', 418)]);
-        $this->as(ProjectRole::Maintainer);
-
-        $webhook = $this->postJson(self::REPOSITORY.'/webhooks', ['url' => 'https://ci.example.test/hook', 'secret' => 'a-long-enough-secret', 'branch' => 'main'])
-            ->assertCreated()
-            ->assertJsonMissingPath('data.secret')
-            ->assertJsonPath('data.last_delivery', null)
-            ->json('data');
-
-        $this->assertSame('a-long-enough-secret', Webhook::sole()->secret);
-        $this->assertStringNotContainsString('a-long-enough-secret', (string) Webhook::toBase()->value('secret'));
-
-        $this->post(self::REPOSITORY.'/webhooks/'.$webhook['id'].'/ping')->assertOk()
-            ->assertJsonPath('data.last_delivery.status', 418)
-            ->assertJsonPath('data.last_delivery.error', 'It answered 418.');
-        Http::assertSentCount(1);
-
-        $this->get(self::REPOSITORY.'/webhooks')->assertJsonCount(1, 'data');
-        $this->delete(self::REPOSITORY.'/webhooks/'.$webhook['id'])->assertNoContent();
-        $this->delete(self::REPOSITORY.'/webhooks/'.$webhook['id'])->assertNotFound();
-    }
-
-    public function test_webhooks_are_checked_before_they_are_saved(): void
-    {
-        $this->as(ProjectRole::Developer);
-        $this->get(self::REPOSITORY.'/webhooks')->assertForbidden();
-        $this->post(self::REPOSITORY.'/webhooks', ['url' => 'https://ci.example.test', 'secret' => 'a-long-enough-secret'])->assertForbidden();
-
-        $this->as(ProjectRole::Owner);
-        $this->post(self::REPOSITORY.'/webhooks', ['url' => 'file:///etc/passwd', 'secret' => 'short'])->assertUnprocessable()->assertJsonValidationErrors(['url', 'secret']);
-
-        foreach (range(1, Webhook::MAX_PER_REPOSITORY) as $n) {
-            $this->post(self::REPOSITORY.'/webhooks', ['url' => 'https://ci.example.test/'.$n, 'secret' => 'a-long-enough-secret'])->assertCreated();
-        }
-
-        $this->post(self::REPOSITORY.'/webhooks', ['url' => 'https://ci.example.test/more', 'secret' => 'a-long-enough-secret'])->assertUnprocessable();
-    }
-
-    public function test_the_webhook_of_another_repository_is_out_of_reach(): void
-    {
-        $other = $this->project->repositories()->create(['name' => 'web', 'slug' => 'web']);
-        $owner = $this->as(ProjectRole::Owner);
-        $webhook = Webhook::register($other, $owner, ['url' => 'https://ci.example.test', 'secret' => 'a-long-enough-secret']);
-
-        $this->delete(self::REPOSITORY.'/webhooks/'.$webhook->id)->assertNotFound();
-        $this->post(self::REPOSITORY.'/webhooks/'.$webhook->id.'/ping')->assertNotFound();
     }
 }

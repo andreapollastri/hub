@@ -119,15 +119,22 @@ return [
     | Webhooks
     |--------------------------------------------------------------------------
     |
-    | A webhook may not point to the server Hub runs on (its loopback and its
-    | link-local addresses): whoever manages a repository could otherwise make
-    | Hub talk to what only the server can reach. Allow it on a computer where
-    | you develop, or when everything on the server may be reached that way.
+    | Hub calls the webhooks of a repository when a branch or a tag moves. It
+    | calls https addresses on the public internet only: whoever manages a
+    | repository chooses them, and the call leaves from this server. Turn
+    | "allow_private" on when the servers to call are on your own network and
+    | you trust everybody who can manage a repository.
     |
     */
 
     'webhooks' => [
-        'allow_local' => filter_var(env('HUB_WEBHOOKS_ALLOW_LOCAL', false), FILTER_VALIDATE_BOOLEAN),
+        'allow_private' => filter_var(env('HUB_WEBHOOKS_ALLOW_PRIVATE', false), FILTER_VALIDATE_BOOLEAN),
+
+        // Seconds a call may take.
+        'timeout' => (int) env('HUB_WEBHOOKS_TIMEOUT', 10),
+
+        // Events sent for one push at most (a push of many branches or tags).
+        'max_refs_per_push' => 10,
     ],
 
     /*

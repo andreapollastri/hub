@@ -71,7 +71,8 @@ class AccessToken extends Model
     }
 
     /**
-     * Note that it was used, once a minute at most.
+     * Remember that the token was used. Once a minute is enough to find the
+     * ones nobody uses, and a clone makes several requests.
      */
     public function touchLastUsed(): void
     {

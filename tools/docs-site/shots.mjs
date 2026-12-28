@@ -149,8 +149,8 @@ async function session(colorScheme) {
   await snap('pipeline-failed');
   await go('/projects/acme-shop/secrets');
   await snap('secrets');
-  await go('/projects/acme-shop/shop-api/webhooks');
-  await snap('webhooks');
+  await go('/projects/acme-shop/shop-api/integrations');
+  await snap('integrations');
   await go('/projects/acme-shop/-/audit');
   await snap('audit');
 

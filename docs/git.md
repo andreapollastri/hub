@@ -41,10 +41,10 @@ printf 'protocol=https\nhost=hub.example.com\n\n' | git credential reject
 
 ### On a server or in a script
 
-Pass the token from the environment. Give the script a token of its own, *Read only* if it never pushes, and with an expiration: it can then be revoked without touching anybody's laptop.
+On a server, use a [deploy token](webhooks.md#deploy-tokens): it reads one repository and nothing else, and it can be deleted without touching anybody's laptop. A script that needs more takes an access token of its own, *Read only* if it never pushes, and with an expiration. Pass either from the environment:
 
 ```sh
-git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
+git clone "https://deploy:${HUB_DEPLOY_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
 ```
 
 ## Over SSH
@@ -98,6 +98,7 @@ git remote set-url origin git@hub.example.com:acme-shop/shop-api.git
 | --- | --- | --- |
 | Reporter | Yes | No |
 | Developer, maintainer, owner | Yes | Yes |
+| A deploy token | Yes, its repository only | No |
 
 ## When Git says no
 
@@ -105,7 +106,7 @@ git remote set-url origin git@hub.example.com:acme-shop/shop-api.git
 | --- | --- |
 | `Authentication failed` | No token, a wrong one, or one that expired or was revoked |
 | `repository … not found` | The repository does not exist, or you are not a member of its project. Hub does not say which of the two. |
-| `The requested URL returned error: 403` | You are a reporter in this project, or the token is *Read only*: you can clone and fetch, not push |
+| `The requested URL returned error: 403` | You are a reporter in this project, the token is *Read only*, or it is a deploy token: all three clone and fetch, and do not push |
 | `Permission denied (publickey)` | Hub does not know the key your computer offered. `ssh -v` shows which one it is, **Settings › SSH keys** the ones Hub knows |
 | `Hub: There is no such repository, or … is not a member of its project` | The same as *not found*, over SSH. The name in it is the one the key belongs to: check that it is you |
 
@@ -115,7 +116,7 @@ Over HTTPS, Hub answers three addresses per repository: `info/refs`, `git-upload
 
 Over SSH, the OpenSSH of the server does the encryption and the keys. It asks Hub who a key belongs to, and Hub lets that key run one thing: its own command, which reads what Git asked for, checks the role and starts `git upload-pack` or `git receive-pack`. There is no shell, no file copy and no tunnel behind it.
 
-After a push, by either way, Hub records when it happened, starts the [pipelines](pipelines.md) and tells the [webhooks](api.md#webhooks). After the first push, it points the repository at a branch that exists.
+After a push, by either way, Hub records when it happened, starts the [pipelines](pipelines.md) and calls the [webhooks](webhooks.md). After the first push, it points the repository at a branch that exists.
 
 ## Large pushes
 

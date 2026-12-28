@@ -165,6 +165,21 @@ export interface PipelineRunDetail extends PipelineRunSummary {
     jobs: PipelineJob[];
 }
 
+export interface SecretInfo {
+    id: number;
+    name: string;
+    updated_at: number;
+    updated_by: string | null;
+}
+
+export interface DeployTokenInfo {
+    id: number;
+    name: string;
+    created_at: number;
+    created_by: string | null;
+    last_used_at: number | null;
+}
+
 export interface WebhookInfo {
     id: number;
     url: string;
@@ -172,16 +187,11 @@ export interface WebhookInfo {
     branch: string | null;
     created_at: number;
     created_by: string | null;
-    last_delivered_at: number | null;
-    last_status: number | null;
-    last_error: string | null;
-}
-
-export interface SecretInfo {
-    id: number;
-    name: string;
-    updated_at: number;
-    updated_by: string | null;
+    delivered_at: number | null;
+    /** How the last call went: null when there was none. */
+    delivered: boolean | null;
+    status: number | null;
+    error: string | null;
 }
 
 export type Ecosystem = 'composer' | 'npm';

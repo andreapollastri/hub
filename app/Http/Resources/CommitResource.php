@@ -19,7 +19,7 @@ class CommitResource extends JsonResource
             'sha' => $commit['sha'],
             'subject' => $commit['subject'],
             'author' => ['name' => $commit['author_name'], 'email' => $commit['author_email']],
-            'date' => date(DATE_ATOM, $commit['date']),
+            'date' => gmdate('Y-m-d\TH:i:s\Z', $commit['date']),
         ];
     }
 }

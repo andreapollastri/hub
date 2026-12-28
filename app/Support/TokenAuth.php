@@ -14,9 +14,15 @@ final class TokenAuth
 {
     public static function token(Request $request): ?AccessToken
     {
-        $token = AccessToken::findUsable((string) ($request->bearerToken() ?: $request->getPassword() ?: $request->getUser()));
+        $token = AccessToken::findUsable(self::plain($request));
         $token?->touchLastUsed();
 
         return $token;
+    }
+
+    /** What the client sent, not checked: Git also takes a deploy token here. */
+    public static function plain(Request $request): string
+    {
+        return (string) ($request->bearerToken() ?: $request->getPassword() ?: $request->getUser());
     }
 }

@@ -84,8 +84,8 @@ class AuditLogTest extends TestCase
         $this->delete('/settings/tokens/'.$this->ada->accessTokens()->sole()->id);
         $this->post('/projects/shop/secrets', ['name' => 'STRIPE_KEY', 'value' => 'sk_live_value']);
         $this->delete('/projects/shop/secrets/'.$this->shop->secrets()->sole()->id);
-        $webhook = Webhook::register($this->api, $this->ada, ['url' => 'https://203.0.113.7/hook/key-in-the-address', 'secret' => 'a-secret-of-the-webhook']);
-        $this->delete('/projects/shop/api/webhooks/'.$webhook->id)->assertSessionHasNoErrors();
+        $webhook = Webhook::add($this->api, $this->ada, ['url' => 'https://203.0.113.7/hook/key-in-the-address', 'secret' => 'a-secret-of-the-webhook']);
+        $this->delete('/projects/shop/api/integrations/webhooks/'.$webhook->id)->assertSessionHasNoErrors();
         $grace = User::factory()->create(['name' => 'Grace']);
         $this->shop->addMember($grace, ProjectRole::Reporter);
         $this->shop->addMember($grace, ProjectRole::Reporter);

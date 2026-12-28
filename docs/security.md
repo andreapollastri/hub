@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. What goes out is what you ask for: the email of a password reset, through the mailer you configure, and the [webhooks](api.md#webhooks) somebody added to a repository. A webhook carries the names of a branch, a commit and its author, never the code and never an email address.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure, and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
 
 ## Accounts
 
@@ -53,9 +53,17 @@ There is no single sign-on yet.
 - That user owns nothing. It may do one thing as the user of Hub, through one `sudo` rule: start the command that checks the key and the role.
 - RSA keys under 2048 bits and DSA keys are refused, and one key belongs to one person.
 
+## Webhooks and deploy tokens
+
+- A [deploy token](webhooks.md#deploy-tokens) reads one repository. It cannot push, open another repository or use the API. Only its hash is stored. The security log says who made it, what it fetched and who deleted it. It stays when the person who made it leaves the project: look at the list when somebody goes.
+- The secret of a webhook is stored encrypted with the key of the application and never sent to a browser or by the API. It signs every call.
+- A call carries the name of the branch, the commit and its first line, the name of the repository, and the names of who pushed and who committed. No email address, and nothing of the code.
+- Hub does not call addresses that only its server can reach: this machine, private networks, the metadata of a cloud provider. The name is resolved once, every address it gives is checked, and the call goes to those; redirects are not followed, and what the address answers is not shown, only its status.
+- Only owners and maintainers see, add and delete them.
+
 ## Permissions
 
-Every request, from the browser and from Git alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+Every request, from the browser, from Git and from the API alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak.
 
 ## The security log
 
@@ -75,11 +83,9 @@ Hub writes down who did what, when, from which address and through which door: t
 
 A line never holds a secret: a token, a key or a secret is there with its name, a webhook with its host. Nothing in Hub changes a line or deletes one by hand. Lines go away by themselves after a year, or after the days in `HUB_AUDIT_DAYS`. Whoever has root on the server can change the database, so for a log that must stand against them, send the lines of `hub-admin audit --json` somewhere else.
 
-## Webhooks and the API
+## The API
 
-- The body of a webhook is signed with a secret of its own, stored encrypted and never shown again.
-- Hub does not deliver to its own machine or to link-local addresses, where a cloud keeps the credentials of a server, unless `HUB_WEBHOOKS_ALLOW_LOCAL` says so. The address is checked at every delivery, and redirects are not followed.
-- The API asks every request for a token of the level *Git and API*, checks the same roles as the browser, and takes 300 requests a minute from each person.
+The API asks every request for a token of the level *Git and API*, checks the same roles as the browser, and takes 300 requests a minute from each person.
 
 ## How Hub runs Git
 
@@ -131,6 +137,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | SSH keys and passkeys: name, public key, last use | The database | Deleted, or the account is deleted |
 | The key of the authenticator app (encrypted) and the hashes of the recovery codes | The database | The second factor is turned off, or the account is deleted |
 | The security log: name, action, IP address, browser | The database | A year, or `HUB_AUDIT_DAYS` |
+| Who added a webhook or a deploy token | The database | It is deleted, or the account is |
 | Membership and role in each project | The database | The account is deleted |
 | Name and email address in commits | The repositories | For as long as the history exists |
 | Who started a pipeline, and the author of its commit | The database | The repository is deleted |
@@ -143,7 +150,7 @@ Exports for access requests and erasure are on the [roadmap](roadmap.md). They d
 
 - **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
 - **No single sign-on.**
-- **Tokens are not limited to a repository.** A token has a level, and within it reaches every project its owner is a member of, and the package registry.
+- **Access tokens are not limited to a repository.** An access token has a level, and within it reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository, and do not read packages.
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
 - **Reading is only partly in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.

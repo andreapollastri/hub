@@ -26,7 +26,7 @@ enum TokenAccess: string
         return match ($this) {
             self::Read => 'A server or a script that only takes code and packages',
             self::Git => 'Git on your computer',
-            self::Api => 'A program that manages Hub for you',
+            self::Api => 'A tool that uses the API too, like Studio or Cipi',
         };
     }
 
