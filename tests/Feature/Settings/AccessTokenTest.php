@@ -16,7 +16,7 @@ class AccessTokenTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->post('/settings/tokens', ['name' => 'laptop', 'expires_in' => 30]);
+        $response = $this->actingAs($user)->post('/settings/tokens', ['name' => 'laptop', 'expires_in' => 30, 'access' => 'git']);
         $response->assertRedirect('/settings/tokens')->assertSessionHas('new_token');
 
         $plain = session('new_token');
@@ -30,15 +30,36 @@ class AccessTokenTest extends TestCase
         $this->get('/settings/tokens')->assertInertia(fn (Assert $page) => $page
             ->component('settings/tokens')
             ->has('tokens', 1)
+            ->where('new_token', $plain)
             ->where('tokens.0.name', 'laptop')
+            ->where('tokens.0.access', 'Git')
             ->missing('tokens.0.token_hash'));
+    }
+
+    public function test_a_token_made_from_another_page_is_shown_there(): void
+    {
+        $this->actingAs(User::factory()->create())->from('/projects')
+            ->post('/settings/tokens', ['name' => 'Git on this computer', 'access' => 'git'])
+            ->assertRedirect('/projects');
+        $plain = session('new_token');
+
+        $this->get('/projects')->assertInertia(fn (Assert $page) => $page->where('new_token', $plain));
+        $this->get('/projects')->assertInertia(fn (Assert $page) => $page->where('new_token', null));
+    }
+
+    public function test_a_token_says_what_it_opens(): void
+    {
+        $this->actingAs(User::factory()->create())->post('/settings/tokens', ['name' => 'ci'])->assertSessionHasErrors('access');
+        $this->post('/settings/tokens', ['name' => 'ci', 'access' => 'everything'])->assertSessionHasErrors('access');
+
+        $this->assertSame(0, AccessToken::count());
     }
 
     public function test_a_token_without_expiry_never_expires(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post('/settings/tokens', ['name' => 'ci'])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/settings/tokens', ['name' => 'ci', 'access' => 'read'])->assertSessionHasNoErrors();
 
         $this->assertNull($user->accessTokens()->sole()->expires_at);
     }

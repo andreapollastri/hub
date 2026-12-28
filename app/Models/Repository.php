@@ -52,6 +52,36 @@ class Repository extends Model
         return $this->hasMany(PipelineRun::class);
     }
 
+    /** The run with this number, or a 404. */
+    public function pipelineRun(int $number): PipelineRun
+    {
+        return $this->pipelineRuns()->chaperone('repository')->where('number', $number)->with('user:id,name')->firstOrFail();
+    }
+
+    /**
+     * @return HasMany<Webhook, $this>
+     */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(Webhook::class);
+    }
+
+    /** "acme-shop/shop-api": how the API and the webhooks name it. */
+    public function fullName(): string
+    {
+        return $this->project->slug.'/'.$this->slug;
+    }
+
+    public function cloneUrl(): string
+    {
+        return url('/git/'.$this->fullName().'.git');
+    }
+
+    public function htmlUrl(): string
+    {
+        return url('/projects/'.$this->fullName());
+    }
+
     /**
      * Absolute path of the bare repository on disk. The path never contains
      * the project or repository name, so renames do not move anything.

@@ -16,6 +16,7 @@ export const urls = {
     pipelines: (project: string, repository: string) => `${repo(project, repository)}/pipelines`,
     pipeline: (project: string, repository: string, run: number) => `${repo(project, repository)}/pipelines/${run}`,
     pipelineLog: (project: string, repository: string, run: number, step: number) => `${repo(project, repository)}/pipelines/${run}/steps/${step}`,
+    webhooks: (project: string, repository: string) => `${repo(project, repository)}/webhooks`,
     secrets: (project: string) => `/projects/${project}/secrets`,
     tokens: () => '/settings/tokens',
     docs: (page: string) => `https://hub.web.ap.it/docs/${page}/`,

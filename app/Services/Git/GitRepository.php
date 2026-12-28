@@ -14,6 +14,9 @@ final class GitRepository
 {
     private const ZERO = '0000000000000000000000000000000000000000';
 
+    /** Commit, author, address, date and subject, for git log. */
+    private const COMMIT = '%H%x1f%an%x1f%ae%x1f%ct%x1f%s';
+
     public function __construct(public readonly string $path) {}
 
     /**
@@ -235,14 +238,25 @@ final class GitRepository
      */
     public function lastCommit(string $commit, string $path = ''): ?array
     {
-        $args = ['--literal-pathspecs', 'log', '-1', '--format=%H%x1f%an%x1f%ae%x1f%ct%x1f%s', $commit];
+        $args = ['--literal-pathspecs', 'log', '-1', '--format='.self::COMMIT, $commit];
 
         if ($path !== '') {
             array_push($args, '--', $path);
         }
 
         $out = $this->tryRun($args);
-        $parts = $out === null ? [] : explode("\x1f", $out);
+
+        return $out === null ? null : self::parseCommit($out);
+    }
+
+    /**
+     * One line of git log in the format of COMMIT.
+     *
+     * @return array{sha: string, short: string, author_name: string, author_email: string, date: int, subject: string}|null
+     */
+    private static function parseCommit(string $line): ?array
+    {
+        $parts = explode("\x1f", $line);
 
         if (count($parts) !== 5) {
             return null;
@@ -256,6 +270,48 @@ final class GitRepository
             'date' => (int) $parts[3],
             'subject' => mb_scrub($parts[4], 'UTF-8'),
         ];
+    }
+
+    /**
+     * Every branch with its last commit, or every tag with the commit it
+     * marks, in one call however many there are.
+     *
+     * @param  'heads'|'tags'  $kind
+     * @return list<array{name: string, sha: string, author_name: string|null, date: int, subject: string}>
+     */
+    public function refList(string $kind): array
+    {
+        // An annotated tag gives the commit it marks, and its own message and date.
+        $format = '%(refname)%1f%(if)%(*objectname)%(then)%(*objectname)%(else)%(objectname)%(end)%1f%(authorname)%1f%(creatordate:unix)%1f%(contents:subject)';
+        $list = [];
+
+        foreach (array_filter(explode("\n", $this->run(['for-each-ref', '--sort=-creatordate', '--format='.$format, 'refs/'.$kind]))) as $line) {
+            $parts = explode("\x1f", $line);
+
+            if (count($parts) === 5) {
+                $list[] = [
+                    'name' => mb_scrub(substr($parts[0], strlen('refs/'.$kind.'/')), 'UTF-8'),
+                    'sha' => $parts[1],
+                    'author_name' => $parts[2] === '' ? null : mb_scrub($parts[2], 'UTF-8'),
+                    'date' => (int) $parts[3],
+                    'subject' => mb_scrub($parts[4], 'UTF-8'),
+                ];
+            }
+        }
+
+        return $list;
+    }
+
+    /**
+     * The history from a commit back, the newest first.
+     *
+     * @return list<array{sha: string, short: string, author_name: string, author_email: string, date: int, subject: string}>
+     */
+    public function commits(string $commit, int $limit, int $skip = 0): array
+    {
+        $out = $this->run(['log', '--max-count='.$limit, '--skip='.$skip, '--format='.self::COMMIT, $commit]);
+
+        return array_values(array_filter(array_map(self::parseCommit(...), explode("\n", $out))));
     }
 
     /**

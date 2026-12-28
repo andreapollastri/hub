@@ -1,15 +1,20 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: 'api/v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
@@ -24,7 +29,16 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // Before the rest of the group: nobody learns what exists without a token.
+        $middleware->api(prepend: [AuthenticateApiToken::class, 'throttle:api']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
+
+        // The default message names what was not found, and so tells a project that
+        // does not exist from one that is only somebody else's.
+        $exceptions->render(fn (NotFoundHttpException $e, Request $request) => ($request->is('api/*') || $request->expectsJson())
+            ? response()->json(['message' => $e->getPrevious() !== null || $e->getMessage() === '' ? 'Not found.' : $e->getMessage()], 404)
+            : null);
     })->create();

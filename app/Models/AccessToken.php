@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TokenAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,7 @@ class AccessToken extends Model
         return [
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
+            'access' => TokenAccess::class,
         ];
     }
 
@@ -37,12 +39,13 @@ class AccessToken extends Model
      *
      * @return array{0: self, 1: string}
      */
-    public static function issue(User $user, string $name, ?Carbon $expiresAt = null): array
+    public static function issue(User $user, string $name, ?Carbon $expiresAt = null, TokenAccess $access = TokenAccess::Git): array
     {
         $plain = self::PREFIX.Str::random(40);
 
         $token = new self(['name' => $name, 'expires_at' => $expiresAt]);
         $token->user_id = $user->id;
+        $token->access = $access;
         $token->token_hash = hash('sha256', $plain);
         $token->save();
 
@@ -65,5 +68,15 @@ class AccessToken extends Model
         }
 
         return $token;
+    }
+
+    /**
+     * Note that it was used, once a minute at most.
+     */
+    public function touchLastUsed(): void
+    {
+        if ($this->last_used_at === null || $this->last_used_at->lt(now()->subMinute())) {
+            $this->forceFill(['last_used_at' => now()])->save();
+        }
     }
 }

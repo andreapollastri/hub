@@ -74,9 +74,16 @@ export interface RepositoryPageProps {
     can: Abilities;
 }
 
+export interface TokenAccessOption extends Option {
+    purpose: string;
+    description: string;
+}
+
 export interface AccessTokenInfo {
     id: number;
     name: string;
+    /** What it opens: "Read only", "Git" or "Git and API". */
+    access: string;
     created_at: number;
     last_used_at: number | null;
     expires_at: number | null;
@@ -129,6 +136,18 @@ export interface PipelineRunDetail extends PipelineRunSummary {
     /** Queued for a while: the runner may not be running. */
     stalled: boolean;
     jobs: PipelineJob[];
+}
+
+export interface WebhookInfo {
+    id: number;
+    url: string;
+    /** The only branch it hears of, or null for every branch and tag. */
+    branch: string | null;
+    created_at: number;
+    created_by: string | null;
+    last_delivered_at: number | null;
+    last_status: number | null;
+    last_error: string | null;
 }
 
 export interface SecretInfo {

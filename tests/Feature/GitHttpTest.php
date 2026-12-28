@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ProjectRole;
+use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\Repository;
@@ -30,7 +31,7 @@ class GitHttpTest extends TestCase
             ->commitFile('main', null, 'README.md', "# api\n", 'Initial commit', 'Ada', 'ada@example.test');
     }
 
-    private function tokenFor(?ProjectRole $role, ?Carbon $expiresAt = null): string
+    private function tokenFor(?ProjectRole $role, ?Carbon $expiresAt = null, TokenAccess $access = TokenAccess::Git): string
     {
         $user = User::factory()->create();
 
@@ -38,7 +39,7 @@ class GitHttpTest extends TestCase
             $this->repository->project->addMember($user, $role);
         }
 
-        return AccessToken::issue($user, 'test', $expiresAt)[1];
+        return AccessToken::issue($user, 'test', $expiresAt, $access)[1];
     }
 
     private function refs(string $service, ?string $token): TestResponse
@@ -82,6 +83,24 @@ class GitHttpTest extends TestCase
 
         $this->assertSame('application/x-git-receive-pack-advertisement', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('refs/heads/main', $response->streamedContent());
+    }
+
+    public function test_a_token_that_only_reads_fetches_and_does_not_push(): void
+    {
+        $token = $this->tokenFor(ProjectRole::Owner, access: TokenAccess::Read);
+
+        $this->refs('git-upload-pack', $token)->assertOk()->streamedContent();
+        $this->assertStringContainsString('only reads', $this->refs('git-receive-pack', $token)->assertForbidden()->getContent());
+    }
+
+    public function test_the_password_of_the_account_is_answered_with_what_to_use_instead(): void
+    {
+        $response = $this->refs('git-upload-pack', 'my-hub-password')->assertUnauthorized();
+
+        // Git shows a message only when it is plain text.
+        $this->assertStringStartsWith('text/plain', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('The password of your Hub account does not work here', $response->getContent());
+        $this->assertStringContainsString(route('tokens.index'), $response->getContent());
     }
 
     public function test_using_a_token_records_when_it_was_last_used(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\TokenAccess;
 use App\Http\Controllers\Controller;
 use App\Models\AccessToken;
 use Illuminate\Http\RedirectResponse;
@@ -18,13 +19,13 @@ class AccessTokenController extends Controller
             'tokens' => $request->user()->accessTokens()->latest()->get()->map(fn (AccessToken $token) => [
                 'id' => $token->id,
                 'name' => $token->name,
+                'access' => $token->access->label(),
                 'created_at' => $token->created_at->timestamp,
                 'last_used_at' => $token->last_used_at?->timestamp,
                 'expires_at' => $token->expires_at?->timestamp,
                 'expired' => $token->expires_at?->isPast() ?? false,
             ]),
-            // Shown once, right after creation. Only the hash is stored.
-            'new_token' => $request->session()->get('new_token'),
+            'access' => TokenAccess::options(),
         ]);
     }
 
@@ -33,12 +34,15 @@ class AccessTokenController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'expires_in' => ['nullable', Rule::in([7, 30, 90, 365])],
+            'access' => ['required', Rule::enum(TokenAccess::class)],
         ]);
 
         $days = (int) ($data['expires_in'] ?? 0);
-        [, $plain] = AccessToken::issue($request->user(), $data['name'], $days > 0 ? now()->addDays($days) : null);
+        [, $plain] = AccessToken::issue($request->user(), $data['name'], $days > 0 ? now()->addDays($days) : null, TokenAccess::from($data['access']));
 
-        return to_route('tokens.index')->with('new_token', $plain);
+        // Back to the page it was asked from: the settings, or the Clone dialog of a repository.
+        // HandleInertiaRequests shows it there, once: only the hash is stored.
+        return back(fallback: route('tokens.index'))->with('new_token', $plain);
     }
 
     public function destroy(Request $request, AccessToken $token): RedirectResponse

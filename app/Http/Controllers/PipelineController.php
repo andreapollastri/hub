@@ -14,7 +14,6 @@ use App\Services\Pipelines\PipelineTrigger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -53,20 +52,9 @@ class PipelineController extends Controller
     public function store(Request $request, Project $project, Repository $repository, PipelineTrigger $trigger): RedirectResponse
     {
         $this->projectRole($request, $project, 'write');
-        abort_unless(PipelineTrigger::enabled(), 409, 'Pipelines are not enabled on this server.');
 
         $data = $request->validate(['branch' => ['required', 'string', 'max:255']]);
-        $git = $repository->git();
-
-        if (! in_array($data['branch'], $git->branches(), true)) {
-            throw ValidationException::withMessages(['branch' => 'This branch does not exist.']);
-        }
-
-        $run = $trigger->start($repository, $request->user(), $data['branch'], 'branch', (string) $git->resolveCommit($data['branch']), 'manual');
-
-        if ($run === null) {
-            throw ValidationException::withMessages(['branch' => 'This branch has no '.config('hub.pipelines.file').' file.']);
-        }
+        $run = $trigger->byHand($repository, $request->user(), $data['branch']);
 
         return to_route('pipelines.show', [$project, $repository, $run->number]);
     }
@@ -74,7 +62,7 @@ class PipelineController extends Controller
     public function show(Request $request, Project $project, Repository $repository, int $number): Response
     {
         $role = $this->projectRole($request, $project);
-        $run = $this->find($repository, $number);
+        $run = $repository->pipelineRun($number);
         $config = $run->config === null ? null : PipelineConfig::fromArray($run->config);
 
         return Inertia::render('pipelines/show', RepositoryController::shared($project, $repository, $role) + [
@@ -84,7 +72,7 @@ class PipelineController extends Controller
                 'secrets' => $config?->secrets ?? [],
                 'deploy' => array_keys($config?->deploy ?? []),
                 'stalled' => $run->status === PipelineStatus::Queued && $run->created_at->lt(now()->subSeconds(30)),
-                'jobs' => $run->jobs()->with('steps:id,pipeline_job_id,position,name,command,status,exit_code,started_at,finished_at')->get()->map(fn (PipelineJob $job) => [
+                'jobs' => $run->jobs()->with(PipelineRun::STEPS_WITHOUT_LOGS)->get()->map(fn (PipelineJob $job) => [
                     'id' => $job->id,
                     'stage' => $job->stage,
                     'php' => $job->php,
@@ -111,8 +99,8 @@ class PipelineController extends Controller
     public function log(Request $request, Project $project, Repository $repository, int $number, int $step): JsonResponse|HttpResponse
     {
         $this->projectRole($request, $project);
-        $run = $this->find($repository, $number);
-        $step = PipelineStep::whereKey($step)->whereIn('pipeline_job_id', $run->jobs()->select('id'))->firstOrFail();
+        $run = $repository->pipelineRun($number);
+        $step = $run->step($step);
         $log = (string) $step->log;
 
         if ($request->boolean('download')) {
@@ -132,51 +120,21 @@ class PipelineController extends Controller
         ]);
     }
 
-    /**
-     * A queued run is canceled at once. A running one is asked to stop: the
-     * runner kills the step it is on and marks the rest.
-     */
     public function cancel(Request $request, Project $project, Repository $repository, int $number): RedirectResponse
     {
         $this->projectRole($request, $project, 'write');
-        $run = $this->find($repository, $number);
-
-        $canceled = PipelineRun::whereKey($run->id)->where('status', PipelineStatus::Queued->value)
-            ->update(['status' => PipelineStatus::Canceled->value, 'finished_at' => now(), 'cancel_requested_at' => now()]);
-
-        if ($canceled === 1) {
-            foreach ($run->jobs as $job) {
-                $job->steps()->update(['status' => PipelineStatus::Canceled->value]);
-                $job->forceFill(['status' => PipelineStatus::Canceled])->save();
-            }
-        } else {
-            PipelineRun::whereKey($run->id)->where('status', PipelineStatus::Running->value)->whereNull('cancel_requested_at')
-                ->update(['cancel_requested_at' => now()]);
-        }
+        $repository->pipelineRun($number)->cancel();
 
         return back();
     }
 
-    /**
-     * The same commit again, with the .hub.yml it has and the secrets of now.
-     */
     public function rerun(Request $request, Project $project, Repository $repository, int $number, PipelineTrigger $trigger): RedirectResponse
     {
         $this->projectRole($request, $project, 'write');
-        abort_unless(PipelineTrigger::enabled(), 409, 'Pipelines are not enabled on this server.');
 
-        $run = $this->find($repository, $number);
-        abort_if($repository->git()->resolveCommit($run->commit_sha) !== $run->commit_sha, 404);
-
-        $again = $trigger->start($repository, $request->user(), $run->ref, $run->ref_type, $run->commit_sha, 'rerun');
-        abort_if($again === null, 404);
+        $again = $trigger->again($repository->pipelineRun($number), $request->user());
 
         return to_route('pipelines.show', [$project, $repository, $again->number]);
-    }
-
-    private function find(Repository $repository, int $number): PipelineRun
-    {
-        return $repository->pipelineRuns()->where('number', $number)->with('user:id,name')->firstOrFail();
     }
 
     /**
@@ -187,7 +145,7 @@ class PipelineController extends Controller
         return [
             'number' => $run->number,
             'status' => $run->status->value,
-            'canceling' => $run->status === PipelineStatus::Running && $run->cancel_requested_at !== null,
+            'canceling' => $run->isCanceling(),
             'trigger' => PipelineRun::TRIGGERS[$run->trigger] ?? $run->trigger,
             'ref' => $run->ref,
             'ref_type' => $run->ref_type,

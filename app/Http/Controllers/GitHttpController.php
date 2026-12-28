@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Services\Webhooks\WebhookDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,22 +39,33 @@ class GitHttpController extends Controller
 
     private function serve(Request $request, string $projectSlug, string $repositorySlug, string $suffix, bool $write): Response
     {
-        $user = $this->authenticate($request);
+        $token = $this->authenticate($request);
 
-        if ($user === null) {
-            return $this->plain('Sign in with an access token as the password.', 401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
+        // Git shows these lines to the person, after "remote:". It is where most of them learn what a token is.
+        if ($token === null) {
+            return $this->plain($request->getPassword() === null || $request->getPassword() === ''
+                ? 'Git signs in to Hub with an access token as the password: '.route('tokens.index')
+                : "This is not a valid access token: it is unknown, revoked or expired.\n"
+                    ."The password of your Hub account does not work here. Create a token and use it as the password:\n".route('tokens.index'),
+                401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
+
+        $user = $token->user;
 
         $project = Project::where('slug', $projectSlug)->first();
         $repository = $project?->repositories()->where('slug', substr($repositorySlug, 0, -4))->first();
         $role = $project?->roleOf($user);
 
         if ($repository === null || $role === null) {
-            return $this->plain('Repository not found.', 404);
+            return $this->plain('There is no such repository, or '.$user->email.' is not a member of its project.', 404);
         }
 
         if ($write && ! $role->canWrite()) {
-            return $this->plain('Your role in this project does not allow pushing.', 403);
+            return $this->plain('You are a '.strtolower($role->label()).' of '.$project->name.': you can clone and fetch, not push.', 403);
+        }
+
+        if ($write && ! $token->access->canPush()) {
+            return $this->plain('This access token ("'.$token->name.'") only reads. To push, use one for Git: '.route('tokens.index'), 403);
         }
 
         return $this->backend($request, $repository, $user, $suffix, $write && $request->isMethod('POST'));
@@ -63,19 +75,12 @@ class GitHttpController extends Controller
      * The token is sent as the password; the user name is ignored. A token in
      * the user name with an empty password works too, as with other hosts.
      */
-    private function authenticate(Request $request): ?User
+    private function authenticate(Request $request): ?AccessToken
     {
         $token = AccessToken::findUsable((string) ($request->getPassword() ?: $request->getUser()));
+        $token?->touchLastUsed();
 
-        if ($token === null) {
-            return null;
-        }
-
-        if ($token->last_used_at === null || $token->last_used_at->lt(now()->subMinute())) {
-            $token->forceFill(['last_used_at' => now()])->save();
-        }
-
-        return $token->user;
+        return $token;
     }
 
     private function backend(Request $request, Repository $repository, User $user, string $suffix, bool $pushed): Response
@@ -99,7 +104,7 @@ class GitHttpController extends Controller
         ]);
 
         // Where every branch and tag is before a push, to see afterwards which ones it moved.
-        $before = $pushed && PipelineTrigger::enabled() ? $repository->git()->refs() : null;
+        $before = $pushed && (PipelineTrigger::enabled() || app(WebhookDispatcher::class)->wanted($repository)) ? $repository->git()->refs() : null;
 
         $process->setInput($request->getContent(true));
         $process->setTimeout(3600);
@@ -164,7 +169,10 @@ class GitHttpController extends Controller
 
                 if ($before !== null) {
                     // The push is done and answered: a pipeline that cannot start must not turn it into an error.
-                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $repository->git()->refs()));
+                    // The same for a webhook.
+                    $after = $repository->git()->refs();
+                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $after));
+                    rescue(fn () => app(WebhookDispatcher::class)->pushed($repository, $user, $before, $after));
                 }
             }
         }, $status, $headers);

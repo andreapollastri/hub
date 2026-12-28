@@ -45,6 +45,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // An access token that was just made: shown once, on the page it was asked from.
+            'new_token' => fn () => $request->hasSession() ? $request->session()->get('new_token') : null,
         ]);
     }
 }

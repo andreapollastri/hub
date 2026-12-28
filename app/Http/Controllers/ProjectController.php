@@ -8,7 +8,6 @@ use App\Models\Project;
 use App\Models\Repository;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -39,14 +38,7 @@ class ProjectController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'description' => ['nullable', 'string', 'max:200'],
-            'stack' => ['required', Rule::enum(ProjectStack::class)],
-        ]);
-
-        $project = Project::create($data + ['slug' => Project::uniqueSlug($data['name'])]);
-        $project->addMember($request->user(), ProjectRole::Owner);
+        $project = Project::start($request->user(), $request->validate(Project::rules()));
 
         return to_route('projects.show', $project);
     }

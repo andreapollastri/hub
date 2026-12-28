@@ -7,6 +7,7 @@ use App\Models\Repository;
 use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Services\Webhooks\WebhookDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class RepositoryFileController extends Controller
         ]);
     }
 
-    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger, WebhookDispatcher $webhooks): RedirectResponse
     {
         $this->projectRole($request, $project, 'write');
         [$ref, $path] = $this->editable($repository, $path);
@@ -70,6 +71,7 @@ class RepositoryFileController extends Controller
         // A commit from the editor is a push like any other.
         if (($commit = $git->resolveCommit($branch)) !== null) {
             rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
+            rescue(fn () => $webhooks->pushed($repository, $request->user(), $new ? [] : ['refs/heads/'.$branch => $data['base']], ['refs/heads/'.$branch => $commit]));
         }
 
         return to_route('repositories.blob', [$project, $repository, $branch.'/'.$path]);

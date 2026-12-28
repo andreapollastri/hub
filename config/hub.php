@@ -55,6 +55,35 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The API
+    |--------------------------------------------------------------------------
+    |
+    | Requests a minute one person may make, all their tokens together.
+    |
+    */
+
+    'api' => [
+        'per_minute' => (int) env('HUB_API_PER_MINUTE', 300),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks
+    |--------------------------------------------------------------------------
+    |
+    | A webhook may not point to the server Hub runs on (its loopback and its
+    | link-local addresses): whoever manages a repository could otherwise make
+    | Hub talk to what only the server can reach. Allow it on a computer where
+    | you develop, or when everything on the server may be reached that way.
+    |
+    */
+
+    'webhooks' => [
+        'allow_local' => filter_var(env('HUB_WEBHOOKS_ALLOW_LOCAL', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Pipelines
     |--------------------------------------------------------------------------
     |

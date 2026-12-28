@@ -1,14 +1,15 @@
+import { CopyButton } from '@/components/copy-button';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { copyText, timeAgo, urls } from '@/lib/hub';
+import { timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
 import { type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
 import { Link, router } from '@inertiajs/react';
-import { Check, Code, Copy, Download, GitBranch, Workflow } from 'lucide-react';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Code, Copy, Download, GitBranch, Webhook, Workflow } from 'lucide-react';
+import { Fragment, type ReactNode } from 'react';
 
 /** Top-bar breadcrumbs for every page inside a repository. */
 export function repositoryBreadcrumbs(project: ProjectInfo, repository: RepositoryInfo): BreadcrumbItem[] {
@@ -51,6 +52,17 @@ export function PipelinesButton({ project, repository }: { project: ProjectInfo;
     );
 }
 
+export function WebhooksButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
+    return (
+        <Button variant="outline" asChild>
+            <Link href={urls.webhooks(project.slug, repository.slug)}>
+                <Webhook />
+                Webhooks
+            </Link>
+        </Button>
+    );
+}
+
 export function CodeButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
     return (
         <Button variant="outline" asChild>
@@ -58,22 +70,6 @@ export function CodeButton({ project, repository }: { project: ProjectInfo; repo
                 <Code />
                 Code
             </Link>
-        </Button>
-    );
-}
-
-export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
-    const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-    const copy = async () => {
-        setState((await copyText(text)) ? 'copied' : 'failed');
-        setTimeout(() => setState('idle'), 1500);
-    };
-
-    return (
-        <Button type="button" variant="outline" onClick={copy}>
-            {state === 'copied' ? <Check /> : <Copy />}
-            {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
         </Button>
     );
 }

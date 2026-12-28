@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class Project extends Model
 {
@@ -66,6 +67,33 @@ class Project extends Model
         $role = $this->members()->where('users.id', $user->id)->value('project_user.role');
 
         return $role === null ? null : ProjectRole::from($role);
+    }
+
+    /**
+     * What a new project needs, from the browser and from the API.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:80'],
+            'description' => ['nullable', 'string', 'max:200'],
+            'stack' => ['required', Rule::enum(ProjectStack::class)],
+        ];
+    }
+
+    /**
+     * A new project, owned by the person who makes it.
+     *
+     * @param  array<string, mixed>  $data  what rules() let through
+     */
+    public static function start(User $owner, array $data): self
+    {
+        $project = self::create($data + ['slug' => self::uniqueSlug($data['name'])]);
+        $project->addMember($owner, ProjectRole::Owner);
+
+        return $project;
     }
 
     public function addMember(User $user, ProjectRole $role): void
