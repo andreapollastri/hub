@@ -18,6 +18,7 @@ class AccessTokenController extends Controller
             'tokens' => $request->user()->accessTokens()->latest()->get()->map(fn (AccessToken $token) => [
                 'id' => $token->id,
                 'name' => $token->name,
+                'api' => $token->api,
                 'created_at' => $token->created_at->timestamp,
                 'last_used_at' => $token->last_used_at?->timestamp,
                 'expires_at' => $token->expires_at?->timestamp,
@@ -33,10 +34,11 @@ class AccessTokenController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'expires_in' => ['nullable', Rule::in([7, 30, 90, 365])],
+            'api' => ['boolean'],
         ]);
 
         $days = (int) ($data['expires_in'] ?? 0);
-        [, $plain] = AccessToken::issue($request->user(), $data['name'], $days > 0 ? now()->addDays($days) : null);
+        [, $plain] = AccessToken::issue($request->user(), $data['name'], $days > 0 ? now()->addDays($days) : null, $request->boolean('api'));
 
         return to_route('tokens.index')->with('new_token', $plain);
     }

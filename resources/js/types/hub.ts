@@ -77,6 +77,8 @@ export interface RepositoryPageProps {
 export interface AccessTokenInfo {
     id: number;
     name: string;
+    /** Works for the API too, not only for Git. */
+    api: boolean;
     created_at: number;
     last_used_at: number | null;
     expires_at: number | null;
@@ -136,4 +138,24 @@ export interface SecretInfo {
     name: string;
     updated_at: number;
     updated_by: string | null;
+}
+
+export interface DeployTokenInfo {
+    id: number;
+    name: string;
+    created_at: number;
+    created_by: string | null;
+    last_used_at: number | null;
+}
+
+export interface WebhookInfo {
+    id: number;
+    url: string;
+    created_at: number;
+    created_by: string | null;
+    delivered_at: number | null;
+    /** How the last call went: null when there was none. */
+    delivered: boolean | null;
+    status: number | null;
+    error: string | null;
 }

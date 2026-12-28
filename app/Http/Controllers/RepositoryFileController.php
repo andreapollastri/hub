@@ -7,6 +7,7 @@ use App\Models\Repository;
 use App\Services\Git\GitException;
 use App\Services\Git\GitRepository;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Services\Webhooks\WebhookSender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -33,7 +34,7 @@ class RepositoryFileController extends Controller
         ]);
     }
 
-    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger, WebhookSender $webhooks): RedirectResponse
     {
         $this->projectRole($request, $project, 'write');
         [$ref, $path] = $this->editable($repository, $path);
@@ -58,6 +59,7 @@ class RepositoryFileController extends Controller
         // branch that is always fine; for the current branch git refuses the
         // update when someone pushed in the meantime.
         abort_if($git->resolveCommit($data['base']) !== $data['base'], 422);
+        $before = $git->refs();
 
         try {
             $git->commitFile($branch, $data['base'], $path, (string) $data['content'], $data['message'], $request->user()->name, $request->user()->email, $new);
@@ -70,6 +72,7 @@ class RepositoryFileController extends Controller
         // A commit from the editor is a push like any other.
         if (($commit = $git->resolveCommit($branch)) !== null) {
             rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
+            $webhooks->pushedAfterResponse($repository, $request->user(), $before, ['refs/heads/'.$branch => $commit] + $before);
         }
 
         return to_route('repositories.blob', [$project, $repository, $branch.'/'.$path]);

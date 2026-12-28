@@ -16,7 +16,7 @@ return [
     'path' => '/',
     'title' => 'Hub — Your code, on your server',
     'seo_title' => 'Hub — A private, self-hosted Git platform for PHP teams',
-    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, and pipelines for PHP that run in Docker on your server. Pull requests, a Composer registry and deploys with Cipi are on the roadmap.',
+    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, pipelines for PHP that run in Docker on your server, an API, and signed webhooks that deploy to Cipi. Pull requests and a Composer registry are on the roadmap.',
     'layout' => 'home',
     'og' => ['title' => 'Your code. {On your server.}', 'kicker' => 'A private Git platform for PHP teams'],
     'faq' => $faq,
@@ -26,7 +26,7 @@ return [
   <div class="wrap hero-in">
     <a class="pill" href="/docs/roadmap/"><b>Preview</b><span>Projects, Git over HTTPS, code browser, web editor and pipelines work today</span><?= icon('arrow') ?></a>
     <h1>Your code.<span class="line2"><span class="mark draw">On your server.</span></span></h1>
-    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor and <strong>pipelines for PHP</strong> today. Pull requests, a Composer registry and zero-downtime deploys with Cipi are on the way.</p>
+    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor, <strong>pipelines for PHP</strong> and <strong>deploys to Cipi on every push</strong> today. Pull requests and a Composer registry are on the way.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="/docs/installation/">Install Hub <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>
@@ -266,9 +266,9 @@ return [
     ['server', 'Sysadmins', 'Nothing exotic to keep alive: PHP, Git, and two things to back up.', ['Git’s own http-backend does the transport', 'A database and a directory hold everything', 'Three settings in .env']],
 ]) ?>
 
-<?= mk_family(['Works with', 'Made to sit next to<br>the tools you host yourself', 'Hub speaks standard Git, and its pipelines run Checkpoint. The other connectors to the family are designed, and labelled here for what they are.'], [
+<?= mk_family(['Works with', 'Made to sit next to<br>the tools you host yourself', 'Hub speaks standard Git, a push deploys to your Cipi servers, and its pipelines run Checkpoint. What is still a design is labelled as one.'], [
     ['Any Git client', '/docs/git/', 'Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.', 'Git over HTTPS'],
-    ['Cipi', '/docs/cipi/', 'Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.', 'The design of the integration'],
+    ['Cipi', '/docs/cipi/', 'Today: connect a server with a token, and a push deploys there with zero downtime, through a read-only deploy token and a signed webhook that Cipi adds by itself. Planned: Hub decides when a release goes out.', 'Connect a server'],
     ['Checkpoint', '/docs/pipelines/#steps', 'Today: the <code>checkpoint</code> step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub\'s own, with the findings of every repository over time.', 'The steps of a pipeline'],
 ]) ?>
 

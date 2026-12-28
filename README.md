@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser, a web editor, and pipelines that run in Docker on your server. Next: pull requests, a Composer registry and zero-downtime deployments to [Cipi](https://cipi.sh) servers.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser, a web editor, pipelines that run in Docker on your server, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests, a Composer registry and releases decided by Hub.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -21,12 +21,16 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
+| **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
+| **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
+| **API** | Projects, repositories, webhooks and deploy tokens, with an access token. | [API](docs/api.md) |
+| **Cipi** | A server connected with a token deploys on every push. | [Deploying with Cipi](docs/cipi.md) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
 ### What is not built yet
 
-Git over SSH, pull requests, deployments through Cipi, the Composer registry, security scans of Hub's own, GitHub sync, webhooks, the public API, the audit log, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Git over SSH, pull requests, releases decided by Hub, the Composer registry, security scans of Hub's own, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -214,7 +218,9 @@ Git over HTTPS signs in with a personal access token, never with the password of
 
 ### What a token can do
 
-Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. A token does not sign in to the web interface. Tokens limited to one repository or to reading are on the [roadmap](docs/roadmap.md).
+Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. With **Use the API too** ticked, the token also works for the [API](docs/api.md), with your role in each project; without it, it is for Git only. A token does not sign in to the web interface.
+
+For a server, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads one repository and nothing else.
 
 ### Revoking
 
@@ -281,6 +287,8 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_REGISTRATION` | `true` | Whether whoever reaches the sign-in page can create an account. The installer sets it to `false` unless you ask for it; accounts are then made with `hub-admin user`, or `php artisan hub:make-user`. |
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
+| `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether [webhooks](docs/webhooks.md#addresses-hub-does-not-call) may call private addresses |
+| `HUB_WEBHOOKS_TIMEOUT` | `10` | Seconds the call of a webhook may take |
 | `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it, with Docker and the runner. The [other settings of pipelines](docs/pipelines.md#settings) are with them. |
 
 Set `APP_URL` to the public HTTPS address of the installation, and `APP_ENV=production` with `APP_DEBUG=false` on a server.
@@ -311,8 +319,10 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Git/GitRepository.php` | Everything that talks to the `git` command line |
 | `app/Http/Controllers/GitHttpController.php` | Git over HTTPS: the token, the role, the hand-off to `git http-backend` |
 | `app/Http/Controllers/Repository*.php` | The code browser, ZIP downloads and the web editor |
-| `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens |
-| `routes/web.php`, `routes/git.php` | The routes of the browser and the routes of Git |
+| `app/Http/Controllers/Api` | The API |
+| `app/Services/Webhooks` | What Hub sends when a branch moves, and the addresses it does not call |
+| `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens, deploy tokens, webhooks |
+| `routes/web.php`, `routes/git.php`, `routes/api.php` | The routes of the browser, of Git and of the API |
 | `resources/js/pages` | The Inertia pages (React, shadcn/ui components) |
 | `config/hub.php` | The storage path, the Git binary, the size limits, and the settings of pipelines |
 | `app/Services/Pipelines/PipelineConfig.php` | The `.hub.yml` format: every key, every step and the command it becomes |

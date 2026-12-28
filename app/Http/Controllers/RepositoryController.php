@@ -214,7 +214,7 @@ class RepositoryController extends Controller
                 'slug' => $repository->slug,
                 'description' => $repository->description,
                 'default_branch' => $repository->default_branch,
-                'clone_url' => url('/git/'.$project->slug.'/'.$repository->slug.'.git'),
+                'clone_url' => $repository->cloneUrl(),
             ],
             'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
         ];

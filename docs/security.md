@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure, and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
 
 ## Accounts
 
@@ -21,12 +21,20 @@ There is no second factor yet, and no single sign-on.
 - A token is 40 random characters after the `hub_pat_` prefix. It is shown once.
 - Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 - A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-- Tokens work for Git only. They do not sign in to the web interface.
+- A token works for Git. It works for the [API](api.md) only if that was ticked when it was made, and the ones made before the API existed do not. No token signs in to the web interface.
 - The list of your tokens says when each one was last used.
+
+## Webhooks and deploy tokens
+
+- A [deploy token](webhooks.md#deploy-tokens) reads one repository. It cannot push, open another repository or use the API. Only its hash is stored. It stays when the person who made it leaves the project: look at the list when somebody goes.
+- The secret of a webhook is stored encrypted with the key of the application and never sent to a browser or by the API. It signs every call.
+- A call carries the name of the branch, the commit and its first line, the name of the repository, and the names of who pushed and who committed. No email address, and nothing of the code.
+- Hub does not call addresses that only its server can reach: this machine, private networks, the metadata of a cloud provider. The name is resolved once, every address it gives is checked, and the call goes to those; redirects are not followed, and what the address answers is not shown, only its status.
+- Only owners and maintainers see, add and delete them.
 
 ## Permissions
 
-Every request, from the browser and from Git alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+Every request, from the browser, from Git and from the API alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak.
 
 ## How Hub runs Git
 
@@ -60,6 +68,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | Name, email address, password hash | The database | The account is deleted |
 | Sessions, with IP address and browser | The database | They expire, or the person signs out |
 | Access tokens: name, hash, last use | The database | Revoked, or the account is deleted |
+| Who added a webhook or a deploy token | The database | It is deleted, or the account is |
 | Membership and role in each project | The database | The account is deleted |
 | Name and email address in commits | The repositories | For as long as the history exists |
 | Who started a pipeline, and the author of its commit | The database | The repository is deleted |
@@ -72,9 +81,9 @@ An audit log with a retention period, exports for access requests and erasure ar
 
 - **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
 - **No second factor**, no passkeys, no single sign-on.
-- **Tokens are not scoped.** A token can do with Git everything its owner can.
+- **Access tokens are not limited to a project.** A token can do with Git everything its owner can, and with the API too if it was made for it. Deploy tokens are limited to one repository.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
-- **No audit log.** Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret: only the last change is kept.
+- **No audit log.** Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret, a webhook or a deploy token: only the last change is kept.
 - **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 - **No screen for members.** Roles are given from the command line: see [Projects and roles](../README.md#adding-people).
 

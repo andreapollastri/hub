@@ -173,7 +173,7 @@ In `.env`, followed by `sudo hub-admin artisan optimize` and `sudo systemctl res
 
 ## What is not there yet
 
-- **Deployments.** The `deploy:` section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: [deploying with Cipi](cipi.md) is designed, not built. The page of a run says so.
+- **Deployments.** The `deploy:` section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: [releases decided by Hub](cipi.md#hub-in-charge-of-the-release) are designed, not built. A push can deploy already, [with a webhook](cipi.md). The page of a run says so.
 - **Checks on pull requests**, because there are no pull requests yet
 - **Scheduled runs** (a nightly scan)
 - **Artifacts** to download from a run, and test results shown outside the log

@@ -1,0 +1,101 @@
+# Webhooks and deploy tokens
+
+Two things connect a repository to a server that deploys it: a **deploy token**, with which the server reads the code, and a **webhook**, with which Hub tells the server that the code changed. Owners and maintainers find both under **Integrations**, on the page of the repository.
+
+A server with [Cipi](cipi.md) adds them by itself.
+
+## Deploy tokens
+
+A deploy token clones and fetches one repository. It does not push, it does not open the other repositories of the project, and it does not work with the [API](api.md).
+
+**Integrations › Create a deploy token**: a name that says which server will use it. The token starts with `hub_dep_` and is shown once; Hub stores only its hash. Use it as the password, with any user name:
+
+```sh
+git clone https://hub.example.com/git/acme-shop/shop-api.git
+```
+
+```text
+Username for 'https://hub.example.com': server
+Password for 'https://server@hub.example.com': hub_dep_…
+```
+
+It belongs to the repository, not to a person: it keeps working when whoever made it leaves the project. **Delete** stops it at once. The list says when each one was last used.
+
+An [access token](../README.md#access-tokens) works on a server too, but it carries the rights of a person in every project of theirs. For a server, a deploy token is the right size.
+
+## Webhooks
+
+Hub calls a webhook when a branch or a tag of the repository is created, moves or is deleted: after a push, and after a commit from the web editor.
+
+**Integrations › Add a webhook** asks for two things, and both come from the tool that receives the call:
+
+- **Address**: it starts with `https://` and is on the public internet.
+- **Secret**: at least 16 characters. It signs every call. It is stored encrypted and never shown again.
+
+**Test** calls the address at once, with a `ping`, and the list shows what it answered. Next to every webhook is the outcome of its last call: the status, or why there was no answer.
+
+### What Hub sends
+
+A `POST` with a JSON body, one for each branch or tag that moved, ten at most for one push. The format is the one of GitHub, so what receives GitHub's webhooks receives Hub's.
+
+| Header | Value |
+| --- | --- |
+| `X-GitHub-Event`, `X-Hub-Event` | `push`, or `ping` for a test |
+| `X-Hub-Signature-256` | `sha256=` and the HMAC-SHA256 of the body, with the secret as the key |
+| `X-GitHub-Delivery`, `X-Hub-Delivery` | An identifier of the call |
+
+```json
+{
+    "ref": "refs/heads/main",
+    "before": "5f0c2a9d1e7b4c3a8f6e0d2b9c7a1e4f3b5d6c80",
+    "after": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+    "created": false,
+    "deleted": false,
+    "repository": {
+        "id": 1,
+        "name": "shop-api",
+        "full_name": "acme-shop/shop-api",
+        "private": true,
+        "default_branch": "main",
+        "html_url": "https://hub.example.com/projects/acme-shop/shop-api",
+        "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git"
+    },
+    "pusher": { "name": "Sara Conti" },
+    "head_commit": {
+        "id": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+        "message": "Add a file",
+        "timestamp": "2026-12-28T17:54:57Z",
+        "url": "https://hub.example.com/projects/acme-shop/shop-api/tree/8c6dc74266078d5bf17525ce13721761b4f85c54",
+        "author": { "name": "Sara Conti" }
+    }
+}
+```
+
+For a branch that was created, `before` is forty zeros; for one that was deleted, `after` is, and `head_commit` is `null`. The body carries names and no email address.
+
+### Checking the signature
+
+Compute it on the body as it came, before parsing it, and compare in constant time:
+
+```php
+$expected = 'sha256='.hash_hmac('sha256', $request->getContent(), config('services.hub.secret'));
+
+abort_unless(hash_equals($expected, (string) $request->header('X-Hub-Signature-256')), 403);
+```
+
+### When a call goes out
+
+After the push is answered: whoever pushed does not wait for it. All the webhooks of the repository are called at the same time, and each has ten seconds. A call that fails is not repeated: the list says why, and **Test** or the next push tries again.
+
+### Addresses Hub does not call
+
+The call leaves from the server of Hub, so Hub refuses an address that only that server could reach: `localhost`, private networks, the metadata address of a cloud provider, and names that point to any of them. It calls the address it checked, whatever the DNS says a moment later, and it does not follow redirects.
+
+If the servers to call are on your own network, `HUB_WEBHOOKS_ALLOW_PRIVATE=true` lifts the refusal, for `http://` addresses too. Whoever manages a repository can then make Hub call the machines of that network.
+
+## Settings
+
+| Setting | Default | What it is |
+| --- | --- | --- |
+| `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether webhooks may call private addresses, and `http://` ones |
+| `HUB_WEBHOOKS_TIMEOUT` | `10` | Seconds a call may take |

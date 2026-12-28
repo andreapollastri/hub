@@ -4,6 +4,7 @@ import { CopyButton } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -26,12 +27,12 @@ const expiries = [
 ];
 
 export default function Tokens({ tokens, new_token }: { tokens: AccessTokenInfo[]; new_token: string | null }) {
-    const form = useForm({ name: '', expires_in: '30' });
+    const form = useForm<{ name: string; expires_in: string; api: boolean }>({ name: '', expires_in: '30', api: false });
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
-        form.transform((data) => ({ name: data.name, expires_in: data.expires_in === 'never' ? null : Number(data.expires_in) }));
-        form.post(urls.tokens(), { preserveScroll: true, onSuccess: () => form.reset('name') });
+        form.transform((data) => ({ name: data.name, api: data.api, expires_in: data.expires_in === 'never' ? null : Number(data.expires_in) }));
+        form.post(urls.tokens(), { preserveScroll: true, onSuccess: () => form.reset('name', 'api') });
     };
 
     return (
@@ -89,11 +90,29 @@ export default function Tokens({ tokens, new_token }: { tokens: AccessTokenInfo[
                             </Select>
                             <InputError message={form.errors.expires_in} />
                         </div>
+                        <div className="grid gap-2">
+                            <div className="flex items-start gap-3">
+                                <Checkbox
+                                    id="token-api"
+                                    checked={form.data.api}
+                                    onCheckedChange={(checked) => form.setData('api', checked === true)}
+                                    aria-describedby="token-api-help"
+                                />
+                                <div className="grid gap-1">
+                                    <Label htmlFor="token-api">Use the API too</Label>
+                                    <p id="token-api-help" className="text-muted-foreground text-sm">
+                                        For a tool that works in your name, such as Cipi: it can read your projects and, where you are an owner or a
+                                        maintainer, add deploy tokens and webhooks. Without it the token is for Git only.
+                                    </p>
+                                </div>
+                            </div>
+                            <InputError message={form.errors.api} />
+                        </div>
                         <Button disabled={form.processing}>Create token</Button>
                     </form>
 
                     <div className="space-y-3">
-                        <HeadingSmall title="Your tokens" description="A token can do everything you can do in your projects" />
+                        <HeadingSmall title="Your tokens" description="A token can do with Git everything you can do in your projects" />
                         {tokens.length === 0 ? (
                             <p className="text-muted-foreground text-sm">You have no tokens.</p>
                         ) : (
@@ -103,6 +122,7 @@ export default function Tokens({ tokens, new_token }: { tokens: AccessTokenInfo[
                                         <div className="min-w-0 flex-1">
                                             <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                                                 {token.name}
+                                                {token.api && <Badge variant="secondary">API</Badge>}
                                                 {token.expired && <Badge variant="destructive">Expired</Badge>}
                                             </p>
                                             <p className="text-muted-foreground text-xs">
