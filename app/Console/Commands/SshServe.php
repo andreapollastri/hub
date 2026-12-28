@@ -2,9 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Project;
+use App\Models\FormerAddress;
 use App\Models\SshKey;
 use App\Services\Audit\AuditLog;
+use App\Services\Git\BranchRules;
 use App\Services\Git\PushRecorder;
 use App\Services\Ssh\GitCommand;
 use App\Services\Ssh\GitProcess;
@@ -37,7 +38,7 @@ class SshServe extends Command
         $audit->overSsh((string) getenv('HUB_SSH_CLIENT'));
         $key = SshAccess::enabled() ? SshKey::with('user')->find($this->argument('key')) : null;
 
-        if ($key === null) {
+        if ($key === null || $key->user->isSuspended()) {
             return $this->refuse('Hub does not know this SSH key any more.');
         }
 
@@ -54,8 +55,8 @@ class SshServe extends Command
             return $this->refuse('Only Git works here, with an address like '.SshAccess::login().':project/repository.git');
         }
 
-        $project = Project::where('slug', $command->project)->first();
-        $repository = $project?->repositories()->where('slug', $command->repository)->first();
+        $repository = FormerAddress::findRepository($command->project, $command->repository);
+        $project = $repository?->project;
         $role = $project?->roleOf($key->user);
 
         if ($repository === null || $role === null) {
@@ -72,7 +73,8 @@ class SshServe extends Command
 
         $protocol = (string) getenv('GIT_PROTOCOL');
         $before = $command->writes() ? $repository->git()->refs() : [];
-        $code = $git->run($command->program, $repository->storagePath(), preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : '');
+        $code = $git->run($command->program, $repository->storagePath(), preg_match('/^[A-Za-z0-9=:.,-]{1,64}$/', $protocol) === 1 ? $protocol : '',
+            $command->writes() ? BranchRules::environment($repository, $role, $key->user) : BranchRules::config(['transfer.hideRefs' => 'refs/hub']));
 
         // A push that was refused for one branch may have moved another: look at the refs, not at the code.
         if ($command->writes() && $repository->git()->refs() !== $before) {

@@ -2,13 +2,13 @@
 
 Two things connect a repository to a server that deploys it: a **deploy token**, with which the server reads the code, and a **webhook**, with which Hub tells the server that the code changed. Owners and maintainers find both under **Integrations**, on the page of the repository.
 
-A server with [Cipi](cipi.md) adds them by itself.
+A server with [Cipi](cipi.md) adds them by itself. The same page keeps a [copy of the repository on GitHub](github.md).
 
 ## Deploy tokens
 
-A deploy token clones and fetches one repository. It does not push, it does not open the other repositories of the project, and it does not work with the [API](api.md).
+A deploy token clones and fetches one repository, and installs the [packages](packages.md#on-a-server) its code needs: the private ones of the project, and the mirrored ones. It does not push or publish, it does not open the other repositories of the project, and it does not work with the [API](api.md).
 
-**Integrations › Create a deploy token**: a name that says which server will use it. The token starts with `hub_dep_` and is shown once; Hub stores only its hash. Use it as the password, with any user name:
+**Integrations › Create a deploy token**: a name that says which server will use it, and whether it installs packages too. The token starts with `hub_dep_` and is shown once; Hub stores only its hash. Use it as the password, with any user name:
 
 ```sh
 git clone https://hub.example.com/git/acme-shop/shop-api.git
@@ -19,7 +19,7 @@ Username for 'https://hub.example.com': server
 Password for 'https://server@hub.example.com': hub_dep_…
 ```
 
-It belongs to the repository, not to a person: it keeps working when whoever made it leaves the project. **Delete** stops it at once. The list says when each one was last used.
+It belongs to the repository, not to a person: it keeps working when whoever made it leaves the project. **Delete** stops it at once. The list says when each one was last used, and whether it is for *code only*: the ones made before Hub 1.1 are.
 
 An [access token](../README.md#access-tokens) works on a server too, but it carries the rights of a person in every project of theirs. For a server, a deploy token is the right size.
 
@@ -33,7 +33,8 @@ Hub calls a webhook when a branch or a tag of the repository is created, moves o
 
 - **Address**: it starts with `https://` and is on the public internet.
 - **Secret**: at least 16 characters, from the tool that receives the call or made with **Generate**. It signs every call. It is stored encrypted and never shown again.
-- **Branch**, if you like: the webhook then hears of the pushes to that branch only.
+- **Branch**, if you like: the webhook then hears of that branch only. A pull request counts for the branch it goes into.
+- **What it hears of**: pushes, pipelines, pull requests. Pushes alone, until you say otherwise.
 
 **Test** calls the address at once, with a `ping`, and the list shows what it answered. Next to every webhook is the outcome of its last call: the status, or why there was no answer.
 
@@ -43,7 +44,7 @@ A `POST` with a JSON body, one for each branch or tag that moved, ten at most fo
 
 | Header | Value |
 | --- | --- |
-| `X-GitHub-Event`, `X-Hub-Event` | `push`, or `ping` for a test |
+| `X-GitHub-Event`, `X-Hub-Event` | `push`, `pipeline`, `pull_request`, or `ping` for a test |
 | `X-Hub-Signature-256` | `sha256=` and the HMAC-SHA256 of the body, with the secret as the key |
 | `X-GitHub-Delivery`, `X-Hub-Delivery` | An identifier of the call |
 
@@ -73,6 +74,58 @@ A `POST` with a JSON body, one for each branch or tag that moved, ten at most fo
     }
 }
 ```
+
+#### Pipelines, deployments and pull requests
+
+A webhook that asked for them gets a `pipeline` when a run enters the queue (`"action": "started"`) and when it is over (`"finished"`, with the `status` it ended with):
+
+```json
+{
+    "action": "finished",
+    "pipeline": {
+        "number": 42,
+        "status": "failed",
+        "trigger": "push",
+        "ref": "main",
+        "ref_type": "branch",
+        "commit": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+        "subject": "Add a file",
+        "duration": 61,
+        "error": null,
+        "html_url": "https://hub.example.com/projects/acme-shop/shop-api/pipelines/42"
+    },
+    "repository": { "full_name": "acme-shop/shop-api", "…": "as above" },
+    "sender": { "name": "Sara Conti" }
+}
+```
+
+A `deployment` says `waiting` when it needs an approval, `started` when the server begins, and `finished`:
+
+```json
+{
+    "action": "finished",
+    "deployment": {
+        "number": 7,
+        "kind": "deploy",
+        "status": "rolled_back",
+        "environment": "staging",
+        "pull_request": null,
+        "commit": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+        "subject": "Add a file",
+        "release": "12",
+        "url": "https://staging.shop.example.com",
+        "duration": 48,
+        "error": "The new release does not work: /up answers HTTP 500.",
+        "html_url": "https://hub.example.com/projects/acme-shop/shop-api/deployments/7"
+    },
+    "repository": { "full_name": "acme-shop/shop-api", "…": "as above" },
+    "sender": { "name": "Sara Conti" }
+}
+```
+
+The `status` at the end is `succeeded`, `failed`, `rolled_back`, `blocked` (by the pipeline or the scan), `rejected` or `canceled`. `kind` is `deploy` or `rollback`.
+
+A `pull_request` has `pull_request` in the shape of GitHub (`number`, `title`, `state`, `merged`, `draft`, `head`, `base`, `html_url`) and one of these as its `action`: `opened`, `updated` (new commits), `edited`, `drafted`, `ready`, `reviewed` (with `review.state`), `commented`, `merged`, `closed`, `reopened`.
 
 For a branch that was created, `before` is forty zeros; for one that was deleted, `after` is, and `head_commit` is `null`. The body carries names and no email address.
 

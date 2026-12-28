@@ -21,7 +21,8 @@ class RepositoryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $role = ProjectRole::from($this->project->pivot->role);
+        // An administrator looks after repositories they cannot read
+        $role = isset($this->project->pivot) ? ProjectRole::from($this->project->pivot->role) : null;
 
         return [
             'full_name' => $this->fullName(),
@@ -29,8 +30,8 @@ class RepositoryResource extends JsonResource
             'project' => $this->project->slug,
             'description' => $this->description,
             'default_branch' => $this->default_branch,
-            'role' => $role->value,
-            'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
+            'role' => $role?->value,
+            'can' => ['write' => (bool) $role?->canWrite(), 'manage' => (bool) $role?->canManage()],
             'clone_url' => $this->cloneUrl(),
             'ssh_url' => SshAccess::cloneUrl($this->resource),
             'html_url' => $this->htmlUrl(),

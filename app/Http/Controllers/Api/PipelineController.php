@@ -10,6 +10,7 @@ use App\Services\Pipelines\PipelineTrigger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class PipelineController extends Controller
@@ -41,7 +42,7 @@ class PipelineController extends Controller
     {
         $this->projectRole($request, $project);
 
-        return new PipelineResource($repository->pipelineRun($number)->load(['jobs' => fn ($jobs) => $jobs->with(PipelineRun::STEPS_WITHOUT_LOGS)]));
+        return new PipelineResource($repository->pipelineRun($number)->load(['jobs' => fn ($jobs) => $jobs->with(PipelineRun::STEPS_WITHOUT_LOGS), 'artifacts', 'notes.step:id,name']));
     }
 
     /** What a step printed, as it is. */
@@ -53,6 +54,13 @@ class PipelineController extends Controller
             'Content-Type' => 'text/plain; charset=UTF-8',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    public function artifact(Request $request, Project $project, Repository $repository, int $number, int $artifact): BinaryFileResponse
+    {
+        $this->projectRole($request, $project);
+
+        return $repository->pipelineRun($number)->artifacts()->findOrFail($artifact)->download();
     }
 
     public function cancel(Request $request, Project $project, Repository $repository, int $number): PipelineResource

@@ -1,14 +1,7 @@
 import { CloneDialog } from '@/components/clone-dialog';
 import { CodeBlock } from '@/components/code-block';
-import {
-    CommitBar,
-    DownloadZipButton,
-    IntegrationsButton,
-    PipelinesButton,
-    repositoryBreadcrumbs,
-    RepositoryTitle,
-    RevisionBar,
-} from '@/components/repository';
+import { CommitBar, DownloadZipButton, repositoryBreadcrumbs, RepositoryTitle, RevisionBar } from '@/components/repository';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
@@ -16,7 +9,7 @@ import { timeAgo, urls } from '@/lib/hub';
 import { type SharedData } from '@/types';
 import { type Commit, type RepositoryPageProps, type TreeEntry } from '@/types/hub';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { File, Folder, FolderGit2 } from 'lucide-react';
+import { File, Folder, FolderGit2, History } from 'lucide-react';
 
 interface Props extends RepositoryPageProps {
     empty: boolean;
@@ -37,9 +30,7 @@ export default function RepositoryShow({ project, repository, can, empty, branch
         <AppLayout breadcrumbs={repositoryBreadcrumbs(project, repository)}>
             <Head title={`${repository.name} · ${project.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository}>
-                    <PipelinesButton project={project} repository={repository} />
-                    {can.manage && <IntegrationsButton project={project} repository={repository} />}
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Code">
                     <CloneDialog repository={repository} />
                     {!empty && <DownloadZipButton project={project} repository={repository} revision={revision} />}
                 </RepositoryTitle>
@@ -78,9 +69,16 @@ export default function RepositoryShow({ project, repository, can, empty, branch
                     </Card>
                 ) : (
                     <>
-                        <RevisionBar project={project} repository={repository} revision={revision} branches={branches} path={path} />
+                        <RevisionBar project={project} repository={repository} revision={revision} branches={branches} path={path}>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={urls.commits(project.slug, repository.slug, revision)}>
+                                    <History />
+                                    History
+                                </Link>
+                            </Button>
+                        </RevisionBar>
                         <Card className="overflow-hidden">
-                            <CommitBar commit={latest} />
+                            <CommitBar commit={latest} project={project} repository={repository} />
                             <Table>
                                 <TableHeader>
                                     <TableRow>

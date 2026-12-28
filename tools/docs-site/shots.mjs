@@ -1,15 +1,15 @@
 // The screenshots of the site: Hub's real screens from the demo installation (demo/seed.php), 1440×900 at 2×, as
-// PNGs in .shots/ (not committed), plus the screens of the design preview (prototype/index.html) for what is planned.
+// PNGs in .shots/ (not committed).
 //
 //   DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories php tools/docs-site/demo/seed.php
-//   DB_DATABASE=… HUB_REPOSITORIES_PATH=… HUB_PIPELINES=true HUB_SSH=true APP_URL=https://hub.example.com APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php
+//   DB_DATABASE=… HUB_REPOSITORIES_PATH=… HUB_PIPELINES=true HUB_SSH=true MAIL_MAILER=array APP_URL=https://hub.example.com APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php
 //   cd tools/docs-site && node shots.mjs --chrome=/path/to/chrome      # needs port 443 on this machine
 //   node media.mjs && php build.php
 //
 // The demo is served as https://hub.example.com: this script puts a TLS proxy with a throwaway certificate in front
 // of the PHP server and tells Chrome that the name is this machine, so the clone address in the pictures is the one
-// a real installation shows. --hljs=/path/to/highlight.min.js serves highlight.js to the preview without the CDN,
-// and --direct ignores a proxy set in the environment (HTTPS_PROXY), which cannot reach this machine.
+// a real installation shows. --direct ignores a proxy set in the environment (HTTPS_PROXY), which cannot reach this
+// machine. MAIL_MAILER=array: the page about the notifications says so when no mail leaves the server.
 
 import { mkdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -21,12 +21,10 @@ import http from 'node:http';
 import { chromium } from 'playwright-core';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, '../..');
 const out = join(here, '.shots');
 const cache = join(here, '.cache');
 const arg = n => process.argv.find(a => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const chrome = arg('chrome');
-const hljs = arg('hljs');
 const upstream = Number(arg('port') || 8123);
 const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const base = 'https://hub.example.com';
@@ -52,6 +50,7 @@ let n = 0;
 async function session(colorScheme) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, ignoreHTTPSErrors: true, colorScheme, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  page.setDefaultTimeout(10000);
   const snap = async name => {
     if (!want(name)) return;
     await page.mouse.move(1439, 899);
@@ -70,14 +69,25 @@ async function session(colorScheme) {
     await page.waitForLoadState('networkidle');
   };
 
-  return { context, page, snap, go, signIn };
+  // The pages that ask for the password again
+  const goSafely = async path => {
+    await go(path);
+    if (!page.url().includes('confirm')) return;
+    await page.fill('#password', 'password');
+    await page.click('button[type=submit]');
+    await page.waitForURL('**' + path);
+    await page.waitForLoadState('networkidle');
+  };
+  // A part of a long page at the top of the picture, a little under the edge
+  const to = async locator => locator.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 32));
+
+  return { context, page, snap, go, goSafely, to, signIn };
 }
 
 // ---- the application, light
 {
-  const { context, page, snap, go, signIn } = await session('light');
+  const { context, page, snap, go, goSafely, to, signIn } = await session('light');
   await go('/login');
-  await page.fill('#email', 'andrea@example.com');
   await snap('login');
   await signIn();
   await snap('projects');
@@ -137,25 +147,58 @@ async function session(colorScheme) {
   await go('/projects/acme-shop/shop-api/pipelines');
   await page.waitForSelector('table tbody tr');
   await snap('pipelines');
-  // The newest run passed: open the job of the tests and the log of its step.
-  await go('/projects/acme-shop/shop-api/pipelines/7');
+  // One that passed: open the job of the tests and the log of its step.
+  await go('/projects/acme-shop/shop-api/pipelines/1');
   await page.getByRole('button', { name: /test · PHP/ }).click();
   await page.getByRole('button', { name: /phpunit/ }).click();
-  await page.getByText('OK (15 tests, 47 assertions)').waitFor();
+  await page.getByText('OK, but some tests were skipped!').waitFor();
+  await to(page.getByText('Pipeline #1').first());
   await snap('pipeline-run');
   // A run that failed opens by itself on the step that failed.
   await go('/projects/acme-shop/shop-api/pipelines/6');
   await page.getByText('1 style issue').waitFor();
   await snap('pipeline-failed');
+  // The next one failed in the tests: which ones, and what the tools said about which lines.
+  await go('/projects/acme-shop/shop-api/pipelines/7');
+  await snap('pipeline-results');
+
+  // A pull request that somebody asked changes for: the conversation, and the lines it is about.
+  await go('/projects/acme-shop/shop-api/pulls');
+  await snap('pull-requests');
+  await go('/projects/acme-shop/shop-api/pulls/2');
+  await snap('pull-request');
+  await to(page.getByText('What happens to the refund at the gateway').first());
+  await snap('pull-request-merge');
+  await go('/projects/acme-shop/shop-api/pulls/2/changes');
+  await page.waitForSelector('.hljs-keyword');
+  await snap('pull-request-changes');
+  await go('/projects/acme-shop/shop-api/settings');
+  await to(page.getByText('Protected branches').first());
+  await snap('branch-rules');
+
+  // What the scans found, in every project of the person
+  await go('/security');
+  await snap('findings');
+
+  // Production waits for an approval, staging went back by itself.
+  await go('/projects/acme-shop/shop-api/deployments');
+  await snap('deployments');
+  await go('/projects/acme-shop/shop-api/deployments/7');
+  await page.getByText('Go back', { exact: true }).click();
+  await snap('deployment');
   await go('/projects/acme-shop/secrets');
   await snap('secrets');
   await go('/projects/acme-shop/shop-api/integrations');
   await snap('integrations');
+  await to(page.getByText('GitHub sync', { exact: true }).first());
+  await snap('github-sync');
   await go('/projects/acme-shop/-/audit');
   await snap('audit');
 
   await go('/settings/security');
   await snap('security');
+  await go('/settings/notifications');
+  await snap('notifications');
 
   // The registry: what is mirrored, one package with every state a version can be in, and the rules.
   await go('/packages?tab=mirrored');
@@ -164,19 +207,40 @@ async function session(colorScheme) {
   await go('/packages/composer/example/pdf-renderer');
   await page.getByRole('button', { name: '2.2.0', exact: true }).click();
   await page.getByText('src/Support/Compat.php:38').waitFor();
+  await to(page.getByText('Waiting time for new releases').first());
   await snap('package');
+  await go('/packages/npm/vite');
+  await to(page.getByText('Waiting time for new releases').first());
+  await snap('package-wait');
   await go('/packages/rules');
   await snap('package-rules');
+  await to(page.getByText('Names', { exact: true }).first());
+  await snap('package-names');
 
   // For administrators, who type their password again.
-  await go('/backups');
-  if (page.url().includes('confirm')) {
-    await page.fill('#password', 'password');
-    await page.click('button[type=submit]');
-    await page.waitForURL('**/backups');
-  }
+  await goSafely('/people');
+  await page.waitForSelector('table tbody tr');
+  await snap('people');
+  await page.getByRole('tab', { name: 'Access' }).click();
+  await snap('people-access');
+  await go('/people/2');
+  await snap('person');
+  await goSafely('/single-sign-on');
+  await snap('sso');
+  await goSafely('/servers');
+  await snap('servers');
+  await goSafely('/backups');
   await page.getByText('History').waitFor();
   await snap('backups');
+  await page.getByRole('link', { name: 'Open and restore' }).first().click();
+  await page.waitForSelector('table tbody tr');
+  await snap('backup');
+  await page.getByRole('button', { name: /^Restore .*shop-api/ }).click();
+  await page.getByRole('dialog').waitFor();
+  await snap('restore');
+  await page.keyboard.press('Escape');
+  await go('/updates');
+  await snap('updates');
 
   await go('/settings/tokens');
   await snap('tokens');
@@ -200,24 +264,6 @@ async function session(colorScheme) {
   await go('/projects/acme-shop/shop-api/blob/main/app/Services/RefundService.php');
   await page.waitForSelector('code .hljs-keyword');
   await snap('file-dark');
-  await context.close();
-}
-
-// ---- the design preview: the screens that are planned, from the prototype
-{
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'light', reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  if (hljs) await page.route('**/highlight.min.js', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(hljs, 'utf8') }));
-  for (const [name, view] of [['preview-pull-request', 'pull-request'], ['preview-pipeline', 'pipeline-run'], ['preview-deployments', 'deployments'], ['preview-servers', 'servers'],
-    ['preview-security', 'security'], ['preview-github-sync', 'github-sync'], ['preview-audit', 'audit'],
-    ['preview-secrets', 'secrets'], ['preview-webhooks', 'webhooks'], ['preview-api', 'api']]) {
-    if (!want(name)) continue;
-    await page.goto('file://' + join(root, 'prototype/index.html') + '#' + view, { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: join(out, `${name}.png`) });
-    n++; process.stdout.write(`${name} `);
-  }
   await context.close();
 }
 

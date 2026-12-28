@@ -25,14 +25,30 @@ const expiries = [
     { value: 'never', label: 'No expiration' },
 ];
 
-export default function Tokens({ tokens, access }: { tokens: AccessTokenInfo[]; access: TokenAccessOption[] }) {
+interface Props {
+    tokens: AccessTokenInfo[];
+    access: TokenAccessOption[];
+    projects: { id: number; name: string }[];
+}
+
+export default function Tokens({ tokens, access, projects }: Props) {
     const { new_token, auth } = usePage<SharedData>().props;
-    const form = useForm({ name: '', expires_in: '30', access: access[0].value });
+    const form = useForm({ name: '', expires_in: '30', access: access[0].value, project: 'all', packages: '' });
+    const errors = form.errors as Record<string, string | undefined>;
+    const packagesError = errors.packages ?? Object.entries(errors).find(([field]) => field.startsWith('packages.'))?.[1];
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, expires_in: data.expires_in === 'never' ? null : Number(data.expires_in) }));
-        form.post(urls.tokens(), { preserveScroll: true, onSuccess: () => form.reset('name') });
+        form.transform(
+            (data) =>
+                ({
+                    ...data,
+                    expires_in: data.expires_in === 'never' ? null : Number(data.expires_in),
+                    project: data.project === 'all' ? null : Number(data.project),
+                    packages: data.access === 'packages' ? data.packages.split(/[\s,]+/).filter(Boolean) : [],
+                }) as unknown as typeof data,
+        );
+        form.post(urls.tokens(), { preserveScroll: true, onSuccess: () => form.reset('name', 'packages') });
     };
 
     const revoke = (token: AccessTokenInfo) => {
@@ -101,6 +117,41 @@ export default function Tokens({ tokens, access }: { tokens: AccessTokenInfo[]; 
                             />
                             <InputError message={form.errors.name} />
                         </div>
+                        {form.data.access === 'packages' && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="token-packages">Only these packages</Label>
+                                <Input
+                                    id="token-packages"
+                                    value={form.data.packages}
+                                    onChange={(e) => form.setData('packages', e.target.value)}
+                                    placeholder="acme/invoice-pdf acme/ui-*"
+                                    autoComplete="off"
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Names with a space between them; * stands for anything. Leave it empty for every package you can install.
+                                </p>
+                                <InputError message={packagesError} />
+                            </div>
+                        )}
+                        {projects.length > 0 && (
+                            <div className="grid gap-2">
+                                <Label htmlFor="token-project">Projects</Label>
+                                <Select value={form.data.project} onValueChange={(value) => form.setData('project', value)}>
+                                    <SelectTrigger id="token-project">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All of yours, also the ones to come</SelectItem>
+                                        {projects.map((project) => (
+                                            <SelectItem key={project.id} value={String(project.id)}>
+                                                {project.name} only
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={form.errors.project} />
+                            </div>
+                        )}
                         <div className="grid gap-2">
                             <Label htmlFor="token-expiry">Expiration</Label>
                             <Select value={form.data.expires_in} onValueChange={(value) => form.setData('expires_in', value)}>
@@ -132,6 +183,7 @@ export default function Tokens({ tokens, access }: { tokens: AccessTokenInfo[]; 
                                             <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                                                 {token.name}
                                                 <Badge variant="secondary">{token.access}</Badge>
+                                                {token.project && <Badge variant="outline">{token.project} only</Badge>}
                                                 {token.expired && <Badge variant="destructive">Expired</Badge>}
                                             </p>
                                             <p className="text-muted-foreground text-xs">
@@ -139,6 +191,9 @@ export default function Tokens({ tokens, access }: { tokens: AccessTokenInfo[]; 
                                                 {token.last_used_at ? `Last used ${timeAgo(token.last_used_at)}` : 'Never used'} ·{' '}
                                                 {token.expires_at ? `Expires ${formatDate(token.expires_at)}` : 'No expiration'}
                                             </p>
+                                            {token.packages && (
+                                                <p className="text-muted-foreground font-mono text-xs break-words">{token.packages.join(' ')}</p>
+                                            )}
                                         </div>
                                         <Button type="button" variant="outline" size="sm" onClick={() => revoke(token)}>
                                             Revoke

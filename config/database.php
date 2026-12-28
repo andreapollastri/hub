@@ -40,6 +40,8 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
+            // Who is going to write says so first: two workers that read and then write would refuse each other.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

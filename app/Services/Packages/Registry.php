@@ -4,7 +4,6 @@ namespace App\Services\Packages;
 
 use App\Enums\Ecosystem;
 use App\Models\Package;
-use App\Models\User;
 use App\Services\Packages\Mirrors\ComposerMirror;
 use App\Services\Packages\Mirrors\Mirror;
 use App\Services\Packages\Mirrors\NpmMirror;
@@ -23,12 +22,27 @@ final class Registry
     }
 
     /**
-     * The package a user gets under a name. A private package always wins,
+     * Whether a client is sent to the public registry for a name. A package
+     * of this server, and one an administrator blocked, never go that way.
+     */
+    public function isDirect(Ecosystem $ecosystem, string $name, Policy $policy): bool
+    {
+        if (! $policy->isDirect($name) || ! $policy->mirrors($ecosystem) || ! $ecosystem->accepts($name)) {
+            return false;
+        }
+
+        $package = Package::named($ecosystem, $name);
+
+        return $package === null || ($package->isMirror() && $package->status !== Package::BLOCKED);
+    }
+
+    /**
+     * The package somebody gets under a name. A private package always wins,
      * and a private or reserved name is never looked up on the public
      * registry, whoever asks: that is what stops a stranger from publishing
      * a public package under the name of one of yours.
      */
-    public function resolve(Ecosystem $ecosystem, string $name, User $user, Policy $policy): Package
+    public function resolve(Ecosystem $ecosystem, string $name, Client $client, Policy $policy): Package
     {
         $missing = new Refused(404, "This registry has no package named {$name}.");
 
@@ -36,10 +50,14 @@ final class Registry
             throw $missing;
         }
 
+        if (! $client->mayAsk($name)) {
+            throw new Refused(404, $client->label." does not install {$name}: it is for other packages.");
+        }
+
         $package = Package::named($ecosystem, $name);
 
         if ($package !== null && $package->isPrivate()) {
-            return $package->readableBy($user) ? $package : throw $missing;
+            return $client->reads($package) ? $package : throw $missing;
         }
 
         if (! $policy->mirrors($ecosystem) || $policy->isReserved($name)) {
@@ -47,7 +65,7 @@ final class Registry
         }
 
         try {
-            $package ??= $this->mirror($ecosystem)->find($name, $user, $policy);
+            $package ??= $this->mirror($ecosystem)->find($name, $client->user, $policy);
         } catch (UpstreamException $e) {
             throw new Refused(502, "{$name} is not mirrored yet and the public registry cannot be asked: ".$e->getMessage());
         }

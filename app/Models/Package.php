@@ -8,6 +8,7 @@ use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
@@ -34,6 +35,8 @@ class Package extends Model
         return [
             'ecosystem' => Ecosystem::class,
             'tags' => 'array',
+            'gated' => 'boolean',
+            'cooldown_days' => 'integer',
             'checked_at' => 'datetime',
             'changed_at' => 'datetime',
             'advisories_at' => 'datetime',
@@ -46,6 +49,16 @@ class Package extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * Other projects that install it, with their members, pipelines and servers.
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function sharedWith(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
     }
 
     /**
@@ -100,7 +113,8 @@ class Package extends Model
     {
         $query->where(fn (Builder $q) => $q
             ->where('kind', self::MIRROR)
-            ->orWhereIn('project_id', $user->projects()->select('projects.id')));
+            ->orWhereIn('project_id', $user->projects()->select('projects.id'))
+            ->orWhereHas('sharedWith', fn (Builder $shared) => $shared->whereIn('projects.id', $user->projects()->select('projects.id'))));
     }
 
     public function isPrivate(): bool
@@ -115,11 +129,18 @@ class Package extends Model
 
     /**
      * Whether a user may install this package: everybody for a mirror, the
-     * members of its project for a private one.
+     * members of its project, and of the ones it is shared with, for a private one.
      */
     public function readableBy(User $user): bool
     {
-        return $this->isMirror() || ($this->project !== null && $this->project->roleOf($user) !== null);
+        return $this->isMirror() || $this->project?->roleOf($user) !== null
+            || $this->sharedWith()->whereIn('projects.id', $user->projects()->select('projects.id'))->exists();
+    }
+
+    /** Whether the pipelines and the servers of a project install it. */
+    public function readableIn(Project $project): bool
+    {
+        return $this->isMirror() || $this->project_id === $project->id || $this->sharedWith()->whereKey($project->id)->exists();
     }
 
     /**

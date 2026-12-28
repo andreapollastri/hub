@@ -3,11 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PipelineStatus;
+use App\Models\Deployment;
+use App\Models\PipelineArtifact;
 use App\Models\PipelineJob;
+use App\Models\PipelineNote;
 use App\Models\PipelineRun;
+use App\Models\PipelineSchedule;
 use App\Models\PipelineStep;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Services\Deployments\DeploymentView;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
 use App\Services\Pipelines\PipelineTrigger;
@@ -16,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -31,7 +37,7 @@ class PipelineController extends Controller
     {
         $role = $this->projectRole($request, $project);
         $git = $repository->git();
-        $branches = $git->branches();
+        $branches = $repository->branches();
         $default = in_array($repository->default_branch, $branches, true) ? $repository->default_branch : ($branches[0] ?? null);
         $commit = $default === null ? null : $git->resolveCommit($default);
 
@@ -41,6 +47,12 @@ class PipelineController extends Controller
             'has_file' => $commit !== null && $git->blob($commit, (string) config('hub.pipelines.file'), 0) !== null,
             'branches' => $branches,
             'default_branch' => $default,
+            'schedules' => PipelineSchedule::where('repository_id', $repository->id)->orderBy('next_at')->get()->map(fn (PipelineSchedule $schedule) => [
+                'cron' => $schedule->cron,
+                'timezone' => $schedule->timezone,
+                'branch' => $schedule->branch ?? $repository->default_branch,
+                'next_at' => $schedule->next_at->timestamp,
+            ]),
             'runs' => $repository->pipelineRuns()->with('user:id,name')->latest('number')->limit(50)->get()
                 ->map(fn (PipelineRun $run) => $this->summary($run)),
         ]);
@@ -68,11 +80,23 @@ class PipelineController extends Controller
         return Inertia::render('pipelines/show', RepositoryController::shared($project, $repository, $role) + [
             'run' => $this->summary($run) + [
                 'error' => $run->error,
+                'warnings' => $run->warnings ?? [],
+                'tests' => $run->load(['jobs' => fn ($jobs) => $jobs->with(PipelineRun::STEPS_WITHOUT_LOGS)])->tests(),
+                'notes' => $run->notes()->with('step:id,name')->get()->map(fn (PipelineNote $note) => $note->shown()),
+                'artifacts' => $run->artifacts->map(fn (PipelineArtifact $artifact) => [
+                    'id' => $artifact->id,
+                    'name' => $artifact->name,
+                    // Which PHP version left it, when there is more than one
+                    'php' => count($config?->php ?? []) > 1 ? $artifact->php : null,
+                    'file' => $artifact->file,
+                    'size' => $artifact->size,
+                    'expires_at' => $artifact->expires_at->timestamp,
+                ]),
                 'services' => $config?->services ?? [],
                 'secrets' => $config?->secrets ?? [],
-                'deploy' => array_keys($config?->deploy ?? []),
+                'deployments' => Deployment::where('repository_id', $repository->id)->where('commit_sha', $run->commit_sha)->with(DeploymentView::WITH)->select(DeploymentView::COLUMNS)->oldest('id')->get()->map(DeploymentView::summary(...)),
                 'stalled' => $run->status === PipelineStatus::Queued && $run->created_at->lt(now()->subSeconds(30)),
-                'jobs' => $run->jobs()->with(PipelineRun::STEPS_WITHOUT_LOGS)->get()->map(fn (PipelineJob $job) => [
+                'jobs' => $run->jobs->map(fn (PipelineJob $job) => [
                     'id' => $job->id,
                     'stage' => $job->stage,
                     'php' => $job->php,
@@ -85,6 +109,7 @@ class PipelineController extends Controller
                         'setup' => $step->position === 0 && $step->name === PipelineRunner::SETUP,
                         'status' => $step->status->value,
                         'exit_code' => $step->exit_code,
+                        'tests' => $step->tests,
                         'duration' => $this->seconds($step->started_at, $step->finished_at),
                     ]),
                 ]),
@@ -118,6 +143,13 @@ class PipelineController extends Controller
             'log' => $cut ? mb_strcut($log, strlen($log) - self::LOG_TAIL_BYTES) : $log,
             'cut' => $cut,
         ]);
+    }
+
+    public function artifact(Request $request, Project $project, Repository $repository, int $number, int $artifact): BinaryFileResponse
+    {
+        $this->projectRole($request, $project);
+
+        return $repository->pipelineRun($number)->artifacts()->findOrFail($artifact)->download();
     }
 
     public function cancel(Request $request, Project $project, Repository $repository, int $number): RedirectResponse

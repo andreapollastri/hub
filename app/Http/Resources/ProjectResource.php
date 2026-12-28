@@ -20,15 +20,16 @@ class ProjectResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $role = ProjectRole::from($this->resource->pivot->role);
+        // An administrator looks after projects they are not in
+        $role = isset($this->resource->pivot) ? ProjectRole::from($this->resource->pivot->role) : null;
 
         return [
             'slug' => $this->slug,
             'name' => $this->name,
             'description' => $this->description,
             'stack' => $this->stack->value,
-            'role' => $role->value,
-            'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
+            'role' => $role?->value,
+            'can' => ['write' => (bool) $role?->canWrite(), 'manage' => (bool) $role?->canManage()],
             'repositories_count' => $this->repositories_count,
             'members_count' => $this->members_count,
             'html_url' => route('projects.show', $this->resource),

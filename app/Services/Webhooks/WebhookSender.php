@@ -2,7 +2,12 @@
 
 namespace App\Services\Webhooks;
 
+use App\Enums\PullRequestStatus;
 use App\Jobs\CallWebhooks;
+use App\Jobs\SendWebhook;
+use App\Models\Deployment;
+use App\Models\PipelineRun;
+use App\Models\PullRequest;
 use App\Models\Repository;
 use App\Models\User;
 use App\Models\Webhook;
@@ -14,7 +19,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Calls the webhooks of a repository when a branch or a tag moves.
+ * Calls the webhooks of a repository when a branch or a tag moves, and when
+ * something happens to its pipelines and pull requests.
  *
  * The events look like GitHub's, headers and signature included, because the
  * tools that receive webhooks already know those: Cipi, a deploy script, a chat.
@@ -76,6 +82,105 @@ class WebhookSender
 
         foreach (array_slice($refs, 0, (int) config('hub.webhooks.max_refs_per_push', 10)) as $ref) {
             $this->deliver($webhooks->filter(fn (Webhook $webhook) => $webhook->wants($ref)), 'push', $this->push($repository, $user, $ref, $before[$ref] ?? null, $after[$ref] ?? null));
+        }
+    }
+
+    /** @param  'started'|'finished'  $action */
+    public function pipeline(PipelineRun $run, string $action): void
+    {
+        $repository = $run->repository;
+        $branch = $run->ref_type === 'branch' ? $run->ref : null;
+
+        $this->later($repository, 'pipeline', $branch, fn () => [
+            'action' => $action,
+            'pipeline' => [
+                'number' => $run->number,
+                'status' => $run->status->value,
+                'trigger' => $run->trigger,
+                'ref' => $run->ref,
+                'ref_type' => $run->ref_type,
+                'commit' => $run->commit_sha,
+                'subject' => $run->commit_subject,
+                'duration' => $run->duration(),
+                'error' => $run->error,
+                'html_url' => $repository->htmlUrl().'/pipelines/'.$run->number,
+            ],
+            'repository' => $this->repository($repository),
+            'sender' => ['name' => $run->user->name ?? 'Hub'],
+        ]);
+    }
+
+    /** @param  'waiting'|'started'|'finished'  $action */
+    public function deployment(Deployment $deployment, string $action): void
+    {
+        $repository = $deployment->repository;
+        $pull = $deployment->pullRequest;
+
+        $this->later($repository, 'deployment', $pull->source ?? $deployment->ref, fn () => [
+            'action' => $action,
+            'deployment' => [
+                'number' => $deployment->number,
+                'kind' => $deployment->kind->value,
+                'status' => $deployment->status->value,
+                'environment' => $deployment->environment->name,
+                'pull_request' => $pull?->number,
+                'commit' => $deployment->commit_sha,
+                'subject' => $deployment->commit_subject,
+                'release' => $deployment->release,
+                'url' => $deployment->url,
+                'duration' => $deployment->duration(),
+                'error' => $deployment->error,
+                'html_url' => $deployment->url(),
+            ],
+            'repository' => $this->repository($repository),
+            'sender' => ['name' => $deployment->user->name ?? 'Hub'],
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $details */
+    public function pullRequest(PullRequest $pull, string $action, ?User $by, array $details): void
+    {
+        $this->later($pull->repository, 'pull_request', $pull->target, fn () => [
+            'action' => $action,
+            'number' => $pull->number,
+            'pull_request' => [
+                'number' => $pull->number,
+                'title' => $pull->title,
+                'state' => $pull->isOpen() ? 'open' : 'closed',
+                'merged' => $pull->status === PullRequestStatus::Merged,
+                'draft' => $pull->draft,
+                'user' => ['name' => $pull->author->name ?? 'Hub'],
+                'head' => ['ref' => $pull->source, 'sha' => $pull->head_sha],
+                'base' => ['ref' => $pull->target, 'sha' => $pull->base_sha],
+                'merge_commit_sha' => $pull->merge_sha,
+                'html_url' => $pull->url(),
+            ],
+            ...($action === 'reviewed' ? ['review' => ['state' => $details['verdict'] ?? null]] : []),
+            'repository' => $this->repository($pull->repository),
+            'sender' => ['name' => $by->name ?? 'Hub'],
+        ]);
+    }
+
+    /**
+     * The worker calls: whoever pressed a button, or runs a pipeline, does
+     * not wait for somebody else's server.
+     *
+     * @param  \Closure(): array<string, mixed>  $payload
+     */
+    private function later(Repository $repository, string $event, ?string $branch, \Closure $payload): void
+    {
+        if ($repository->webhooks()->get()->contains(fn (Webhook $webhook) => $webhook->hears($event, $branch))) {
+            SendWebhook::dispatch($repository->id, $event, $payload(), $branch);
+        }
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    public function send(Repository $repository, string $event, array $payload, ?string $branch): void
+    {
+        $webhooks = $repository->webhooks()->get()->filter(fn (Webhook $webhook) => $webhook->hears($event, $branch));
+
+        if ($webhooks->isNotEmpty()) {
+            $this->deliver($webhooks, $event, $payload);
         }
     }
 

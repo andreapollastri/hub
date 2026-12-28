@@ -11,7 +11,7 @@ import HeadingSmall from '@/components/heading-small';
 
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
-export default function DeleteUser() {
+export default function DeleteUser({ onlyOwnerOf, hasPassword }: { onlyOwnerOf: string[]; hasPassword: boolean }) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
 
@@ -33,41 +33,56 @@ export default function DeleteUser() {
 
     return (
         <div className="space-y-6">
-            <HeadingSmall title="Delete account" description="Delete your account and all of its resources" />
+            <HeadingSmall title="Your data" description="Everything Hub knows about you in one file: account, projects, tokens, keys, security log" />
+            <Button variant="outline" asChild>
+                <a href="/settings/profile/export">Download your data</a>
+            </Button>
+
+            <HeadingSmall title="Delete account" description="Your tokens, your keys and your place in the projects go with it" />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">Please proceed with caution, this cannot be undone.</p>
+                    <p className="font-medium">This cannot be undone</p>
+                    <p className="text-sm">
+                        {onlyOwnerOf.length === 0
+                            ? 'Your commits stay in the repositories, as in every Git history.'
+                            : `You are the only owner of ${onlyOwnerOf.join(', ')}. Make somebody else an owner, or delete the project, and then come back.`}
+                    </p>
                 </div>
 
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="destructive">Delete account</Button>
+                        <Button variant="destructive" disabled={onlyOwnerOf.length > 0}>
+                            Delete account
+                        </Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password
-                            to confirm you would like to permanently delete your account.
+                            Your access tokens and SSH keys stop working at once.{' '}
+                            {hasPassword ? 'Enter your password to confirm.' : 'Hub may ask you to confirm where you sign in first.'}
                         </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>
                             <div className="grid gap-2">
-                                <Label htmlFor="password" className="sr-only">
-                                    Password
-                                </Label>
+                                {hasPassword && (
+                                    <>
+                                        <Label htmlFor="password" className="sr-only">
+                                            Password
+                                        </Label>
 
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    name="password"
-                                    ref={passwordInput}
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    placeholder="Password"
-                                    autoComplete="current-password"
-                                />
+                                        <Input
+                                            id="password"
+                                            type="password"
+                                            name="password"
+                                            ref={passwordInput}
+                                            value={data.password}
+                                            onChange={(e) => setData('password', e.target.value)}
+                                            placeholder="Password"
+                                            autoComplete="current-password"
+                                        />
+                                    </>
+                                )}
 
-                                <InputError message={errors.password} />
+                                <InputError message={errors.password ?? (errors as Record<string, string>).account} />
                             </div>
 
                             <DialogFooter>

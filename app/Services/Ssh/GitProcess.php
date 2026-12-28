@@ -8,14 +8,17 @@ namespace App\Services\Ssh;
  */
 class GitProcess
 {
-    public function run(string $program, string $path, string $protocol): int
+    /**
+     * @param  array<string, string>  $environment
+     */
+    public function run(string $program, string $path, string $protocol, array $environment = []): int
     {
         $process = proc_open(
             [(string) config('hub.git_binary', 'git'), $program, $path],
             [STDIN, STDOUT, STDERR],
             $pipes,
             null,
-            array_filter(['PATH' => getenv('PATH'), 'HOME' => getenv('HOME'), 'GIT_PROTOCOL' => $protocol], fn ($value) => is_string($value) && $value !== ''),
+            array_filter(['PATH' => getenv('PATH'), 'HOME' => getenv('HOME'), 'GIT_PROTOCOL' => $protocol], fn ($value) => is_string($value) && $value !== '') + $environment,
         );
 
         return is_resource($process) ? proc_close($process) : 1;

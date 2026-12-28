@@ -18,7 +18,7 @@ final class LocalExecutor implements Executor
 {
     use RunsProcesses;
 
-    public function open(JobContext $job, callable $log): void
+    public function open(JobContext $job, callable $log, callable $stop): void
     {
         if (app()->environment('production')) {
             throw new ExecutorException('The local executor runs the code of a repository on this server, unprotected. It is not for production: set HUB_PIPELINES_EXECUTOR=docker.');
@@ -71,7 +71,49 @@ final class LocalExecutor implements Executor
         });
     }
 
+    public function workspace(JobContext $job): string
+    {
+        return $this->path($job->workspace());
+    }
+
+    public function reportsDirectory(JobContext $job): string
+    {
+        return $this->path($job->workspace()).'-reports';
+    }
+
+    public function reports(JobContext $job, int $maxBytes): array
+    {
+        $reports = [];
+
+        foreach (File::glob($this->reportsDirectory($job).'/*.xml') as $file) {
+            if (is_file($file) && ! is_link($file) && ($maxBytes -= filesize($file)) >= 0) {
+                $reports[basename($file)] = (string) file_get_contents($file);
+            }
+        }
+
+        File::deleteDirectory($this->reportsDirectory($job));
+
+        return $reports;
+    }
+
+    public function collect(JobContext $job, array $paths, string $to, int $maxBytes): ?string
+    {
+        if (! is_dir($this->workspace($job))) {
+            return null;
+        }
+
+        $process = new Process(['sh', '-s'], $this->workspace($job), $this->cleanEnvironment());
+        $process->setInput($this->collectScript($paths));
+
+        return $this->keep($process, $to, $maxBytes);
+    }
+
     public function close(JobContext $job): void
+    {
+        //
+    }
+
+    public function prune(array $projects): void
     {
         //
     }

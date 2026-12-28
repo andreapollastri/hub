@@ -11,12 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PipelineStep extends Model
 {
-    protected $fillable = ['position', 'name', 'command', 'status'];
+    protected $fillable = ['position', 'name', 'command', 'report', 'status'];
 
     protected function casts(): array
     {
         return [
             'status' => PipelineStatus::class,
+            'tests' => 'array',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];

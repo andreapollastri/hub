@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Packages;
 
+use App\Enums\AuditAction;
 use App\Enums\Ecosystem;
+use App\Models\AuditEvent;
 use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\User;
@@ -122,13 +124,69 @@ class PackagePagesTest extends TestCase
         $this->assertSame(PackageEvent::REMOVED, PackageEvent::sole()->action);
     }
 
+    public function test_an_administrator_gives_a_mirrored_package_a_waiting_time_of_its_own(): void
+    {
+        [$member, $headers] = $this->client();
+        [$admin] = $this->client(admin: true);
+        $package = $this->mirror($headers);
+        $served = fn (): array => $this->listed($this->composerMetadata('acme/pdf', $headers)->assertOk(), 'acme/pdf');
+        $wait = fn (mixed $days) => $this->actingAs($admin)->post("/packages/{$package->id}/cooldown", ['days' => $days]);
+
+        $this->actingAs($member)->post("/packages/{$package->id}/cooldown", ['days' => 0])->assertForbidden();
+        $this->actingAs($member)->get('/packages/composer/acme/pdf')->assertInertia(fn (Assert $page) => $page->where('package.cooldown', ['own' => null, 'usual' => 3, 'trusted' => false]));
+        $this->assertSame(['2.0.0'], $served());
+
+        // 2.1.0 came out yesterday: without a waiting time it is served now.
+        $wait(0)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(['2.1.0', '2.0.0'], $served());
+        $this->actingAs($member)->get('/packages/composer/acme/pdf')->assertInertia(fn (Assert $page) => $page
+            ->where('package.cooldown.own', 0)->where('versions.0.verdict.status', 'allowed')->where('events.0.action', PackageEvent::COOLDOWN)->where('events.0.user', $admin->name));
+        $this->actingAs($member)->get('/packages/rules')->assertInertia(fn (Assert $page) => $page
+            ->where('cooldowns', [['ecosystem' => 'composer', 'name' => 'acme/pdf', 'days' => 0, 'url' => '/packages/composer/acme/pdf']]));
+
+        // 2.0.0 is thirty days old. The number of the package wins over the rules and over the trusted names.
+        $this->rules(['trusted' => ['acme/*']]);
+        $wait(45);
+        $this->assertSame([], $served());
+        $this->get('/composer/dist/acme/pdf/'.sha1('acme/pdf@2.0.0').'/2.0.0.zip', $headers)->assertForbidden()->assertSee('New release');
+
+        // Back to the rules, which trust the name.
+        $wait(null);
+        $this->assertSame(['2.1.0', '2.0.0'], $served());
+        $this->assertNull($package->refresh()->cooldown_days);
+
+        // The same answer twice is one line in the history, and in the security log.
+        $wait(null);
+        $this->assertSame(['None: new releases are served at once', '45 days', 'As the rules say'], $package->events()->where('action', PackageEvent::COOLDOWN)->orderBy('id')->pluck('detail')->all());
+        $this->assertSame(3, AuditEvent::where('action', AuditAction::PackageRulesChanged->value)->where('subject', 'like', 'waiting time of acme/pdf: %')->count());
+
+        foreach ([-1, 91, 'soon'] as $wrong) {
+            $wait($wrong)->assertSessionHasErrors('days');
+        }
+
+        $this->actingAs($admin)->post("/packages/{$package->id}/cooldown")->assertSessionHasErrors('days');
+    }
+
+    public function test_the_waiting_time_ends_by_itself(): void
+    {
+        [, $headers] = $this->client();
+        $package = $this->mirror($headers);
+        $package->forceFill(['cooldown_days' => 7])->save();
+
+        $this->travel(5)->days();
+        $this->assertSame(['2.0.0'], $this->listed($this->composerMetadata('acme/pdf', $headers), 'acme/pdf'));
+
+        $this->travel(2)->days();
+        $this->assertSame(['2.1.0', '2.0.0'], $this->listed($this->composerMetadata('acme/pdf', $headers), 'acme/pdf'));
+    }
+
     public function test_everybody_reads_the_rules_and_administrators_change_them(): void
     {
         [$member] = $this->client();
         [$admin] = $this->client(admin: true);
 
         $rules = ['composer_mirror' => true, 'npm_mirror' => false, 'new_packages' => 'review', 'cooldown_days' => 7, 'advisories' => 'medium', 'scan' => 'critical',
-            'dev_versions' => false, 'install_scripts' => 'block', 'trusted' => ['laravel/*', 'esbuild'], 'denied' => [], 'allowed' => [], 'reserved' => ['acme/*', '@acme/*', 'acme/*']];
+            'dev_versions' => false, 'install_scripts' => 'block', 'trusted' => ['laravel/*', 'esbuild'], 'denied' => [], 'allowed' => [], 'reserved' => ['acme/*', '@acme/*', 'acme/*'], 'direct' => ['typescript', 'acme/pdf']];
 
         $this->actingAs($member)->get('/packages/rules')->assertOk()->assertInertia(fn (Assert $page) => $page->component('packages/rules')->where('rules.cooldown_days', 3)->where('can.admin', false));
         $this->actingAs($member)->put('/packages/rules', $rules)->assertForbidden();
@@ -138,6 +196,8 @@ class PackagePagesTest extends TestCase
         $policy = Policy::current();
         $this->assertSame([false, 'review', 7, 'medium', 'critical', false, 'block'], [$policy->npmMirror, $policy->newPackages, $policy->cooldownDays, $policy->advisories, $policy->scan, $policy->devVersions, $policy->installScripts]);
         $this->assertSame(['acme/*', '@acme/*'], $policy->reserved);
+        // A private name never goes direct, whatever the direct list says.
+        $this->assertSame([true, false, false], [$policy->isDirect('typescript'), $policy->isDirect('acme/pdf'), $policy->isDirect('vite')]);
         $this->assertTrue($policy->isReserved('acme/shop-sdk') && $policy->isReserved('@acme/ui-kit') && ! $policy->isReserved('acmeco/thing') && $policy->isTrusted('esbuild'));
 
         $event = PackageEvent::where('action', PackageEvent::RULES)->sole();

@@ -8,10 +8,13 @@ use App\Http\Resources\RepositoryResource;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Services\RepositoryCreator;
+use App\Services\RepositoryEditor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Validation\ValidationException;
 
 class RepositoryController extends Controller
 {
@@ -33,7 +36,7 @@ class RepositoryController extends Controller
 
     public function ofProject(Request $request, Project $project): AnonymousResourceCollection
     {
-        $this->projectRole($request, $project);
+        $this->knowsProject($request, $project);
         $mine = $this->mine($request, $project);
 
         $page = $project->repositories()->orderBy('slug')->simplePaginate($this->perPage($request, self::ALL))->withQueryString();
@@ -53,9 +56,39 @@ class RepositoryController extends Controller
 
     public function show(Request $request, Project $project, Repository $repository): RepositoryResource
     {
-        $this->projectRole($request, $project);
+        $this->knowsProject($request, $project);
 
-        return new RepositoryResource($repository->setRelation('project', $this->mine($request, $project)));
+        return $this->resource($request, $project, $repository);
+    }
+
+    /** What is not named stays as it is. The name, and with it the address, is for the owners. */
+    public function update(Request $request, Project $project, Repository $repository, RepositoryEditor $editor): RepositoryResource
+    {
+        $renames = $request->has('name') && $request->input('name') !== $repository->slug;
+        $renames || $request->user()->isAdmin() ? $this->ownsProject($request, $project) : $this->projectRole($request, $project, 'manage');
+        $editor->update($repository, $request->only('name', 'description', 'default_branch'), $request->user());
+
+        return $this->resource($request, $project, $repository->refresh());
+    }
+
+    /** To another project: {"project": "library"}. */
+    public function move(Request $request, Project $project, Repository $repository, RepositoryEditor $editor): RepositoryResource
+    {
+        $this->ownsProject($request, $project);
+        $target = $editor->targets($request->user(), $project)->firstWhere('slug', $request->input('project'))
+            ?? throw ValidationException::withMessages(['project' => 'Choose a project you are an owner or a maintainer of.']);
+        $editor->move($repository, $target, $request->user());
+
+        return $this->resource($request, $target, $repository->refresh());
+    }
+
+    /** With its history, so its address has to be repeated: ?confirmation=shop/api. */
+    public function destroy(Request $request, Project $project, Repository $repository, RepositoryEditor $editor): Response
+    {
+        $this->ownsProject($request, $project);
+        $editor->delete($repository, (string) $request->input('confirmation'), $request->user());
+
+        return response()->noContent();
     }
 
     public function branches(Request $request, Project $project, Repository $repository): AnonymousResourceCollection
@@ -115,9 +148,14 @@ class RepositoryController extends Controller
         return (new Paginator($items, $perPage, $page, ['path' => $request->url()]))->withQueryString();
     }
 
-    /** The project as the person sees it, with their role on the pivot. */
+    private function resource(Request $request, Project $project, Repository $repository): RepositoryResource
+    {
+        return new RepositoryResource($repository->setRelation('project', $this->mine($request, $project)));
+    }
+
+    /** The project as the person sees it, with their role on the pivot. An administrator can have none. */
     private function mine(Request $request, Project $project): Project
     {
-        return $request->user()->projects()->findOrFail($project->id);
+        return $request->user()->projects()->find($project->id) ?? $project;
     }
 }

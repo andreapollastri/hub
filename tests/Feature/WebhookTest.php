@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
 use App\Models\AccessToken;
+use App\Models\PipelineRun;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Services\Git\GitRepository;
+use App\Services\PullRequests\PullRequests;
 use App\Services\Webhooks\HostResolver;
 use App\Services\Webhooks\WebhookAddress;
 use App\Services\Webhooks\WebhookException;
@@ -191,6 +194,32 @@ class WebhookTest extends TestCase
 
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => $request->data()['ref'] === 'refs/heads/old' && $request->data()['deleted'] === true);
+    }
+
+    public function test_a_webhook_hears_of_what_it_asked_for(): void
+    {
+        Http::fake(['*' => Http::response()]);
+        config(['hub.pipelines.enabled' => true]);
+        $git = $this->repository->git();
+        $git->commitFile('fix', (string) $git->resolveCommit('main'), 'a.txt', 'a', 'Add a', 'Ada', 'ada@example.test', true);
+        $by = $this->member(ProjectRole::Developer);
+        $this->webhook();
+        $this->webhook('https://other.example.com/chat')->forceFill(['events' => ['pipeline', 'pull_request']])->save();
+        $this->webhook('https://webhooks.example.com/main')->forceFill(['events' => ['pipeline', 'pull_request'], 'branch' => 'main'])->save();
+
+        $pull = app(PullRequests::class)->open($this->repository, $by, ['title' => 'Add a', 'source' => 'fix', 'target' => 'main']);
+        app(PullRequests::class)->review($pull, $this->member(ProjectRole::Developer), ['verdict' => 'approved']);
+        $run = PipelineRun::start($this->repository, $by, ['trigger' => 'push', 'ref' => 'fix', 'ref_type' => 'branch', 'commit_sha' => $pull->head_sha, 'status' => PipelineStatus::Running]);
+        $run->finish(PipelineStatus::Passed);
+
+        $sent = Http::recorded()->map(fn (array $pair) => [parse_url($pair[0]->url(), PHP_URL_HOST), $pair[0]->header('X-Hub-Event')[0], $pair[0]['action']])->all();
+        $this->assertSame([
+            ['other.example.com', 'pull_request', 'opened'], ['webhooks.example.com', 'pull_request', 'opened'],
+            ['other.example.com', 'pull_request', 'reviewed'], ['webhooks.example.com', 'pull_request', 'reviewed'],
+            ['other.example.com', 'pipeline', 'finished'],
+        ], $sent);
+        $this->assertSame(['ref' => 'fix', 'sha' => $pull->head_sha], Http::recorded()[0][0]['pull_request']['head']);
+        $this->assertSame('passed', Http::recorded()->last()[0]['pipeline']['status']);
     }
 
     public function test_what_goes_wrong_is_kept_in_words(): void

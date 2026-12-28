@@ -95,3 +95,28 @@ export function highlight(code: string, language: string | null): string {
 
     return escapeHtml(code);
 }
+
+/**
+ * The same, one piece of HTML for each line. A comment or a string over many
+ * lines is one tag for highlight.js: it is closed at the end of a line and
+ * opened again on the next.
+ */
+export function highlightLines(code: string, language: string | null): string[] {
+    const open: string[] = [];
+
+    return highlight(code, language)
+        .split('\n')
+        .map((line) => {
+            const start = open.join('');
+
+            for (const tag of line.match(/<span[^>]*>|<\/span>/g) ?? []) {
+                if (tag === '</span>') {
+                    open.pop();
+                } else {
+                    open.push(tag);
+                }
+            }
+
+            return start + line + '</span>'.repeat(open.length);
+        });
+}

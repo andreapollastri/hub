@@ -122,4 +122,13 @@ class UserCommandsTest extends TestCase
             ->expectsOutputToContain('no account')
             ->assertFailed();
     }
+
+    public function test_registration_is_opened_and_closed_from_the_server(): void
+    {
+        config(['hub.registration' => false]);
+        $this->artisan('hub:registration')->expectsOutput('closed')->assertSuccessful();
+        $this->artisan('hub:registration', ['state' => 'open'])->expectsOutput('open')->assertSuccessful();
+        $this->get('/register')->assertOk();
+        $this->artisan('hub:registration', ['state' => 'ajar'])->assertFailed();
+    }
 }

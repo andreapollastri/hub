@@ -4,16 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\Repository;
-use App\Services\Audit\AuditLog;
-use App\Services\Git\GitException;
-use App\Services\Git\GitRepository;
-use App\Services\Packages\Composer\ComposerPackages;
-use App\Services\Pipelines\PipelineTrigger;
-use App\Services\Webhooks\WebhookSender;
+use App\Services\Git\BranchRules;
+use App\Services\Git\FileEditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,14 +27,15 @@ class RepositoryFileController extends Controller
             'path' => $path,
             'base' => $commit,
             'content' => $content,
-            'suggested_branch' => 'hub/edit-'.Str::slug(pathinfo($path, PATHINFO_FILENAME) ?: 'file').'-'.Str::lower(Str::random(4)),
+            'protected' => BranchRules::refusal($repository, $role, $ref),
+            'suggested_branch' => 'edit/'.Str::slug(pathinfo($path, PATHINFO_FILENAME) ?: 'file').'-'.Str::lower(Str::random(4)),
         ]);
     }
 
-    public function update(Request $request, Project $project, Repository $repository, string $path, PipelineTrigger $trigger, WebhookSender $webhooks, AuditLog $audit): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository, string $path, FileEditor $files): RedirectResponse
     {
-        $this->projectRole($request, $project, 'write');
-        [$ref, $path] = $this->editable($repository, $path);
+        $role = $this->projectRole($request, $project, 'write');
+        [$ref, $path, , $content] = $this->editable($repository, $path);
 
         $data = $request->validate([
             'content' => ['present', 'nullable', 'string', 'max:'.config('hub.max_blob_bytes')],
@@ -53,30 +49,13 @@ class RepositoryFileController extends Controller
         $new = $data['target'] === 'new';
         $branch = $new ? $data['branch'] : $ref;
 
-        if ($new && ! GitRepository::isValidBranchName($branch)) {
-            throw ValidationException::withMessages(['branch' => 'This is not a valid branch name.']);
-        }
-
-        // The edit starts from the commit the editor was opened on. For a new
-        // branch that is always fine; for the current branch git refuses the
-        // update when someone pushed in the meantime.
+        // The edit starts from the commit the editor was opened on
         abort_if($git->resolveCommit($data['base']) !== $data['base'], 422);
 
-        try {
-            $git->commitFile($branch, $data['base'], $path, (string) $data['content'], $data['message'], $request->user()->name, $request->user()->email, $new);
-        } catch (GitException $e) {
-            throw ValidationException::withMessages([$new && str_contains($e->getMessage(), 'branch') ? 'branch' : 'content' => $e->getMessage()]);
-        }
+        $files->commit($repository, $role, $request->user(), $branch, $data['base'], $new, $path, $content, (string) $data['content'], $data['message'], $request->boolean('allow_secrets'));
 
-        $repository->forceFill(['pushed_at' => now()])->save();
-
-        // A commit from the editor is a push like any other.
-        if (($commit = $git->resolveCommit($branch)) !== null) {
-            $moved = [$new ? [] : ['refs/heads/'.$branch => $data['base']], ['refs/heads/'.$branch => $commit]];
-            $audit->pushed($repository, $request->user(), ...$moved);
-            rescue(fn () => $trigger->start($repository, $request->user(), $branch, 'branch', $commit, 'editor'));
-            rescue(fn () => app(ComposerPackages::class)->pushed($repository));
-            $webhooks->pushedAfterResponse($repository, $request->user(), ...$moved);
+        if ($new && $request->boolean('propose')) {
+            return redirect()->to('/projects/'.$repository->fullName().'/pulls/new?'.http_build_query(['source' => $branch, 'target' => $ref]));
         }
 
         return to_route('repositories.blob', [$project, $repository, $branch.'/'.$path]);

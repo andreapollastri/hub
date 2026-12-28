@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\NoticeTopic;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,6 +17,18 @@ class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable;
+
+    /**
+     * The one project this person reaches in this request, when they came with
+     * an access token that opens no other. It is not stored.
+     */
+    public ?int $onlyProject = null;
+
+    /**
+     * Whether they came with an access token for everyday work. With it an
+     * administrator is a person like the others. It is not stored.
+     */
+    public bool $everydayToken = false;
 
     /**
      * The attributes that are mass assignable.
@@ -40,7 +53,14 @@ class User extends Authenticatable implements PasskeyUser
         'two_factor_recovery_codes',
         'two_factor_confirmed_at',
         'two_factor_last_used',
+        'suspended_at',
+        'last_active_at',
+        'notices',
+        'has_password',
     ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['has_password' => true];
 
     /**
      * Get the attributes that should be cast.
@@ -56,7 +76,21 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_recovery_codes' => 'array',
             'two_factor_confirmed_at' => 'datetime',
             'is_admin' => 'boolean',
+            'suspended_at' => 'datetime',
+            'last_active_at' => 'datetime',
+            'notices' => 'array',
+            'has_password' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Whichever way it was chosen: in the settings, with a link, from the server
+        static::updating(function (User $user) {
+            if ($user->isDirty('password')) {
+                $user->has_password = true;
+            }
+        });
     }
 
     /** Whether a code is asked after the password. */
@@ -77,7 +111,29 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function isAdmin(): bool
     {
-        return (bool) $this->is_admin;
+        return $this->is_admin && $this->onlyProject === null && ! $this->everydayToken;
+    }
+
+    /** An account that stays, and opens nothing: no page, no token, no key. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /** Whether they want an email about something, in general or when it happens in this project. */
+    public function hearsOf(NoticeTopic $topic, ?Project $project = null): bool
+    {
+        $quiet = $project !== null && $topic !== NoticeTopic::Membership && in_array($project->id, $this->notices['muted'] ?? [], true);
+
+        return ! $quiet && ($this->notices['topics'][$topic->value] ?? $topic->isOnByDefault());
+    }
+
+    /** Remember that the person was here, every five minutes at most. */
+    public function touchLastActive(): void
+    {
+        if ($this->last_active_at === null || $this->last_active_at->lt(now()->subMinutes(5))) {
+            self::withoutTimestamps(fn () => $this->forceFill(['last_active_at' => now()])->saveQuietly());
+        }
     }
 
     /**
@@ -87,7 +143,8 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function projects(): BelongsToMany
     {
-        return $this->belongsToMany(Project::class)->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(Project::class)->withPivot('role')->withTimestamps()
+            ->when($this->onlyProject !== null, fn ($query) => $query->where('projects.id', $this->onlyProject));
     }
 
     /**
@@ -104,5 +161,15 @@ class User extends Authenticatable implements PasskeyUser
     public function sshKeys(): HasMany
     {
         return $this->hasMany(SshKey::class);
+    }
+
+    /**
+     * Who they are for the providers they signed in with.
+     *
+     * @return HasMany<SsoIdentity, $this>
+     */
+    public function ssoIdentities(): HasMany
+    {
+        return $this->hasMany(SsoIdentity::class);
     }
 }

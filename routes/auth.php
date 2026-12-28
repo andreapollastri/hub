@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,12 @@ Route::middleware('guest')->group(function () {
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+});
+
+// Also for whoever is signed in: the launcher of the provider opens the first one, and so does "Is it you?"
+Route::middleware('throttle:30,1,sso')->prefix('auth/sso/{provider}')->name('sso.')->group(function () {
+    Route::get('/', [SsoController::class, 'redirect'])->name('redirect');
+    Route::get('callback', [SsoController::class, 'callback'])->name('callback');
 });
 
 Route::middleware('auth')->group(function () {

@@ -1,11 +1,15 @@
 import { CodeBlock } from '@/components/code-block';
-import { EcosystemBadge, PackageState, SeverityBadge, VerdictBadge } from '@/components/packages';
+import InputError from '@/components/input-error';
+import { cooldownLabel, EcosystemBadge, PackageState, SeverityBadge, VerdictBadge } from '@/components/packages';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { formatBytes, formatDate, plural, timeAgo, urls } from '@/lib/hub';
@@ -18,7 +22,7 @@ import {
     type PackageVersionRow,
     type RegistryInfo,
 } from '@/types/hub';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, ExternalLink, MoreHorizontal, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import { type FormEventHandler, Fragment, useState } from 'react';
 
@@ -31,6 +35,8 @@ interface Props {
     events: PackageEventRow[];
     rules: PackageRules;
     registry: RegistryInfo;
+    /** The other projects of the reader, to share a private package with. */
+    projects: { id: number; name: string }[];
     can: { admin: boolean; manage: boolean };
 }
 
@@ -43,7 +49,11 @@ const actions: Record<string, string> = {
     approved: 'Approved',
     blocked: 'Blocked',
     cleared: 'Given back to the rules',
+    cooldown: 'Waiting time changed',
     published: 'Published',
+    released: 'Published without waiting for its pipeline',
+    gated: 'Rule changed',
+    shared: 'Projects changed',
     removed: 'Removed',
 };
 
@@ -68,7 +78,158 @@ function scanLabel(version: PackageVersionRow, isPrivate: boolean) {
     return <span className="text-muted-foreground">On first install</span>;
 }
 
-export default function PackageShow({ package: pkg, versions, versions_total, version_search, advisories, events, registry, can }: Props) {
+/** How long the new releases of this package wait. Everybody sees it, administrators change it. */
+function WaitingTime({ pkg, cooldown, admin }: { pkg: PackageDetail; cooldown: NonNullable<PackageDetail['cooldown']>; admin: boolean }) {
+    const { own, usual, trusted } = cooldown;
+    const form = useForm<{ mode: 'rules' | 'none' | 'own'; days: number }>({
+        mode: own === null ? 'rules' : own === 0 ? 'none' : 'own',
+        days: own || usual || 3,
+    });
+    const days = own ?? usual;
+    const source = own !== null ? 'set for this package' : trusted ? 'its name is on the trusted list' : 'the rule of this server';
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
+        form.transform((data) => ({ days: data.mode === 'rules' ? null : data.mode === 'none' ? 0 : data.days }) as unknown as typeof data);
+        form.post(`/packages/${pkg.id}/cooldown`, { preserveScroll: true });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">Waiting time for new releases</CardTitle>
+                <CardDescription>
+                    {days === 0
+                        ? `A new release is served at once: ${source}.`
+                        : `A new release is served ${plural(days, 'day', 'days')} after it was published: ${source}. Poisoned releases are mostly found and removed before that.`}
+                </CardDescription>
+            </CardHeader>
+            {admin && (
+                <CardContent>
+                    <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+                        <Label htmlFor="waiting" className="sr-only">
+                            Waiting time
+                        </Label>
+                        <Select value={form.data.mode} onValueChange={(mode) => form.setData('mode', mode as typeof form.data.mode)}>
+                            <SelectTrigger id="waiting" className="w-full sm:w-64">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="rules">As the rules say ({cooldownLabel(usual).toLowerCase()})</SelectItem>
+                                <SelectItem value="none">No waiting for this package</SelectItem>
+                                <SelectItem value="own">Its own number of days</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        {form.data.mode === 'own' && (
+                            <>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={90}
+                                    required
+                                    value={form.data.days}
+                                    onChange={(e) => form.setData('days', Number(e.target.value))}
+                                    aria-label="Days"
+                                    className="w-20"
+                                />
+                                <span className="text-muted-foreground text-sm">days</span>
+                            </>
+                        )}
+                        <Button type="submit" variant="outline" disabled={form.processing}>
+                            Save
+                        </Button>
+                    </form>
+                    <InputError message={errors.days} className="mt-2" />
+                </CardContent>
+            )}
+        </Card>
+    );
+}
+
+/** Who installs a private package, and when a new version comes out. */
+function PrivateRules({ pkg, projects, manage }: { pkg: PackageDetail; projects: Props['projects']; manage: boolean }) {
+    const [project, setProject] = useState('');
+    const free = projects.filter((candidate) => !pkg.shared_with.some((shared) => shared.id === candidate.id));
+    const composer = pkg.ecosystem === 'composer';
+    const options = { preserveScroll: true };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">Who installs it</CardTitle>
+                <CardDescription>The members, the pipelines and the servers of these projects.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 text-sm">
+                <ul className="divide-y">
+                    <li className="py-2 first:pt-0">
+                        {pkg.source?.project} <span className="text-muted-foreground">· its project</span>
+                    </li>
+                    {pkg.shared_with.map((shared) => (
+                        <li key={shared.id} className="flex items-center justify-between gap-3 py-2">
+                            {shared.name}
+                            {manage && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Stop sharing with ${shared.name}`}
+                                    onClick={() => router.delete(`/packages/${pkg.id}/projects/${shared.id}`, options)}
+                                >
+                                    Remove
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+                {manage && free.length > 0 && (
+                    <form
+                        className="flex flex-wrap gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            router.post(`/packages/${pkg.id}/projects`, { project }, { ...options, onSuccess: () => setProject('') });
+                        }}
+                    >
+                        <Select value={project} onValueChange={setProject}>
+                            <SelectTrigger aria-label="Another project" className="w-full sm:w-64">
+                                <SelectValue placeholder="Another project" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {free.map((candidate) => (
+                                    <SelectItem key={candidate.id} value={String(candidate.id)}>
+                                        {candidate.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Button type="submit" variant="outline" disabled={project === ''}>
+                            Share
+                        </Button>
+                    </form>
+                )}
+                <label className="flex items-start gap-3 border-t pt-4">
+                    <Checkbox
+                        checked={pkg.gated}
+                        disabled={!manage}
+                        onCheckedChange={(checked) => router.post(`/packages/${pkg.id}/gate`, { gated: checked === true }, options)}
+                        className="mt-0.5"
+                    />
+                    <span className="grid gap-0.5">
+                        <span className="font-medium">
+                            {composer ? 'New versions wait for their pipeline' : 'Only pipelines publish new versions'}
+                        </span>
+                        <span className="text-muted-foreground">
+                            {composer
+                                ? 'A tag becomes a version when a pipeline of its commit has passed. The versions that are out stay out.'
+                                : 'npm publish works in a step of a pipeline of the project, and not from a computer.'}
+                        </span>
+                    </span>
+                </label>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function PackageShow({ package: pkg, versions, versions_total, version_search, advisories, events, registry, projects, can }: Props) {
     const [query, setQuery] = useState(version_search);
     const [open, setOpen] = useState<string | null>(null);
     const isPrivate = pkg.kind === 'private';
@@ -97,6 +258,10 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
             }
 
             note = answer;
+        }
+
+        if (action === 'release' && !window.confirm(`Publish ${pkg.name} ${version} without a pipeline that passed?`)) {
+            return;
         }
 
         if (action === 'delete' && !window.confirm(`Remove ${pkg.name} ${version}? Projects that have it in their lock file will fail to install.`)) {
@@ -222,6 +387,22 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
                         </AlertDescription>
                     </Alert>
                 )}
+                {pkg.direct && (
+                    <Alert>
+                        <ExternalLink />
+                        <AlertTitle>This package goes direct</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                Its name is on the direct list of the{' '}
+                                <Link href={urls.packageRules()} className="text-foreground underline underline-offset-4">
+                                    rules
+                                </Link>
+                                : Composer and npm get it from the public registry, and nothing on this page holds a version back. What was stored
+                                here before is kept, and is no longer used.
+                            </p>
+                        </AlertDescription>
+                    </Alert>
+                )}
                 {pkg.error && (
                     <Alert>
                         <TriangleAlert />
@@ -230,20 +411,28 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
                     </Alert>
                 )}
 
-                <div className="grid items-start gap-4 lg:grid-cols-3">
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="text-base">Install</CardTitle>
-                            <CardDescription>
-                                {isPrivate ? 'Only the members of its project can install it.' : 'Served by this registry, not by the public one.'}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="bg-muted overflow-x-auto rounded-md">
-                                <CodeBlock numbers={false} language="bash" code={setup} />
-                            </div>
-                        </CardContent>
-                    </Card>
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+                    <div className="grid min-w-0 grid-cols-1 gap-4 lg:col-span-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">Install</CardTitle>
+                                <CardDescription>
+                                    {isPrivate
+                                        ? 'With an access token of a person, a deploy token of a server, or the token every pipeline has.'
+                                        : pkg.direct
+                                          ? 'Asked to this registry, downloaded from the public one.'
+                                          : 'Served by this registry, not by the public one.'}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="bg-muted overflow-x-auto rounded-md">
+                                    <CodeBlock numbers={false} language="bash" code={setup} />
+                                </div>
+                            </CardContent>
+                        </Card>
+                        {isPrivate && <PrivateRules pkg={pkg} projects={projects} manage={can.manage} />}
+                        {pkg.cooldown && !pkg.direct && <WaitingTime pkg={pkg} cooldown={pkg.cooldown} admin={can.admin} />}
+                    </div>
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">Advisories</CardTitle>
@@ -285,7 +474,9 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
                             <CardTitle className="text-base">Versions</CardTitle>
                             <CardDescription>
                                 {isPrivate
-                                    ? 'Tags are versions, branches are development versions.'
+                                    ? pkg.ecosystem === 'composer'
+                                        ? 'Tags are versions, branches are development versions.'
+                                        : 'What npm publish sent.'
                                     : `The newest of the ${versions_total.toLocaleString('en')} versions on the public registry, and every version somebody installed. An archive is fetched and scanned the first time it is installed.`}
                             </CardDescription>
                         </div>
@@ -380,6 +571,11 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
                                                         {version.downloads.toLocaleString('en')}
                                                     </TableCell>
                                                     <TableCell className="pr-6 text-right">
+                                                        {isPrivate && can.manage && version.verdict.status === 'held' && (
+                                                            <Button variant="outline" size="sm" onClick={() => decide(version.version, 'release')}>
+                                                                Publish anyway
+                                                            </Button>
+                                                        )}
                                                         {((can.admin && !isPrivate) || (can.manage && isPrivate && pkg.ecosystem === 'npm')) && (
                                                             <DropdownMenu>
                                                                 <DropdownMenuTrigger asChild>

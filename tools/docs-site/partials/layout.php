@@ -20,10 +20,11 @@ $section = $isDocs && $index !== false ? $flat[$index]['section'] : null;
 $header = [
     ['/docs/', 'Docs'],
     ['/docs/installation/', 'Install'],
-    ['/docs/git/', 'Clone and push'],
-    ['/docs/projects/', 'Roles'],
+    ['/docs/pipelines/', 'Pipelines'],
+    ['/docs/deployments/', 'Deployments'],
+    ['/docs/packages/', 'Packages'],
+    ['/docs/backups/', 'Backups'],
     ['/docs/security/', 'Security'],
-    ['/docs/roadmap/', 'Roadmap'],
 ];
 $ld = [
     '@context' => 'https://schema.org',
@@ -155,8 +156,8 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
         <a class="brand" href="/"><?= logo() ?><span>Hub</span></a>
         <p>A private Git platform for PHP teams, on a server you own.<br>Open source, made by <a href="https://web.ap.it/">Andrea Pollastri</a>.</p>
       </div>
-      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
-      <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
+      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
       <div><h4>Project</h4><ul><li><a href="<?= REPO ?>/tree/<?= BRANCH ?>">GitHub</a></li><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/preview/">Design preview</a></li><li><a href="<?= REPO ?>/issues">Issues</a></li></ul></div>
     </div>
     <div class="footer-bottom"><span>© <?= date('Y') ?> Andrea Pollastri<?= LICENSE_NAME !== '' ? ' · '.e(LICENSE_NAME).' License' : ' · Open source' ?></span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>

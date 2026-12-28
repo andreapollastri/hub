@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * A value a project keeps for its pipelines: an API key, a licence, a
@@ -49,6 +52,39 @@ class Secret extends Model
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /**
+     * Add a secret, or give a new value to the one that has this name.
+     *
+     * @param  array<string, mixed>  $input  name, value
+     */
+    public static function put(Project $project, array $input, User $by): self
+    {
+        $data = Validator::make($input, [
+            'name' => ['required', 'string', 'regex:'.self::NAME_PATTERN, function (string $attribute, mixed $value, \Closure $fail) {
+                if (self::isReservedName((string) $value)) {
+                    $fail('This name is used by Hub or by the system. Choose another.');
+                }
+            }],
+            'value' => ['required', 'string', 'max:16384'],
+        ], [
+            'name.regex' => 'Use capital letters, digits and underscores, starting with a letter: STRIPE_KEY.',
+        ])->validate();
+
+        $secret = $project->secrets()->firstOrNew(['name' => $data['name']]);
+        $secret->value = $data['value'];
+        $secret->updated_by = $by->id;
+        $secret->save();
+        app(AuditLog::class)->record(AuditAction::SecretSet, $by, $project, $secret->name);
+
+        return $secret;
+    }
+
+    public function forget(User $by): void
+    {
+        $this->delete();
+        app(AuditLog::class)->record(AuditAction::SecretDeleted, $by, $this->project, $this->name);
     }
 
     public static function isReservedName(string $name): bool

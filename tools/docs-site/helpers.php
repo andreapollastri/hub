@@ -7,9 +7,11 @@ function nav_sections(): array
 {
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
-        'Using Hub' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pipelines/', '/docs/packages/', '/docs/webhooks/', '/docs/api/', '/docs/cipi/'],
-        'Run' => ['/docs/configuration/', '/docs/production/', '/docs/security/', '/docs/testing/'],
-        'Project' => ['/docs/changelog/', '/docs/roadmap/', '/docs/code-map/'],
+        'Code' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pull-requests/', '/docs/security-scans/', '/docs/notifications/'],
+        'Automation' => ['/docs/pipelines/', '/docs/deployments/', '/docs/cipi/', '/docs/webhooks/', '/docs/github/', '/docs/api/'],
+        'Packages' => ['/docs/packages/', '/docs/mirror/'],
+        'Your server' => ['/docs/production/', '/docs/people/', '/docs/sso/', '/docs/updates/', '/docs/backups/', '/docs/configuration/', '/docs/security/'],
+        'Project' => ['/docs/changelog/', '/docs/roadmap/', '/docs/testing/', '/docs/code-map/'],
     ];
 }
 
@@ -221,25 +223,45 @@ function shot_size(string $name): array
     return $cache[$name] ??= (is_file($file) ? (array_slice(getimagesize($file) ?: [2880, 1800], 0, 2)) : [2880, 1800]);
 }
 
-/**
- * The address a screenshot was taken at, for the bar of its frame: the demo's Hub. A picture named preview-… is a
- * screen of the design preview (prototype/), not of the application: its bar says so.
- */
+/** The address a screenshot was taken at, for the bar of its frame: the demo's Hub. */
 function shot_url(string $name): string
 {
-    if (str_starts_with($name, 'preview-')) {
-        return 'design preview · not built yet';
-    }
     $map = [
         '/^login$/' => '/login',
-        '/^projects.*$/' => '/projects',
+        '/^(projects.*|new-project)$/' => '/projects',
         '/^(project|new-repository).*$/' => '/projects/acme-shop',
         '/^(code|clone|branches).*$/' => '/projects/acme-shop/shop-api',
         '/^tree.*$/' => '/projects/acme-shop/shop-api/tree/main/app/Services',
         '/^file.*$/' => '/projects/acme-shop/shop-api/blob/main/app/Services/RefundService.php',
         '/^(editor|commit).*$/' => '/projects/acme-shop/shop-api/edit/main/app/Services/RefundService.php',
         '/^empty$/' => '/projects/acme-shop/storefront',
-        '/^tokens.*$/' => '/settings/tokens',
+        '/^token.*$/' => '/settings/tokens',
+        '/^security$/' => '/settings/security',
+        '/^findings$/' => '/security',
+        '/^pull-requests$/' => '/projects/acme-shop/shop-api/pulls',
+        '/^pull-request(-merge)?$/' => '/projects/acme-shop/shop-api/pulls/2',
+        '/^pull-request-changes$/' => '/projects/acme-shop/shop-api/pulls/2/changes',
+        '/^branch-rules$/' => '/projects/acme-shop/shop-api/settings',
+        '/^people(-access)?$/' => '/people',
+        '/^person$/' => '/people/2',
+        '/^notifications$/' => '/settings/notifications',
+        '/^pipeline-results$/' => '/projects/acme-shop/shop-api/pipelines/7',
+        '/^pipelines$/' => '/projects/acme-shop/shop-api/pipelines',
+        '/^pipeline-run$/' => '/projects/acme-shop/shop-api/pipelines/1',
+        '/^pipeline-failed$/' => '/projects/acme-shop/shop-api/pipelines/6',
+        '/^secrets$/' => '/projects/acme-shop/secrets',
+        '/^(integrations|github-sync)$/' => '/projects/acme-shop/shop-api/integrations',
+        '/^deployments$/' => '/projects/acme-shop/shop-api/deployments',
+        '/^deployment$/' => '/projects/acme-shop/shop-api/deployments/7',
+        '/^servers$/' => '/servers',
+        '/^audit$/' => '/projects/acme-shop/-/audit',
+        '/^packages$/' => '/packages',
+        '/^package-wait$/' => '/packages/npm/vite',
+        '/^package-(rules|names)$/' => '/packages/rules',
+        '/^package$/' => '/packages/composer/example/pdf-renderer',
+        '/^backups$/' => '/backups',
+        '/^(backup|restore)$/' => '/backups/1',
+        '/^updates$/' => '/updates',
     ];
     foreach ($map as $re => $path) {
         if (preg_match($re, $name)) {
@@ -410,7 +432,8 @@ function table(array $head, array $rows): string
     $h = '<tr>'.implode('', array_map(static fn (string $c): string => '<th>'.$c.'</th>', $head)).'</tr>';
     $b = implode('', array_map(static fn (array $r): string => '<tr>'.implode('', array_map(static fn (string $c): string => '<td>'.$c.'</td>', $r)).'</tr>', $rows));
 
-    return '<div class="table-wrap"><table><thead>'.$h.'</thead><tbody>'.$b.'</tbody></table></div>';
+    // The tables of the API have long first cells: each row becomes a small block, or its text would have no room
+    return '<div class="table-wrap'.(($head[0] ?? '') === 'Request' ? ' stack' : '').'"><table><thead>'.$h.'</thead><tbody>'.$b.'</tbody></table></div>';
 }
 
 /** @param list<array{0:string,1:string,2:string,3?:string}> $items  [href, title, text, icon] */
@@ -499,6 +522,8 @@ function docs_clip(string $path): string
         '/docs/tokens/' => ['git', 'A token and a clone address, in motion'],
         '/docs/code/' => ['browse', 'The code browser, in motion'],
         '/docs/editor/' => ['edit', 'A fix from the browser, in motion'],
+        '/docs/pull-requests/' => ['review', 'A review, in motion'],
+        '/docs/deployments/' => ['ship', 'A release, in motion'],
     ];
     if (! isset($map[$path])) {
         return '';

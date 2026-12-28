@@ -19,7 +19,17 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    has_password,
+    only_owner_of,
+}: {
+    mustVerifyEmail: boolean;
+    status?: string;
+    has_password: boolean;
+    only_owner_of: string[];
+}) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
@@ -113,7 +123,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                     </form>
                 </div>
 
-                <DeleteUser />
+                <DeleteUser onlyOwnerOf={only_owner_of} hasPassword={has_password} />
             </SettingsLayout>
         </AppLayout>
     );

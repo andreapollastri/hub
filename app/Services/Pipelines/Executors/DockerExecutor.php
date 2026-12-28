@@ -4,6 +4,7 @@ namespace App\Services\Pipelines\Executors;
 
 use App\Models\PipelineRun;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * Each job in a fresh container.
@@ -25,7 +26,24 @@ final class DockerExecutor implements Executor
     /** The image Hub builds itself, from runner/Dockerfile. */
     private const OWN_IMAGE = 'hub-runner:php%s';
 
-    public function open(JobContext $job, callable $log): void
+    private const REPORTS = '/tmp/hub-reports';
+
+    /** @var (callable(): bool)|null what open() was told to ask while it waits for Docker */
+    private $stop = null;
+
+    public function open(JobContext $job, callable $log, callable $stop): void
+    {
+        $this->stop = $stop;
+
+        try {
+            $this->start($job, $log);
+        } finally {
+            $this->stop = null;
+        }
+    }
+
+    /** @param  callable(string): void  $log */
+    private function start(JobContext $job, callable $log): void
     {
         $this->docker(['version', '--format', '{{.Server.Version}}'], 'Docker does not answer on this server. Pipelines need it: sudo hub-admin pipelines enable');
 
@@ -67,6 +85,75 @@ final class DockerExecutor implements Executor
 
         // Killing the docker client would leave the command running in the container.
         return $this->watch($process, $output, $stop, $timeout, fn () => $this->quiet(['kill', $job->name()]));
+    }
+
+    public function workspace(JobContext $job): string
+    {
+        return '/workspace';
+    }
+
+    public function reportsDirectory(JobContext $job): string
+    {
+        return self::REPORTS;
+    }
+
+    public function reports(JobContext $job, int $maxBytes): array
+    {
+        // Each one after a line with its size and its name
+        $process = new Process([$this->binary(), 'exec', '--interactive', $job->name(), 'sh', '-s'], null, $this->cleanEnvironment());
+        $process->setInput('cd '.self::REPORTS.' 2>/dev/null || exit 0; for file in *.xml; do [ -f "$file" ] || continue; '
+            .'size=$(wc -c <"$file"); [ "$size" -le '.$maxBytes.' ] || continue; echo "$size" "$file"; cat "$file"; echo; done; rm -rf '.self::REPORTS."\n");
+        $process->setTimeout(120);
+        $output = '';
+
+        try {
+            $process->disableOutput()->run(function (string $type, string $chunk) use (&$output, $maxBytes): void {
+                if ($type === Process::OUT && strlen($output) < $maxBytes) {
+                    $output .= $chunk;
+                }
+            });
+        } catch (Throwable) {
+            return [];
+        }
+
+        for ($at = 0, $reports = []; preg_match('/\G(\d+) ([^\n]{1,255})\n/', $output, $found, 0, $at) === 1;) {
+            $at += strlen($found[0]);
+
+            if (strlen($output) < $at + (int) $found[1]) {
+                break;
+            }
+
+            $reports[$found[2]] = substr($output, $at, (int) $found[1]);
+            $at += (int) $found[1] + 1;
+        }
+
+        return $reports;
+    }
+
+    public function collect(JobContext $job, array $paths, string $to, int $maxBytes): ?string
+    {
+        if (! $this->succeeds(['volume', 'inspect', $job->workspace()])) {
+            return null;
+        }
+
+        $process = new Process([
+            $this->binary(), 'run', '--rm', '--interactive', '--network', 'none', '--label', 'hub.run='.$job->runId,
+            '--volume', $job->workspace().':/workspace:ro', '--workdir', '/workspace', ...$this->limits(),
+            $this->image($job->php), 'sh', '-s',
+        ], null, $this->cleanEnvironment());
+        $process->setInput($this->collectScript($paths));
+
+        return $this->keep($process, $to, $maxBytes);
+    }
+
+    public function prune(array $projects): void
+    {
+        foreach (array_filter(explode("\n", trim($this->quiet(['volume', 'ls', '--quiet', '--filter', 'label=hub.cache'])))) as $volume) {
+            if (preg_match('/^hub-cache-(\d+)$/', $volume, $found) === 1 && ! in_array((int) $found[1], $projects, true)) {
+                // One that is in use stays: it goes the next time
+                $this->quiet(['volume', 'rm', $volume]);
+            }
+        }
     }
 
     public function close(JobContext $job): void
@@ -113,7 +200,7 @@ final class DockerExecutor implements Executor
             $this->binary(), 'build', '--build-arg', 'PHP_VERSION='.$php, '--tag', sprintf(self::OWN_IMAGE, $php), base_path('runner'),
         ], null, $this->cleanEnvironment(['BUILDKIT_PROGRESS' => 'plain']));
 
-        $result = $this->watch($process, $log, fn () => false, 1800, fn () => null);
+        $result = $this->watch($process, $log, $this->stop ?? fn () => false, 1800, fn () => null);
 
         if ($result['exit'] !== 0) {
             throw new ExecutorException('The image for PHP '.$php.' could not be built'.($result['reason'] === 'timeout' ? ' in 30 minutes.' : '. What Docker said is above.'));
@@ -138,7 +225,7 @@ final class DockerExecutor implements Executor
 
         $log('Pulling '.$image);
         $pull = new Process([$this->binary(), 'pull', '--quiet', $image], null, $this->cleanEnvironment());
-        $result = $this->watch($pull, $log, fn () => false, 900, fn () => null);
+        $result = $this->watch($pull, $log, $this->stop ?? fn () => false, 900, fn () => null);
 
         if ($result['exit'] !== 0) {
             throw new ExecutorException('The image '.$image.' could not be pulled.');
@@ -217,17 +304,16 @@ final class DockerExecutor implements Executor
             null,
             $this->cleanEnvironment(),
         );
-        $process->setTimeout(600);
-        $process->run(null, [
+        $process->setEnv($this->cleanEnvironment([
             'GIT' => (string) config('hub.git_binary', 'git'),
             'REPOSITORY' => $job->repositoryPath,
             'COMMIT' => $job->commit,
             'DOCKER' => $this->binary(),
             'VOLUME' => $job->workspace(),
             'IMAGE' => $image,
-        ]);
+        ]));
 
-        if (! $process->isSuccessful()) {
+        if ($this->watch($process, fn () => null, $this->stop ?? fn () => false, 600, fn () => null)['exit'] !== 0) {
             throw new ExecutorException('The files of the commit could not be copied to the workspace: '.mb_strimwidth(trim($process->getErrorOutput()), 0, 500, '…'));
         }
 
@@ -264,15 +350,8 @@ final class DockerExecutor implements Executor
     private function docker(array $args, string $failure, int $timeout = 120): string
     {
         $process = new Process([$this->binary(), ...$args], null, $this->cleanEnvironment());
-        $process->setTimeout($timeout);
 
-        try {
-            $process->run();
-        } catch (\Throwable $e) {
-            throw new ExecutorException($failure);
-        }
-
-        if (! $process->isSuccessful()) {
+        if ($this->watch($process, fn () => null, $this->stop ?? fn () => false, $timeout, fn () => null)['exit'] !== 0) {
             $said = trim($process->getErrorOutput());
 
             throw new ExecutorException($failure.($said === '' ? '' : ' Docker said: '.mb_strimwidth($said, 0, 500, '…')));
@@ -291,7 +370,7 @@ final class DockerExecutor implements Executor
 
         try {
             return $process->run() === 0;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return false;
         }
     }
@@ -306,7 +385,7 @@ final class DockerExecutor implements Executor
 
         try {
             $process->run();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return '';
         }
 

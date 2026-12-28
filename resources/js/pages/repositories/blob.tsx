@@ -19,7 +19,7 @@ interface Props extends RepositoryPageProps {
     editable: boolean;
 }
 
-export default function RepositoryBlob({ project, repository, branches, revision, path, file, latest, editable }: Props) {
+export default function RepositoryBlob({ project, repository, can, branches, revision, path, file, latest, editable }: Props) {
     const name = path.split('/').pop()!;
     const lines = file.content === null ? 0 : file.content.replace(/\n$/, '').split('\n').length;
 
@@ -27,7 +27,7 @@ export default function RepositoryBlob({ project, repository, branches, revision
         <AppLayout breadcrumbs={repositoryBreadcrumbs(project, repository)}>
             <Head title={`${name} · ${repository.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository}>
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Code">
                     <CloneDialog repository={repository} />
                     <DownloadZipButton project={project} repository={repository} revision={revision} />
                 </RepositoryTitle>
@@ -44,14 +44,14 @@ export default function RepositoryBlob({ project, repository, branches, revision
                 </RevisionBar>
 
                 <Card className="overflow-hidden">
-                    <CommitBar commit={latest} />
+                    <CommitBar commit={latest} project={project} repository={repository} />
                     <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 border-b px-4 py-2 text-xs">
                         <span className="text-foreground font-mono text-[13px] font-medium">{name}</span>
                         {file.content !== null && <span>{plural(lines, 'line', 'lines')}</span>}
                         <span>{formatBytes(file.size)}</span>
                     </div>
                     {file.content !== null ? (
-                        <CodeBlock code={file.content} language={languageFor(path)} />
+                        <CodeBlock linked code={file.content} language={languageFor(path)} />
                     ) : (
                         <p className="text-muted-foreground p-6 text-sm">
                             {file.too_large

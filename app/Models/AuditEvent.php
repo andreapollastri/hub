@@ -67,6 +67,8 @@ class AuditEvent extends Model
             'actor' => $this->actor,
             'project' => $this->project === null ? null : ['name' => $this->project->name, 'slug' => $this->project->slug],
             'repository' => $this->repository?->slug,
+            // What it was called, for what was deleted since
+            'about' => $this->about,
             'subject' => $this->subject,
             'door' => self::DOORS[$this->door] ?? $this->door,
             'ip' => $this->ip,

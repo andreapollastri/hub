@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { projectBreadcrumbs, ProjectTitle } from '@/components/project';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,25 +9,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { plural, timeAgo, urls } from '@/lib/hub';
-import { type BreadcrumbItem } from '@/types';
 import { type Abilities, type Member, type ProjectInfo, type RepositorySummary } from '@/types/hub';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { GitBranch, KeyRound, Plus, ScrollText } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { GitBranch, Plus } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 interface Props {
     project: ProjectInfo;
     repositories: RepositorySummary[];
     members: Member[];
-    can: Abilities & { audit: boolean };
+    can: Abilities;
 }
 
 export default function ProjectShow({ project, repositories, members, can }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Projects', href: urls.projects() },
-        { title: project.name, href: urls.project(project.slug) },
-    ];
-
     const form = useForm<{ name: string; description: string; readme: boolean }>({ name: '', description: '', readme: true });
     // The server derives the address from the name and reports problems under "slug".
     const errors = form.errors as Partial<Record<'name' | 'slug' | 'description', string>>;
@@ -36,92 +31,75 @@ export default function ProjectShow({ project, repositories, members, can }: Pro
         form.post(urls.repositories(project.slug));
     };
 
+    const leave = () => {
+        if (window.confirm(`Leave ${project.name}? You lose its code until an owner adds you again.`)) {
+            router.delete(`/projects/${project.slug}/-/membership`);
+        }
+    };
+
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout breadcrumbs={projectBreadcrumbs(project)}>
             <Head title={project.name} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
-                            {project.stack && <Badge variant="outline">{project.stack}</Badge>}
-                        </div>
-                        {project.description && <p className="text-muted-foreground text-sm">{project.description}</p>}
-                    </div>
+                <ProjectTitle project={project} can={can} tab="Repositories">
                     {can.manage && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {can.audit && (
-                                <Button variant="outline" asChild>
-                                    <Link href={urls.audit(project.slug)}>
-                                        <ScrollText />
-                                        Security log
-                                    </Link>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button>
+                                    <Plus />
+                                    New repository
                                 </Button>
-                            )}
-                            <Button variant="outline" asChild>
-                                <Link href={urls.secrets(project.slug)}>
-                                    <KeyRound />
-                                    Secrets
-                                </Link>
-                            </Button>
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    <Button>
-                                        <Plus />
-                                        New repository
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <form onSubmit={submit} className="grid gap-4">
-                                        <DialogHeader>
-                                            <DialogTitle>New repository</DialogTitle>
-                                            <DialogDescription>Every member of {project.name} gets access according to their role.</DialogDescription>
-                                        </DialogHeader>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="repository-name">Name</Label>
-                                            <Input
-                                                id="repository-name"
-                                                value={form.data.name}
-                                                onChange={(e) => form.setData('name', e.target.value)}
-                                                placeholder="shop-api"
-                                                className="font-mono"
-                                                required
-                                                autoFocus
-                                            />
-                                            <p className="text-muted-foreground text-xs">Lowercase letters, digits, dots, dashes and underscores.</p>
-                                            <InputError message={errors.slug ?? errors.name} />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="repository-description">Description</Label>
-                                            <Input
-                                                id="repository-description"
-                                                value={form.data.description}
-                                                onChange={(e) => form.setData('description', e.target.value)}
-                                                placeholder="What lives in this repository"
-                                            />
-                                            <InputError message={errors.description} />
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Checkbox
-                                                id="repository-readme"
-                                                checked={form.data.readme}
-                                                onCheckedChange={(checked) => form.setData('readme', checked === true)}
-                                            />
-                                            <Label htmlFor="repository-readme" className="font-normal">
-                                                Start with a README, so the repository can be cloned right away
-                                            </Label>
-                                        </div>
-                                        <DialogFooter>
-                                            <Button type="submit" disabled={form.processing}>
-                                                Create repository
-                                            </Button>
-                                        </DialogFooter>
-                                    </form>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <form onSubmit={submit} className="grid gap-4">
+                                    <DialogHeader>
+                                        <DialogTitle>New repository</DialogTitle>
+                                        <DialogDescription>Every member of {project.name} gets access according to their role.</DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="repository-name">Name</Label>
+                                        <Input
+                                            id="repository-name"
+                                            value={form.data.name}
+                                            onChange={(e) => form.setData('name', e.target.value)}
+                                            placeholder="shop-api"
+                                            className="font-mono"
+                                            required
+                                            autoFocus
+                                        />
+                                        <p className="text-muted-foreground text-xs">Lowercase letters, digits, dots, dashes and underscores.</p>
+                                        <InputError message={errors.slug ?? errors.name} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="repository-description">Description</Label>
+                                        <Input
+                                            id="repository-description"
+                                            value={form.data.description}
+                                            onChange={(e) => form.setData('description', e.target.value)}
+                                            placeholder="What lives in this repository"
+                                        />
+                                        <InputError message={errors.description} />
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id="repository-readme"
+                                            checked={form.data.readme}
+                                            onCheckedChange={(checked) => form.setData('readme', checked === true)}
+                                        />
+                                        <Label htmlFor="repository-readme" className="font-normal">
+                                            Start with a README, so the repository can be cloned right away
+                                        </Label>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button type="submit" disabled={form.processing}>
+                                            Create repository
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </DialogContent>
+                        </Dialog>
                     )}
-                </div>
+                </ProjectTitle>
 
                 <div className="grid items-start gap-4 lg:grid-cols-3">
                     <Card className="lg:col-span-2">
@@ -180,6 +158,17 @@ export default function ProjectShow({ project, repositories, members, can }: Pro
                                     </li>
                                 ))}
                             </ul>
+                            <div className="mt-4 flex flex-wrap gap-2">
+                                {can.own ? (
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link href={urls.members(project.slug)}>Add or change</Link>
+                                    </Button>
+                                ) : (
+                                    <Button variant="outline" size="sm" onClick={leave}>
+                                        Leave the project
+                                    </Button>
+                                )}
+                            </div>
                         </CardContent>
                     </Card>
                 </div>

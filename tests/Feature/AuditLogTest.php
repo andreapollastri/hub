@@ -175,11 +175,11 @@ class AuditLogTest extends TestCase
             $this->shop->addMember($member, $role);
             $this->actingAs($member)->get('/projects/shop/-/audit')->assertForbidden();
             $this->get('/projects/shop/-/audit.csv')->assertForbidden();
-            $this->get('/projects/shop')->assertInertia(fn (Assert $page) => $page->where('can.audit', false));
+            $this->get('/projects/shop')->assertInertia(fn (Assert $page) => $page->where('can.own', false));
         }
 
         $this->actingAs(User::factory()->create())->get('/projects/shop/-/audit')->assertNotFound();
-        $this->actingAs($this->ada)->get('/projects/shop')->assertInertia(fn (Assert $page) => $page->where('can.audit', true));
+        $this->actingAs($this->ada)->get('/projects/shop')->assertInertia(fn (Assert $page) => $page->where('can.own', true));
         $this->get('/projects/shop/-/audit')->assertInertia(fn (Assert $page) => $page->component('projects/audit')->has('events', 3)->has('people', 4));
     }
 
@@ -214,6 +214,8 @@ class AuditLogTest extends TestCase
 
     public function test_the_lines_stay_when_the_account_goes(): void
     {
+        // A project needs an owner: hers gets another one first
+        $this->shop->addMember(User::factory()->create(), ProjectRole::Owner);
         $this->actingAs($this->ada)->delete('/settings/profile', ['password' => 'password'])->assertRedirect('/');
 
         $line = $this->line(AuditAction::AccountDeleted);

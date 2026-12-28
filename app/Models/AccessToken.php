@@ -22,6 +22,7 @@ class AccessToken extends Model
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
             'access' => TokenAccess::class,
+            'packages' => 'array',
         ];
     }
 
@@ -34,18 +35,31 @@ class AccessToken extends Model
     }
 
     /**
+     * The one project this token opens, or null for all the ones of its owner.
+     *
+     * @return BelongsTo<Project, $this>
+     */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /**
      * Create a token for the user. The plain value is returned once and
      * only its hash is stored.
      *
+     * @param  list<string>|null  $packages  the only packages it installs: exact names, or names with "*"
      * @return array{0: self, 1: string}
      */
-    public static function issue(User $user, string $name, ?Carbon $expiresAt = null, TokenAccess $access = TokenAccess::Git): array
+    public static function issue(User $user, string $name, ?Carbon $expiresAt = null, TokenAccess $access = TokenAccess::Git, ?Project $project = null, ?array $packages = null): array
     {
         $plain = self::PREFIX.Str::random(40);
 
         $token = new self(['name' => $name, 'expires_at' => $expiresAt]);
         $token->user_id = $user->id;
         $token->access = $access;
+        $token->project_id = $project?->id;
+        $token->packages = $packages ?: null;
         $token->token_hash = hash('sha256', $plain);
         $token->save();
 
@@ -63,9 +77,13 @@ class AccessToken extends Model
 
         $token = self::where('token_hash', hash('sha256', $plain))->first();
 
-        if ($token === null || ($token->expires_at !== null && $token->expires_at->isPast())) {
+        if ($token === null || ($token->expires_at !== null && $token->expires_at->isPast()) || $token->user->isSuspended()) {
             return null;
         }
+
+        // From here on the person is somebody who is in that project only
+        $token->user->onlyProject = $token->project_id;
+        $token->user->everydayToken = $token->access->isEveryday();
 
         return $token;
     }
@@ -78,6 +96,7 @@ class AccessToken extends Model
     {
         if ($this->last_used_at === null || $this->last_used_at->lt(now()->subMinute())) {
             $this->forceFill(['last_used_at' => now()])->save();
+            $this->user->touchLastActive();
         }
     }
 }

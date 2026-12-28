@@ -68,8 +68,8 @@ class PipelineConfigTest extends TestCase
             'npm build' => 'npm ci --no-audit --no-fund && npm run build',
         ], $commands('build'));
         $this->assertSame([
-            'pest' => 'vendor/bin/pest --parallel --coverage --min=80',
-            'phpunit' => 'vendor/bin/phpunit --testsuite=Unit',
+            'pest' => 'vendor/bin/pest --log-junit="$HUB_REPORTS/pest.xml" --parallel --coverage --min=80',
+            'phpunit' => 'vendor/bin/phpunit --log-junit="$HUB_REPORTS/phpunit.xml" --testsuite=Unit',
         ], $commands('test'));
         $this->assertSame([
             'phpstan' => 'vendor/bin/phpstan analyse --no-progress --memory-limit=1G --level=8',
@@ -170,6 +170,60 @@ class PipelineConfigTest extends TestCase
             '- run: { name: "x`id`", command: "true" }',
         ] as $step) {
             $this->assertNotSame([], $this->problems("stages:\n  test:\n    ".$step."\n"), $step);
+        }
+    }
+
+    public function test_the_environments_say_what_goes_there(): void
+    {
+        $deploy = PipelineConfig::parse(<<<'YAML'
+            stages:
+              test: [composer]
+            deploy:
+              production:
+                target: cipi://prod-01/shop
+                on: { branches: [main, release/*], tags: [v*] }
+                approval: required
+                health: /up?full=1
+                smoke: php artisan shop:smoke
+                rollback: manual
+                env: { APP_NAME: Acme Shop, STRIPE_KEY: $STRIPE_LIVE, DEBUGBAR: false }
+              staging: { target: "cipi://stg-01/shop", env: [STRIPE_KEY] }
+              previews: { target: "cipi://stg-01/shop", on: pull_request, database: copy }
+              archive: { target: "cipi://stg-01/archive", on: manual }
+            YAML)->deploy;
+
+        $this->assertSame([
+            'server' => 'prod-01', 'app' => 'shop', 'branches' => ['main', 'release/*'], 'tags' => ['v*'], 'pulls' => false, 'approval' => true, 'health' => '/up?full=1',
+            'smoke' => 'shop:smoke', 'rollback' => false, 'env' => ['APP_NAME' => 'Acme Shop', 'STRIPE_KEY' => '$STRIPE_LIVE', 'DEBUGBAR' => 'false'], 'database' => null,
+        ], $deploy['production']);
+        $this->assertSame([null, [], false, true, ['STRIPE_KEY' => '$STRIPE_KEY']], [$deploy['staging']['branches'], $deploy['staging']['tags'], $deploy['staging']['approval'], $deploy['staging']['rollback'], $deploy['staging']['env']]);
+        $this->assertSame([[], true, 'copy'], [$deploy['previews']['branches'], $deploy['previews']['pulls'], $deploy['previews']['database']]);
+        $this->assertSame([[], [], false], [$deploy['archive']['branches'], $deploy['archive']['tags'], $deploy['archive']['pulls']]);
+    }
+
+    public function test_what_is_wrong_with_an_environment_is_said(): void
+    {
+        foreach ([
+            'deploy: [production]' => 'name the environments',
+            'deploy: { Production: { target: "cipi://a/b" } }' => 'must be an environment',
+            'deploy: { pull-1: { target: "cipi://a/b" } }' => 'must be an environment',
+            'deploy: { a: { target: "cipi://a/b/c" } }' => 'the target is written cipi://',
+            'deploy: { a: { target: "cipi://a/b", when: main } }' => 'unknown key "when"',
+            'deploy: { a: { target: "cipi://a/b", on: "-main" } }' => 'on has "-main"',
+            'deploy: { a: { target: "cipi://a/b", on: { branch: main } } }' => 'on has "branch"',
+            'deploy: { a: { target: "cipi://a/b", approval: maybe } }' => 'approval is required or none',
+            'deploy: { a: { target: "cipi://a/b", health: "https://elsewhere.example.com" } }' => 'health is a path',
+            'deploy: { a: { target: "cipi://a/b", smoke: "shop:smoke; id" } }' => 'smoke is one Artisan command',
+            'deploy: { a: { target: "cipi://a/b", smoke: "tinker --execute=1" } }' => 'smoke is one Artisan command',
+            'deploy: { a: { target: "cipi://a/b", rollback: never } }' => 'rollback is auto or manual',
+            'deploy: { a: { target: "cipi://a/b", database: copy } }' => 'database is for the environment of the pull requests',
+            'deploy: { a: { target: "cipi://a/b", env: [lower] } }' => 'cannot be the name of a variable',
+            'deploy: { a: { target: "cipi://a/b", env: { KEY: "one\ntwo" } } }' => 'must be one line of text',
+            'deploy: { a: { target: "cipi://a/b", env: { KEY: "$not-a-name" } } }' => 'the name of a secret',
+            'deploy: { a: { target: "cipi://a/b", on: pull_request }, b: { target: "cipi://a/b", on: pull_request } }' => 'only one environment',
+            'deploy: {'.implode(', ', array_map(fn (int $i) => 'e'.$i.': { target: "cipi://a/b" }', range(1, 11))).'}' => '10 environments at most',
+        ] as $yaml => $expected) {
+            $this->assertStringContainsString($expected, implode("\n", $this->problems("stages: { test: [composer] }\n".$yaml."\n")), $yaml);
         }
     }
 }

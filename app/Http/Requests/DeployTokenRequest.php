@@ -18,6 +18,7 @@ class DeployTokenRequest extends ManageRepositoryRequest
                     $fail('This repository has '.DeployToken::LIMIT.' deploy tokens. Delete the ones nobody uses.');
                 }
             }],
+            'packages' => ['sometimes', 'boolean'],
         ];
     }
 }

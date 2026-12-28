@@ -1,15 +1,18 @@
 import { CopyButton } from '@/components/copy-button';
 import InputError from '@/components/input-error';
-import { CodeButton, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { Mirror } from '@/components/mirror';
+import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useInView } from '@/hooks/use-in-view';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, timeAgo, urls } from '@/lib/hub';
-import { type DeployTokenInfo, type RepositoryPageProps, type WebhookInfo } from '@/types/hub';
+import { type DeployTokenInfo, type MirrorInfo, type RepositoryPageProps, type WebhookEvent, type WebhookInfo } from '@/types/hub';
 import { Head, router, useForm } from '@inertiajs/react';
 import { KeyRound, Webhook } from 'lucide-react';
 import { useState, type FormEventHandler } from 'react';
@@ -18,9 +21,10 @@ interface Props extends RepositoryPageProps {
     deploy_tokens: DeployTokenInfo[];
     webhooks: WebhookInfo[];
     new_deploy_token: string | null;
+    mirror: MirrorInfo | null;
 }
 
-export default function RepositoryIntegrations({ project, repository, deploy_tokens, webhooks, new_deploy_token }: Props) {
+export default function RepositoryIntegrations({ project, repository, can, deploy_tokens, webhooks, new_deploy_token, mirror }: Props) {
     const base = urls.integrations(project.slug, repository.slug);
     const breadcrumbs = [...repositoryBreadcrumbs(project, repository), { title: 'Integrations', href: base }];
 
@@ -28,30 +32,37 @@ export default function RepositoryIntegrations({ project, repository, deploy_tok
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Integrations · ${repository.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository}>
-                    <CodeButton project={project} repository={repository} />
-                </RepositoryTitle>
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Integrations" />
 
                 <Webhooks base={base} webhooks={webhooks} />
                 <DeployTokens base={base} tokens={deploy_tokens} created={new_deploy_token} />
 
                 <p className="text-muted-foreground text-sm">
-                    A server with Cipi adds both by itself, once it has an access token for “Git and API”:{' '}
+                    A server with Cipi adds its webhook and its deploy token by itself, once it has an access token for “Git and API”:{' '}
                     <a href={urls.docs('webhooks')} className="text-foreground font-medium underline underline-offset-4">
                         how to connect it
                     </a>
                     .
                 </p>
+
+                <Mirror base={base} mirror={mirror} />
             </div>
         </AppLayout>
     );
 }
 
+const EVENTS: Record<WebhookEvent, string> = { push: 'Pushes', pipeline: 'Pipelines', pull_request: 'Pull requests', deployment: 'Deployments' };
+
 /** A secret nobody has to think of: 32 random bytes, written in hexadecimal. */
 const randomSecret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] }) {
-    const form = useForm({ url: '', secret: '', branch: '' });
+    const form = useForm<{ url: string; secret: string; branch: string; events: WebhookEvent[] }>({
+        url: '',
+        secret: '',
+        branch: '',
+        events: ['push'],
+    });
     const [calling, setCalling] = useState<number | null>(null);
 
     const submit: FormEventHandler = (event) => {
@@ -93,8 +104,8 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
                                     <div className="min-w-0 flex-1 basis-60">
                                         <p className="font-mono text-[13px] font-medium break-all">{webhook.url}</p>
                                         <p className="text-muted-foreground text-xs">
-                                            {webhook.branch ? `Branch ${webhook.branch} · ` : ''}
-                                            Added {formatDate(webhook.created_at)}
+                                            {webhook.events.map((event) => EVENTS[event]).join(', ')}
+                                            {webhook.branch ? ` on ${webhook.branch}` : ''} · Added {formatDate(webhook.created_at)}
                                             {webhook.created_by ? ` by ${webhook.created_by}` : ''} ·{' '}
                                             {webhook.delivered_at ? `Last call ${timeAgo(webhook.delivered_at)}` : 'Never called'}
                                             {webhook.error ? `: ${webhook.error}` : ''}
@@ -174,6 +185,24 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
                             />
                             <InputError message={form.errors.branch} />
                         </div>
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-2 text-sm leading-none font-medium">What it hears of</legend>
+                            {(Object.keys(EVENTS) as WebhookEvent[]).map((event) => (
+                                <Label key={event} className="flex items-center gap-2 font-normal">
+                                    <Checkbox
+                                        checked={form.data.events.includes(event)}
+                                        onCheckedChange={(checked) =>
+                                            form.setData(
+                                                'events',
+                                                checked ? [...form.data.events, event] : form.data.events.filter((other) => other !== event),
+                                            )
+                                        }
+                                    />
+                                    {EVENTS[event]}
+                                </Label>
+                            ))}
+                            <InputError message={form.errors.events} />
+                        </fieldset>
                         <Button disabled={form.processing}>Add webhook</Button>
                     </form>
                 </CardContent>
@@ -183,7 +212,8 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
 }
 
 function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployTokenInfo[]; created: string | null }) {
-    const form = useForm({ name: '' });
+    const box = useInView<HTMLDivElement>(created);
+    const form = useForm<{ name: string; packages: boolean }>({ name: '', packages: true });
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -202,13 +232,13 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                 <CardHeader>
                     <CardTitle className="text-base">Deploy tokens</CardTitle>
                     <CardDescription>
-                        A key for a server: it clones and fetches this repository, and nothing else. It belongs to the repository, so it keeps working
-                        when whoever made it leaves the project.
+                        A key for a server: it clones and fetches this repository, and installs the packages its code needs. It does nothing else. It
+                        belongs to the repository, so it keeps working when whoever made it leaves the project.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     {created && (
-                        <Alert>
+                        <Alert role="status" ref={box} className="scroll-m-8">
                             <AlertTitle>Copy the token now</AlertTitle>
                             <AlertDescription className="grid gap-3">
                                 <span>Only a hash is stored. If you lose the token, create a new one.</span>
@@ -235,7 +265,7 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                                     <div className="min-w-0 flex-1 basis-60">
                                         <p className="text-sm font-medium break-words">{token.name}</p>
                                         <p className="text-muted-foreground text-xs">
-                                            Created {formatDate(token.created_at)}
+                                            {token.packages ? 'Code and packages' : 'Code only'} · Created {formatDate(token.created_at)}
                                             {token.created_by ? ` by ${token.created_by}` : ''} ·{' '}
                                             {token.last_used_at ? `Last used ${timeAgo(token.last_used_at)}` : 'Never used'}
                                         </p>
@@ -270,6 +300,14 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                             />
                             <InputError message={form.errors.name} />
                         </div>
+                        <label className="flex items-start gap-2 text-sm">
+                            <Checkbox
+                                checked={form.data.packages}
+                                onCheckedChange={(checked) => form.setData('packages', checked === true)}
+                                className="mt-0.5"
+                            />
+                            It installs packages too: the private ones of this project, and the mirrored public ones
+                        </label>
                         <Button disabled={form.processing}>Create token</Button>
                     </form>
                 </CardContent>

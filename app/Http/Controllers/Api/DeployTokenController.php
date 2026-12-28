@@ -25,7 +25,7 @@ class DeployTokenController extends Controller
      */
     public function store(DeployTokenRequest $request, Project $project, Repository $repository): JsonResponse
     {
-        [$token, $plain] = DeployToken::issue($repository, $request->user(), $request->validated('name'));
+        [$token, $plain] = DeployToken::issue($repository, $request->user(), $request->validated('name'), (bool) $request->validated('packages', true));
 
         return response()->json(['data' => $this->token($token) + ['token' => $plain]], 201);
     }
@@ -47,6 +47,7 @@ class DeployTokenController extends Controller
         return [
             'id' => $token->id,
             'name' => $token->name,
+            'packages' => $token->packages,
             'created_by' => $token->createdBy?->name,
             'created_at' => $token->created_at->toIso8601ZuluString(),
             'last_used_at' => $token->last_used_at?->toIso8601ZuluString(),

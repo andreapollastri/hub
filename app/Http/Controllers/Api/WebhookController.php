@@ -61,6 +61,7 @@ class WebhookController extends Controller
             'url' => $webhook->url,
             // Null for every branch and tag.
             'branch' => $webhook->branch,
+            'events' => $webhook->events,
             'created_by' => $webhook->createdBy?->name,
             'created_at' => $webhook->created_at->toIso8601ZuluString(),
             // The last call: null when there was none yet.

@@ -54,9 +54,15 @@ class DeployTokenTest extends TestCase
         $this->refs('nope/api', 'git-upload-pack', $plain)->assertNotFound();
         $this->getJson('/api/v1/user', ['Authorization' => 'Bearer '.$plain])->assertUnauthorized();
 
-        // The package registry installs what every member of a project can read: more than one repository.
-        $this->get('/composer/packages.json', ['Authorization' => 'Basic '.base64_encode('cipi:'.$plain)])->assertUnauthorized();
-        $this->getJson('/npm/-/whoami', ['Authorization' => 'Bearer '.$plain])->assertUnauthorized();
+        // It installs the packages the code needs, and publishes none
+        $this->get('/composer/packages.json', ['Authorization' => 'Basic '.base64_encode('cipi:'.$plain)])->assertOk();
+        $this->getJson('/npm/-/whoami', ['Authorization' => 'Bearer '.$plain])->assertOk()->assertExactJson(['username' => 'The deploy token "cipi:shop"']);
+        $this->putJson('/npm/-/projects/shop/@acme%2fkit', [], ['Authorization' => 'Bearer '.$plain])->assertForbidden();
+
+        // Unless it was made for the code alone
+        [, $code] = DeployToken::issue($this->repository, $this->owner, 'code', packages: false);
+        $this->refs('shop/api', 'git-upload-pack', $code)->assertOk();
+        $this->get('/composer/packages.json', ['Authorization' => 'Basic '.base64_encode('cipi:'.$code)])->assertUnauthorized();
     }
 
     public function test_it_outlives_the_person_who_made_it_and_not_its_deletion(): void

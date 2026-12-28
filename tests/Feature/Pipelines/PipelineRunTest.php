@@ -205,7 +205,7 @@ class PipelineRunTest extends TestCase
 
             public int $finished = 0;
 
-            public function open(JobContext $job, callable $log): void
+            public function open(JobContext $job, callable $log, callable $stop): void
             {
                 $log('ready');
             }
@@ -221,6 +221,28 @@ class PipelineRunTest extends TestCase
 
                 return ['exit' => null, 'reason' => 'stopped'];
             }
+
+            public function workspace(JobContext $job): string
+            {
+                return '/workspace';
+            }
+
+            public function reportsDirectory(JobContext $job): string
+            {
+                return '/reports';
+            }
+
+            public function reports(JobContext $job, int $maxBytes): array
+            {
+                return [];
+            }
+
+            public function collect(JobContext $job, array $paths, string $to, int $maxBytes): ?string
+            {
+                return null;
+            }
+
+            public function prune(array $projects): void {}
 
             public function close(JobContext $job): void
             {

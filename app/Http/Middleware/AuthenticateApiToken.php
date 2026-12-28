@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,6 +24,10 @@ class AuthenticateApiToken
 
         if ($token === null) {
             return response()->json(['message' => 'Send a valid access token: Authorization: Bearer hub_pat_…'], 401, ['WWW-Authenticate' => 'Bearer realm="Hub"']);
+        }
+
+        if ($token->access === TokenAccess::Packages) {
+            return response()->json(['message' => 'This token installs packages only. Create one for "Git and API" at '.route('tokens.index')], 403);
         }
 
         if (! $token->access->opensApi()) {

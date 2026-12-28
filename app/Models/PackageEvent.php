@@ -27,9 +27,17 @@ class PackageEvent extends Model
 
     public const CLEARED = 'cleared';
 
+    public const COOLDOWN = 'cooldown';
+
     public const PUBLISHED = 'published';
 
     public const REMOVED = 'removed';
+
+    public const RELEASED = 'released';
+
+    public const GATED = 'gated';
+
+    public const SHARED = 'shared';
 
     public const RULES = 'rules';
 

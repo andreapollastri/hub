@@ -44,7 +44,7 @@ final class ComposerMirror extends Mirror
     public function document(Package $package, bool $dev, Policy $policy): string
     {
         $file = $package->directory().'/client-'.($dev ? 'dev' : 'stable').'.json';
-        $key = sha1(implode('|', [$package->revision, $policy->revision, intdiv(time(), 300), url('/'), Scanner::VERSION]));
+        $key = sha1(implode('|', [$package->revision, $policy->revision, intdiv(now()->getTimestamp(), 300), url('/'), Scanner::VERSION]));
 
         if (@file_get_contents($file.'.key') === $key && is_file($file)) {
             return (string) file_get_contents($file);
@@ -143,9 +143,19 @@ final class ComposerMirror extends Mirror
 
     protected function source(Package $package, string $version, array $info, ?string $reference): array
     {
+        return ['url' => self::address($package->name, $this->entries($package, $info['dev']), $version, $reference), 'extension' => 'zip', 'integrity' => null];
+    }
+
+    /**
+     * The public address of the archive of a version.
+     *
+     * @param  list<array<string, mixed>>  $entries  The versions of the package, as Packagist describes them
+     */
+    public static function address(string $name, array $entries, string $version, ?string $reference): string
+    {
         $entry = null;
 
-        foreach ($this->entries($package, $info['dev']) as $candidate) {
+        foreach ($entries as $candidate) {
             if (($candidate['version'] ?? null) === $version) {
                 $entry = $candidate;
 
@@ -156,7 +166,7 @@ final class ComposerMirror extends Mirror
         $url = $entry['dist']['url'] ?? null;
 
         if (! is_string($url) || ($entry['dist']['type'] ?? null) !== 'zip') {
-            throw new Refused(404, "{$package->name} {$version} has no zip archive on the public registry.");
+            throw new Refused(404, "{$name} {$version} has no zip archive on the public registry.");
         }
 
         $current = (string) ($entry['dist']['reference'] ?? '');
@@ -167,13 +177,13 @@ final class ComposerMirror extends Mirror
             $isCommit = fn (string $value): bool => preg_match('/^[a-f0-9]{40}$/', $value) === 1;
 
             if (! $isCommit($reference) || ! $isCommit($current) || ! str_contains($url, $current)) {
-                throw new Refused(404, "{$package->name} {$version} is no longer available as {$reference}. Update the package in your lock file.");
+                throw new Refused(404, "{$name} {$version} is no longer available as {$reference}. Update the package in your lock file.");
             }
 
             $url = str_replace($current, $reference, $url);
         }
 
-        return ['url' => $url, 'extension' => 'zip', 'integrity' => null];
+        return $url;
     }
 
     /**

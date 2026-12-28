@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\AuditAction;
 use App\Models\User;
-use App\Services\Audit\AuditLog;
+use App\Services\People\Accounts;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 
 class MakeAdmin extends Command
 {
@@ -15,7 +15,7 @@ class MakeAdmin extends Command
 
     protected $description = 'Make an account an administrator: it may change the rules of the package registry and look after the server';
 
-    public function handle(AuditLog $audit): int
+    public function handle(Accounts $accounts): int
     {
         if (($email = $this->argument('email')) === null) {
             $admins = User::where('is_admin', true)->orderBy('email')->pluck('email');
@@ -32,16 +32,12 @@ class MakeAdmin extends Command
             return self::FAILURE;
         }
 
-        if ($this->option('revoke') && User::where('is_admin', true)->whereKeyNot($user->id)->doesntExist()) {
-            $this->error('This is the only administrator: make another account one first.');
+        try {
+            $accounts->setAdmin($user, ! $this->option('revoke'), null);
+        } catch (ValidationException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
-        }
-
-        $user->forceFill(['is_admin' => ! $this->option('revoke')])->save();
-
-        if ($user->wasChanged('is_admin')) {
-            $audit->record($user->is_admin ? AuditAction::AdminGranted : AuditAction::AdminRevoked, $user);
         }
 
         $this->info($this->option('revoke') ? "{$user->email} is no longer an administrator." : "{$user->email} is an administrator.");

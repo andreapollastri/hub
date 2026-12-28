@@ -2,7 +2,7 @@
 
 [Cipi](https://cipi.sh/) installs and runs PHP applications on your own VPS, with zero-downtime releases. Connect a server to Hub once, and every application on it that comes from a Hub repository is deployed by a push.
 
-The first half of this page works today. The second, [Hub in charge of the release](#hub-in-charge-of-the-release), is a design.
+This page is about the server, and about the simple way: a push deploys. With environments, approvals and previews, it is Hub that [decides the release](deployments.md).
 
 ## Connect a server
 
@@ -26,7 +26,7 @@ cipi app create --user=shop --domain=shop.example.com --repository=https://hub.e
 
 Cipi asks Hub for what the application needs, and both show up under **Integrations** in the repository:
 
-- **A deploy token**, `cipi:shop`, which reads that repository and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.
+- **A deploy token**, `cipi:shop`, which reads that repository, installs its [packages](packages.md#on-a-server), and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.
 - **A webhook**, signed with a secret of its own. After a push to the branch of the application, Cipi deploys it.
 
 `cipi git refresh shop` makes both again, and deleting the application removes them from Hub.
@@ -55,28 +55,8 @@ cipi git hub-deploy-token shop hub_dep_…
 
 2. add the webhook, with the address and the secret that Cipi printed. `cipi app webhook show shop` says them again.
 
-## Hub in charge of the release
+## Releases that Hub decides
 
-> What follows is designed, not built. It says how it is meant to work, so the design can be discussed before the code exists.
+With a webhook a push deploys, whatever is in it. Hub can also be the one that decides: a commit goes out when its pipeline passed and the scan found nothing serious, production waits for an approval, a release that does not answer is taken back, and every pull request can have a preview. It asks Cipi through its API. [Deployments](deployments.md) says how to begin.
 
-Today a push deploys. The plan is that Hub decides the release, and Cipi carries it out:
-
-- **Hub calls Cipi with an API token.** One token per server, stored encrypted in Hub. Hub uses it to create applications, start deploys, roll back and read their status.
-- **Cipi reports back with signed webhooks.** Progress, health checks and the outcome of a deploy arrive as signed events and show up next to the commit that caused them.
-
-![Design preview of the Cipi servers page: how Hub and Cipi talk, and the servers with their status](img/shots/preview-servers-1080.webp)
-
-### A release, step by step
-
-1. A push, or a merged pull request, starts the pipeline: build, tests, static analysis, and a security scan with Checkpoint.
-2. The gates decide. If a test fails or the scan finds something serious, nothing is deployed.
-3. Staging is deployed by itself. Production waits for the approval of the people the project names.
-4. Cipi builds the new release next to the running one, checks its health and switches the traffic in one step. If the check fails the traffic never moves, and going back to the previous release is one click.
-
-![Design preview of the deployments page: production, staging and a preview environment](img/shots/preview-deployments-1080.webp)
-
-### What Hub will manage on Cipi
-
-- The Cipi application of each environment, created when the environment is added
-- A preview application for a pull request, removed when it closes
-- The secrets of the project, written to the `.env` of the application at deploy time
+The connection of this page stays as it is: the server still reads the code with it.

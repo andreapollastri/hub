@@ -6,6 +6,7 @@ use App\Enums\Ecosystem;
 use App\Http\Controllers\Controller;
 use App\Models\Package;
 use App\Services\Packages\Composer\ComposerPackages;
+use App\Services\Packages\Direct;
 use App\Services\Packages\Mirrors\ComposerMirror;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Refused;
@@ -22,7 +23,7 @@ use Symfony\Component\Process\Process;
  */
 class ComposerController extends Controller
 {
-    public function __construct(private readonly Registry $registry, private readonly ComposerPackages $private, private readonly ComposerMirror $mirror) {}
+    public function __construct(private readonly Registry $registry, private readonly ComposerPackages $private, private readonly ComposerMirror $mirror, private readonly Direct $direct) {}
 
     /**
      * The file Composer reads first. With no list of packages in it, Composer
@@ -43,8 +44,12 @@ class ComposerController extends Controller
         $dev = str_ends_with($package, '~dev');
         $name = strtolower($vendor.'/'.($dev ? substr($package, 0, -4) : $package));
 
+        if ($this->registry->isDirect(Ecosystem::Composer, $name, $policy = Policy::current())) {
+            return redirect()->away($this->direct->composerDocument($name, $dev));
+        }
+
         try {
-            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->user(), $policy = Policy::current());
+            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->attributes->get('client'), $policy);
         } catch (Refused $e) {
             return $this->refuse($e);
         }
@@ -60,7 +65,11 @@ class ComposerController extends Controller
         $file = str_replace('/', '-', $name).'-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $version).'.zip';
 
         try {
-            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->user(), $policy = Policy::current());
+            if ($this->registry->isDirect(Ecosystem::Composer, $name, $policy = Policy::current())) {
+                return redirect()->away($this->direct->composerArchive($name, $version, $reference === '-' ? null : $reference));
+            }
+
+            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->attributes->get('client'), $policy);
 
             if ($found->isPrivate()) {
                 $row = $this->private->version($found, $version, $reference);
@@ -87,14 +96,17 @@ class ComposerController extends Controller
 
     /**
      * What `composer audit` asks: the known advisories of some packages. The
-     * answer comes from what this server fetched from Packagist.
+     * answer comes from what this server fetched from Packagist; for the
+     * direct packages, which it does not follow, Packagist is asked now.
      */
     public function advisories(Request $request): JsonResponse
     {
         $names = array_slice(array_filter((array) $request->input('packages', []), 'is_string'), 0, 2000);
-        $advisories = [];
+        $policy = Policy::current();
+        $direct = array_values(array_filter($names, fn (string $name) => $this->registry->isDirect(Ecosystem::Composer, $name, $policy)));
+        $advisories = $this->direct->composerAdvisories($direct);
 
-        $packages = Package::where('ecosystem', Ecosystem::Composer->value)->where('kind', Package::MIRROR)->whereIn('name', $names)->with('advisories')->get();
+        $packages = Package::where('ecosystem', Ecosystem::Composer->value)->where('kind', Package::MIRROR)->whereIn('name', array_diff($names, $direct))->with('advisories')->get();
 
         foreach ($packages as $package) {
             foreach ($package->advisories as $advisory) {

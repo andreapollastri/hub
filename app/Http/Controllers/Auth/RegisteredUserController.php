@@ -6,6 +6,7 @@ use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\People\PeopleSettings;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-        abort_unless(config('hub.registration'), 404);
+        abort_unless(PeopleSettings::strangersCanRegister(), 404);
 
         return Inertia::render('auth/register');
     }
@@ -35,7 +36,7 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        abort_unless(config('hub.registration'), 404);
+        abort_unless(PeopleSettings::strangersCanRegister(), 404);
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -51,7 +52,7 @@ class RegisteredUserController extends Controller
 
         // Somebody has to be able to change what belongs to the whole server: the first account can.
         if (User::where('is_admin', true)->doesntExist()) {
-            $user->forceFill(['is_admin' => true])->save();
+            $user->forceFill(['is_admin' => true, 'email_verified_at' => now()])->save();
         }
 
         event(new Registered($user));

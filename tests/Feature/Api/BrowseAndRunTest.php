@@ -8,9 +8,7 @@ use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\WithPipelines;
 use Tests\TestCase;
 
@@ -44,12 +42,12 @@ class BrowseAndRunTest extends TestCase
         $this->withToken('hub_pat_unknown')->get('/api/v1/user')->assertUnauthorized();
         $this->withToken(AccessToken::issue($user, 'old', now()->subDay(), TokenAccess::Api)[1])->get('/api/v1/user')->assertUnauthorized();
 
-        foreach ([TokenAccess::Read, TokenAccess::Git] as $access) {
+        foreach ([TokenAccess::Packages, TokenAccess::Read, TokenAccess::Git] as $access) {
             $this->withToken(AccessToken::issue($user, 'git', null, $access)[1])->get('/api/v1/user')->assertForbidden();
         }
 
         [$token, $plain] = AccessToken::issue($user, 'api', null, TokenAccess::Api);
-        $this->withToken($plain)->get('/api/v1/user')->assertOk()->assertExactJson(['data' => ['name' => $user->name, 'email' => $user->email, 'pipelines' => true]]);
+        $this->withToken($plain)->get('/api/v1/user')->assertOk()->assertExactJson(['data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'administrator' => false, 'project' => null, 'pipelines' => true]]);
         $this->assertNotNull($token->fresh()->last_used_at);
     }
 

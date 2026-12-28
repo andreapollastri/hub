@@ -16,4 +16,11 @@ if ($uri !== '/' && is_file($public.$uri)) {
     return false;
 }
 
-require $public.'/index.php';
+$app = require __DIR__.'/hub.php';
+
+// The version under the name of Hub would make every picture look old at the next release: only the page about it says it.
+if (! str_starts_with($uri, '/updates')) {
+    $app->booted(static fn () => config(['app.version' => null]));
+}
+
+$app->handleRequest(Illuminate\Http\Request::capture());

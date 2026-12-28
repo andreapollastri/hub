@@ -164,7 +164,7 @@ final class Upstream
                     'protocols' => str_starts_with($url, 'http://') ? ['http', 'https'] : ['https'],
                     'on_redirect' => fn ($request, $response, $uri) => $this->assertPublic((string) $uri),
                 ],
-            ])->withHeaders($headers)->send($method, $url);
+            ])->replaceHeaders($headers)->send($method, $url);
         } catch (UpstreamException $e) {
             throw $e;
         } catch (Throwable $e) {

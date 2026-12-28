@@ -1,10 +1,12 @@
+import { StatusIcon } from '@/components/pipeline';
+import { SectionTabs } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { timeAgo, urls } from '@/lib/hub';
-import { type BreadcrumbItem } from '@/types';
-import { type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
-import { Link, router } from '@inertiajs/react';
-import { Code, Download, GitBranch, Webhook, Workflow } from 'lucide-react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type Abilities, type Commit, type PipelineSummary, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Download, GitBranch } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
 /** Top-bar breadcrumbs for every page inside a repository. */
@@ -16,58 +18,58 @@ export function repositoryBreadcrumbs(project: ProjectInfo, repository: Reposito
     ];
 }
 
-export function RepositoryTitle({ project, repository, children }: { project: ProjectInfo; repository: RepositoryInfo; children?: ReactNode }) {
+/** The name of a repository, and its pages. Without a tab, only the name. */
+export function RepositoryTitle({
+    project,
+    repository,
+    can,
+    tab,
+    children,
+}: {
+    project: ProjectInfo;
+    repository: RepositoryInfo;
+    can: Abilities;
+    tab: string;
+    children?: ReactNode;
+}) {
+    const { open_pulls } = usePage<SharedData & { open_pulls?: number }>().props;
+
     return (
-        <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    <Link href={urls.project(project.slug)} className="text-muted-foreground font-normal hover:underline">
-                        {project.name}
-                    </Link>
-                    <span className="text-muted-foreground font-normal"> / </span>
-                    <Link href={urls.repository(project.slug, repository.slug)} className="hover:underline">
+        <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        <Link
+                            href={can.read ? urls.project(project.slug) : urls.projectSettings(project.slug)}
+                            className="text-muted-foreground font-normal hover:underline"
+                        >
+                            {project.name}
+                        </Link>
+                        <span className="text-muted-foreground font-normal"> / </span>
                         {repository.name}
-                    </Link>
-                </h1>
-                {repository.description && <p className="text-muted-foreground text-sm">{repository.description}</p>}
+                    </h1>
+                    {repository.description && <p className="text-muted-foreground text-sm">{repository.description}</p>}
+                </div>
+                {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
             </div>
-            <div className="flex flex-wrap items-center gap-2">{children}</div>
-        </div>
-    );
-}
-
-/** From the code of a repository to its pipelines, and back. */
-export function PipelinesButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
-    return (
-        <Button variant="outline" asChild>
-            <Link href={urls.pipelines(project.slug, repository.slug)}>
-                <Workflow />
-                Pipelines
-            </Link>
-        </Button>
-    );
-}
-
-/** Deploy tokens and webhooks, for whoever manages the repository. */
-export function IntegrationsButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
-    return (
-        <Button variant="outline" asChild>
-            <Link href={urls.integrations(project.slug, repository.slug)}>
-                <Webhook />
-                Integrations
-            </Link>
-        </Button>
-    );
-}
-
-export function CodeButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
-    return (
-        <Button variant="outline" asChild>
-            <Link href={urls.repository(project.slug, repository.slug)}>
-                <Code />
-                Code
-            </Link>
-        </Button>
+            <SectionTabs
+                label={`Pages of ${repository.name}`}
+                current={tab}
+                tabs={[
+                    ...(can.read
+                        ? [
+                              { title: 'Code', url: urls.repository(project.slug, repository.slug) },
+                              { title: 'Pull requests', url: urls.pulls(project.slug, repository.slug), count: open_pulls },
+                              { title: 'Pipelines', url: urls.pipelines(project.slug, repository.slug) },
+                              { title: 'Deployments', url: urls.deployments(project.slug, repository.slug) },
+                              { title: 'Security', url: urls.repositorySecurity(project.slug, repository.slug) },
+                          ]
+                        : []),
+                    ...(can.manage ? [{ title: 'Integrations', url: urls.integrations(project.slug, repository.slug) }] : []),
+                    ...(can.manage || can.own ? [{ title: 'Settings', url: urls.repositorySettings(project.slug, repository.slug) }] : []),
+                ]}
+            />
+        </>
     );
 }
 
@@ -145,8 +147,48 @@ export function RevisionBar({
     );
 }
 
+/** Commits, newest first, each with a link to what it changed. */
+export function CommitList({
+    commits,
+    project,
+    repository,
+}: {
+    commits: (Commit & { pipeline?: PipelineSummary | null })[];
+    project: ProjectInfo;
+    repository: RepositoryInfo;
+}) {
+    return (
+        <ul className="divide-y">
+            {commits.map((commit) => (
+                <li key={commit.sha} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                    <div className="min-w-0 flex-1 basis-60">
+                        <Link
+                            href={urls.commit(project.slug, repository.slug, commit.sha)}
+                            className="block truncate text-sm font-medium underline-offset-4 hover:underline"
+                        >
+                            {commit.subject}
+                        </Link>
+                        <p className="text-muted-foreground text-xs">
+                            {commit.author_name}, {timeAgo(commit.date)}
+                        </p>
+                    </div>
+                    {commit.pipeline && (
+                        <Link
+                            href={urls.pipeline(project.slug, repository.slug, commit.pipeline.number)}
+                            title={`Pipeline #${commit.pipeline.number}`}
+                        >
+                            <StatusIcon status={commit.pipeline.status} />
+                        </Link>
+                    )}
+                    <span className="text-muted-foreground font-mono text-[13px]">{commit.short}</span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 /** One line about the commit that last touched what is on screen. */
-export function CommitBar({ commit }: { commit: Commit | null }) {
+export function CommitBar({ commit, project, repository }: { commit: Commit | null; project: ProjectInfo; repository: RepositoryInfo }) {
     if (!commit) {
         return null;
     }
@@ -154,7 +196,12 @@ export function CommitBar({ commit }: { commit: Commit | null }) {
     return (
         <div className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm">
             <span className="font-medium">{commit.author_name}</span>
-            <span className="min-w-0 flex-1 truncate">{commit.subject}</span>
+            <Link
+                href={urls.commit(project.slug, repository.slug, commit.sha)}
+                className="min-w-0 flex-1 truncate underline-offset-4 hover:underline"
+            >
+                {commit.subject}
+            </Link>
             <span className="text-muted-foreground font-mono text-[13px]">{commit.short}</span>
             <span className="text-muted-foreground">{timeAgo(commit.date)}</span>
         </div>

@@ -1,7 +1,8 @@
 import { Badge } from '@/components/ui/badge';
+import { plural } from '@/lib/hub';
 import { cn } from '@/lib/utils';
 import { type Ecosystem, type PackageSummary, type Severity, type VerdictStatus } from '@/types/hub';
-import { Ban, Check, Clock, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Ban, Check, Clock, ShieldAlert, type LucideIcon } from 'lucide-react';
 
 const tones = {
     good: 'text-emerald-600 dark:text-emerald-400',
@@ -61,6 +62,15 @@ export function PackageState({ pkg }: { pkg: PackageSummary }) {
         return <VerdictBadge status="held" label="Waiting for review" />;
     }
 
+    if (pkg.direct) {
+        return (
+            <Badge variant="outline" className={cn('gap-1.5 font-medium whitespace-nowrap', tones.quiet)}>
+                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                Direct
+            </Badge>
+        );
+    }
+
     if (pkg.flagged_count > 0) {
         return (
             <Badge variant="outline" className={cn('gap-1.5 font-medium whitespace-nowrap', tones.bad)}>
@@ -72,5 +82,8 @@ export function PackageState({ pkg }: { pkg: PackageSummary }) {
 
     return <VerdictBadge status="allowed" label={pkg.kind === 'private' ? 'Private' : 'Mirrored'} />;
 }
+
+/** What a waiting time means for somebody who waits for a release. */
+export const cooldownLabel = (days: number): string => (days === 0 ? 'No waiting' : plural(days, 'day', 'days'));
 
 export const severityOrder: Severity[] = ['critical', 'high', 'medium', 'low'];

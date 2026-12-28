@@ -3,6 +3,7 @@
 namespace App\Services\Pipelines\Executors;
 
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * Running a process while its output is read, with a way to stop it.
@@ -39,7 +40,7 @@ trait RunsProcesses
                 break;
             }
 
-            usleep(100_000);
+            usleep(20_000);
         }
 
         $this->drain($process, $output);
@@ -57,6 +58,68 @@ trait RunsProcesses
         if ($chunk !== '') {
             $output($chunk);
         }
+    }
+
+    /**
+     * What a shell answers with the paths of an artifact. The name of a file
+     * alone goes to its errors, the contents to its output.
+     *
+     * @param  list<string>  $paths
+     */
+    private function collectScript(array $paths): string
+    {
+        return 'set --; for found in '.implode(' ', $paths).'; do [ -e "$found" ] && set -- "$@" "$found"; done'."\n"
+            .'[ $# -gt 0 ] || exit 44'."\n"
+            .'if [ $# -eq 1 ] && [ -f "$1" ]; then basename "$1" >&2; exec cat "$1"; fi'."\n"
+            .'exec tar -cz "$@"'."\n";
+    }
+
+    /**
+     * Keep the output of a process in a file of this server.
+     */
+    private function keep(Process $process, string $to, int $maxBytes): ?string
+    {
+        $file = fopen($to, 'wb') ?: throw new ExecutorException('The disk of the server does not take the file.');
+        $size = 0;
+        $said = '';
+        $process->setTimeout(900);
+        $process->disableOutput();
+
+        try {
+            $exit = $process->run(function (string $type, string $chunk) use ($file, &$size, &$said, $maxBytes): void {
+                if ($type === Process::ERR) {
+                    $said .= strlen($said) < 2000 ? $chunk : '';
+
+                    return;
+                }
+
+                $size += strlen($chunk);
+
+                if ($size > $maxBytes) {
+                    throw new ExecutorException('It is larger than the '.round($maxBytes / 1048576).' MB one run can leave.');
+                }
+
+                if (fwrite($file, $chunk) !== strlen($chunk)) {
+                    throw new ExecutorException('The disk of the server is full.');
+                }
+            });
+        } catch (Throwable $e) {
+            $process->stop(1);
+
+            throw $e instanceof ExecutorException ? $e : new ExecutorException('It took too long to copy.');
+        } finally {
+            fclose($file);
+        }
+
+        if ($exit === 44) {
+            return null;
+        }
+
+        if ($exit !== 0) {
+            throw new ExecutorException('It could not be copied: '.mb_strimwidth(trim($said), 0, 300, '…'));
+        }
+
+        return trim($said);
     }
 
     /**

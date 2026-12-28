@@ -1,0 +1,37 @@
+#!/bin/sh
+# Git runs this for every branch and tag of a push, before it moves, and gives it the name, the commit it
+# is on and the commit it would go to. Whatever ends with an error does not move.
+#
+# HUB_BRANCH_RULES has a line for each rule of the repository, written by App\Services\Git\BranchRules for
+# the person who pushes: pattern, may push, may create, may force, may delete (1 or 0), and who may push.
+# With more rules on a branch, all of them have to agree.
+case "$1" in
+    refs/heads/*) branch=${1#refs/heads/} ;;
+    *) exit 0 ;;
+esac
+
+none() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+refuse() { echo "Hub: $branch is protected: $1" >&2; exit 1; }
+tab=$(printf '\t')
+
+while IFS="$tab" read -r pattern push create force delete who; do
+    [ -n "$pattern" ] || continue
+    # shellcheck disable=SC2254
+    case "$branch" in $pattern) ;; *) continue ;; esac
+
+    if none "$3"; then
+        [ "$delete" = 1 ] || refuse "it cannot be deleted."
+        continue
+    fi
+    if none "$2"; then
+        [ "$create" = 1 ] || case "$who" in Hub*) refuse "$who" ;; *) refuse "only owners and maintainers create it." ;; esac
+        continue
+    fi
+    [ "$push" = 1 ] || refuse "$who Push to another branch and open a pull request."
+    if [ "$force" != 1 ] && ! git merge-base --is-ancestor "$2" "$3" 2>/dev/null; then
+        refuse "its history cannot be rewritten. Bring its new commits into yours (git pull), then push again."
+    fi
+done <<RULES
+$HUB_BRANCH_RULES
+RULES
+exit 0

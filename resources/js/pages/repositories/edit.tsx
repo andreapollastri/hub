@@ -1,9 +1,11 @@
 import { CodeEditor } from '@/components/code-editor';
 import InputError from '@/components/input-error';
 import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -11,7 +13,7 @@ import { languageFor } from '@/lib/highlight';
 import { urls } from '@/lib/hub';
 import { type RepositoryPageProps } from '@/types/hub';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { GitBranch } from 'lucide-react';
+import { GitBranch, KeyRound } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 interface Props extends RepositoryPageProps {
@@ -20,18 +22,31 @@ interface Props extends RepositoryPageProps {
     base: string;
     content: string;
     suggested_branch: string;
+    /** Why this person cannot commit to this branch. */
+    protected: string | null;
 }
 
-export default function RepositoryEdit({ project, repository, revision, path, base, content, suggested_branch }: Props) {
+export default function RepositoryEdit({ project, repository, can, revision, path, base, content, suggested_branch, protected: refusal }: Props) {
     const name = path.split('/').pop()!;
 
-    const form = useForm<{ content: string; message: string; target: 'current' | 'new'; branch: string; base: string }>({
+    const form = useForm<{
+        content: string;
+        message: string;
+        target: 'current' | 'new';
+        branch: string;
+        base: string;
+        propose: boolean;
+        allow_secrets: boolean;
+    }>({
         content,
         message: `Update ${name}`,
-        target: 'current',
+        target: refusal === null ? 'current' : 'new',
         branch: suggested_branch,
         base,
+        propose: true,
+        allow_secrets: false,
     });
+    const secrets = (form.errors as Record<string, string>).secrets;
 
     const changed = form.data.content !== content;
 
@@ -49,7 +64,7 @@ export default function RepositoryEdit({ project, repository, revision, path, ba
         >
             <Head title={`Edit ${name} · ${repository.name}`} />
             <form onSubmit={submit} className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository} />
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Code" />
 
                 <Card className="overflow-hidden">
                     <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
@@ -68,6 +83,22 @@ export default function RepositoryEdit({ project, repository, revision, path, ba
                     />
                 </Card>
                 <InputError message={form.errors.content} />
+                {secrets && (
+                    <Alert variant="destructive">
+                        <KeyRound />
+                        <AlertTitle>This looks like a secret</AlertTitle>
+                        <AlertDescription className="grid gap-3">
+                            {secrets}
+                            <Label className="text-foreground flex items-center gap-2 font-normal">
+                                <Checkbox
+                                    checked={form.data.allow_secrets}
+                                    onCheckedChange={(checked) => form.setData('allow_secrets', checked === true)}
+                                />
+                                It is not one, or it can be public: commit it
+                            </Label>
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <Card className="grid gap-4 p-6">
                     <div>
@@ -93,10 +124,12 @@ export default function RepositoryEdit({ project, repository, revision, path, ba
                                 name="target"
                                 className="accent-primary size-4"
                                 checked={form.data.target === 'current'}
+                                disabled={refusal !== null}
                                 onChange={() => form.setData('target', 'current')}
                             />
                             <span>
                                 Commit directly to <span className="font-mono text-[13px]">{revision}</span>
+                                {refusal && <span className="text-muted-foreground block text-xs">{refusal}</span>}
                             </span>
                         </label>
                         <label className="flex items-center gap-2 text-sm">
@@ -120,6 +153,10 @@ export default function RepositoryEdit({ project, repository, revision, path, ba
                                     required
                                 />
                                 <InputError message={form.errors.branch} />
+                                <Label className="flex items-center gap-2 font-normal">
+                                    <Checkbox checked={form.data.propose} onCheckedChange={(checked) => form.setData('propose', checked === true)} />
+                                    Then propose it with a pull request
+                                </Label>
                             </div>
                         )}
                     </fieldset>

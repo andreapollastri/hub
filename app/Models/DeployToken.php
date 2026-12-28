@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
- * A key for a server: it reads one repository over Git and does nothing
- * else. It belongs to the repository, not to a person, so a server keeps
+ * A key for a server: it reads one repository over Git and, when it is made
+ * for that, installs the packages the code needs: the private ones of its
+ * project and the mirrored public ones. Nothing else. It belongs to the repository, not to a person, so a server keeps
  * deploying when whoever set it up leaves the project.
  */
 class DeployToken extends Model
@@ -28,6 +29,7 @@ class DeployToken extends Model
     {
         return [
             'last_used_at' => 'datetime',
+            'packages' => 'boolean',
         ];
     }
 
@@ -53,13 +55,14 @@ class DeployToken extends Model
      *
      * @return array{0: self, 1: string}
      */
-    public static function issue(Repository $repository, ?User $user, string $name): array
+    public static function issue(Repository $repository, ?User $user, string $name, bool $packages = true): array
     {
         $plain = self::PREFIX.Str::random(40);
 
         $token = new self(['name' => $name]);
         $token->repository_id = $repository->id;
         $token->created_by = $user?->id;
+        $token->packages = $packages;
         $token->token_hash = hash('sha256', $plain);
         $token->save();
         app(AuditLog::class)->record(AuditAction::DeployTokenCreated, $user, $repository, $name);
@@ -73,6 +76,11 @@ class DeployToken extends Model
     public static function findUsable(string $plain): ?self
     {
         return str_starts_with($plain, self::PREFIX) ? self::where('token_hash', hash('sha256', $plain))->first() : null;
+    }
+
+    public function opens(Repository $repository): bool
+    {
+        return $this->repository_id === $repository->id;
     }
 
     public function revoke(User $user): void

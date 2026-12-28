@@ -13,39 +13,60 @@
 
 declare(strict_types=1);
 
+use App\Enums\DeploymentStatus;
 use App\Enums\Ecosystem;
 use App\Enums\PipelineStatus;
 use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Enums\TokenAccess;
+use App\Events\PipelineFinished;
+use App\Listeners\Release;
 use App\Models\AccessToken;
 use App\Models\AuditEvent;
 use App\Models\BackupDestination;
 use App\Models\BackupRun;
+use App\Models\Deployment;
 use App\Models\DeployToken;
 use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageFinding;
 use App\Models\PipelineRun;
+use App\Models\PipelineSchedule;
+use App\Models\PipelineStep;
 use App\Models\Project;
+use App\Models\Repository;
 use App\Models\Secret;
+use App\Models\SecurityScan;
+use App\Models\Server;
+use App\Models\SsoIdentity;
+use App\Models\SsoProvider;
 use App\Models\User;
 use App\Services\Backups\RecoverySheet;
+use App\Services\Backups\Worker;
+use App\Services\Deployments\Deployer;
+use App\Services\Deployments\Deployments;
+use App\Services\Deployments\Environments;
+use App\Services\Git\BranchRules;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Summary;
+use App\Services\People\Invitations;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
+use App\Services\PullRequests\PullRequests;
+use App\Services\Security\SecurityScans;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;
+use Tests\Concerns\FakeCipi;
 
 $root = dirname(__DIR__, 3);
-require $root.'/vendor/autoload.php';
-$app = require $root.'/bootstrap/app.php';
+$app = require __DIR__.'/hub.php';
 $app->make(Kernel::class)->bootstrap();
 
 $database = (string) config('database.connections.sqlite.database');
@@ -68,6 +89,23 @@ $andrea = $person('Andrea Pollastri', 'andrea@example.com');
 $sara = $person('Sara Conti', 'sara@example.com');
 $marco = $person('Marco Rinaldi', 'marco@example.com');
 $elena = $person('Elena Greco', 'elena@example.com');
+// Somebody who left a month ago: the account is there, and opens nothing
+$luca = $person('Luca Ferri', 'luca@example.com');
+foreach ([[$andrea, 90, 0], [$sara, 88, 26], [$marco, 88, 9], [$elena, 41, 1440 + 190], [$luca, 85, 31 * 1440]] as [$who, $since, $minutesAgo]) {
+    $who->timestamps = false;
+    $who->forceFill(['created_at' => now()->subDays($since), 'last_active_at' => now()->subMinutes($minutesAgo)])->save();
+}
+$sara->forceFill(['two_factor_secret' => encrypt('a-secret-of-the-demo'), 'two_factor_confirmed_at' => now()->subDays(60)])->save();
+$marco->forceFill(['two_factor_secret' => encrypt('a-secret-of-the-demo'), 'two_factor_confirmed_at' => now()->subDays(12)])->save();
+$luca->forceFill(['suspended_at' => now()->subDays(30)])->save();
+
+// Most of them come in with Checkin
+SsoProvider::create(['slug' => 'checkin', 'name' => 'Checkin', 'preset' => 'checkin', 'issuer' => 'https://checkin.example.com', 'client_id' => '01a2bef0-506f-7dc6-9948-4875e2b9f4b5',
+    'client_secret' => 'demo', 'scopes' => 'openid profile email roles', 'create_users' => true, 'default_role' => 'member', 'role_claim' => 'roles', 'sync_roles' => true,
+    'role_map' => [['value' => 'admin', 'role' => 'admin'], ['value' => 'member', 'role' => 'member']]]);
+foreach ([[$andrea, 2], [$sara, 1], [$marco, 3], [$elena, 27]] as [$who, $hoursAgo]) {
+    SsoIdentity::create(['user_id' => $who->id, 'provider' => 'checkin', 'subject' => "demo-{$who->id}", 'email' => $who->email, 'last_login_at' => now()->subHours($hoursAgo)]);
+}
 
 // ------------------------------------------------------------------ git
 
@@ -194,12 +232,22 @@ class RefundService
 
 PHP;
 
+// Two people who refund the same order at the same moment: the second one waits, and sees what is left
+$refundV3 = strtr($refundV2, [
+    "use App\\Models\\Refund;\n" => "use App\\Models\\Refund;\nuse Illuminate\\Support\\Facades\\DB;\n",
+    "        \$left = \$order->total - \$order->refunds()->sum('amount');\n" => "        return DB::transaction(function () use (\$order, \$amount, \$reason) {\n            \$order = Order::lockForUpdate()->findOrFail(\$order->id);\n            \$left = \$order->total - \$order->refunds()->sum('amount');\n",
+    "        \$amount ??= \$left;\n" => "            \$amount ??= \$left;\n",
+    "        if (\$amount < 1 || \$amount > \$left) {\n            throw new InvalidArgumentException(\"Cannot refund {\$amount}: {\$left} left on order {\$order->number}.\");\n        }\n" => "            if (\$amount < 1 || \$amount > \$left) {\n                throw new InvalidArgumentException(\"Cannot refund {\$amount}: {\$left} left on order {\$order->number}.\");\n            }\n",
+    "        \$charge = " => "            \$charge = ",
+    "        return \$order->refunds()->create([\n            'amount' => \$amount,\n            'reason' => \$reason,\n            'gateway_id' => \$charge['id'],\n            'refunded_at' => now(),\n        ]);\n" => "            return \$order->refunds()->create([\n                'amount' => \$amount,\n                'reason' => \$reason,\n                'gateway_id' => \$charge['id'],\n                'refunded_at' => now(),\n            ]);\n        });\n",
+]);
+
 $readme = static fn (bool $refunds): string => "# shop-api\n\nThe REST API of the Acme shop: orders, payments and refunds.\n\n## Endpoints\n\n"
     ."| Method | Path | What it does |\n| --- | --- | --- |\n| GET | `/api/orders` | The orders of the signed-in customer |\n| POST | `/api/orders` | Place an order |\n"
     .($refunds ? "| POST | `/api/orders/{order}/refunds` | Refund an order, in full or in part |\n" : '')
     ."\n## Tests\n\n```sh\ncomposer test\n```\n";
 
-$shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $marco, $refundV1, $refundV2, $readme): void {
+$shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $marco, $refundV1, $refundV2, $refundV3, $readme): void {
     $commit($dir, $marco, 21 * 1440, 'Initial commit', [
         'README.md' => $readme(false),
         '.gitignore' => "/vendor\n/node_modules\n.env\n.phpunit.cache\n",
@@ -213,6 +261,37 @@ $shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $ma
         'phpunit.xml' => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<phpunit bootstrap=\"vendor/autoload.php\" colors=\"true\">\n    <testsuites>\n        <testsuite name=\"Feature\">\n            <directory>tests/Feature</directory>\n        </testsuite>\n    </testsuites>\n</phpunit>\n",
     ]);
     $commit($dir, $marco, 20 * 1440, 'Add the orders API', [
+        '.hub.yml' => <<<'YAML'
+            php: 8.4
+            services: [mariadb]
+            secrets: [GATEWAY_KEY]
+
+            stages:
+              build:
+                - composer
+              test:
+                - phpunit
+              quality:
+                - pint
+              security:
+                - composer-audit
+
+            deploy:
+              production:
+                target: cipi://prod-01/shop
+                approval: required
+                health: /up
+                smoke: php artisan shop:smoke
+                env: [GATEWAY_KEY]
+              staging:
+                target: cipi://stg-01/shopstaging
+                on: develop
+                health: /up
+              previews:
+                target: cipi://stg-01/shopstaging
+                on: pull_request
+
+            YAML,
         'app/Models/Order.php' => "<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Eloquent\\Relations\\HasMany;\n\nclass Order extends Model\n{\n    protected \$fillable = ['number', 'customer_id', 'total', 'payment_id', 'paid_at'];\n\n    protected function casts(): array\n    {\n        return ['total' => 'integer', 'paid_at' => 'datetime'];\n    }\n\n    public function refunds(): HasMany\n    {\n        return \$this->hasMany(Refund::class);\n    }\n}\n",
         'app/Http/Controllers/OrderController.php' => "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\Order;\nuse Illuminate\\Http\\Request;\n\nclass OrderController extends Controller\n{\n    public function index(Request \$request)\n    {\n        return Order::where('customer_id', \$request->user()->id)->latest()->paginate();\n    }\n\n    public function store(Request \$request)\n    {\n        \$data = \$request->validate(['items' => ['required', 'array', 'min:1']]);\n\n        return Order::place(\$request->user(), \$data['items']);\n    }\n}\n",
         'routes/api.php' => "<?php\n\nuse App\\Http\\Controllers\\OrderController;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('auth:sanctum')->group(function () {\n    Route::apiResource('orders', OrderController::class)->only(['index', 'store', 'show']);\n});\n",
@@ -236,6 +315,9 @@ $shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $ma
     $commit($dir, $marco, 75, 'Give the gateway fifteen seconds', ['config/shop.php' => "<?php\n\nreturn [\n    'currency' => 'EUR',\n\n    'gateway' => [\n        'url' => env('GATEWAY_URL', 'https://pay.example.com/v1'),\n        'key' => env('GATEWAY_KEY'),\n        'timeout' => 15,\n    ],\n];\n"]);
     $git($dir, ['checkout', '-q', '-b', 'feature/partial-refunds', 'main']);
     $commit($dir, $sara, 40, 'Test several partial refunds on one order', ['tests/Feature/PartialRefundTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse App\\Models\\Order;\nuse Tests\\TestCase;\n\nclass PartialRefundTest extends TestCase\n{\n    public function test_refunds_add_up_to_the_total_and_no_further(): void\n    {\n        \$order = Order::factory()->paid(4990)->create();\n\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\", ['amount' => 3000])->assertCreated();\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\", ['amount' => 3000])->assertUnprocessable();\n    }\n}\n"]);
+    $commit($dir, $sara, 38, 'Lock the order while it is refunded', ['app/Services/RefundService.php' => $refundV3]);
+    $git($dir, ['checkout', '-q', '-b', 'fix/gateway-retries', 'feature/partial-refunds']);
+    $commit($dir, $sara, 30, 'Ask the gateway again after a time-out', ['tests/Feature/RefundTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse App\\Models\\Order;\nuse Illuminate\\Support\\Facades\\Http;\nuse Tests\\TestCase;\n\nclass RefundTest extends TestCase\n{\n    public function test_the_gateway_is_asked_once(): void\n    {\n        Http::fakeSequence('pay.example.com/*')->pushStatus(504)->push(['id' => 're_1']);\n        \$order = Order::factory()->paid(4990)->create();\n\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\")->assertCreated();\n\n        Http::assertSentCount(1);\n    }\n}\n"]);
     $git($dir, ['checkout', '-q', '-b', 'hotfix/vat-rounding', 'main']);
     $commit($dir, $andrea, 26, 'Round VAT half up, to the cent', ['app/Services/Vat.php' => "<?php\n\nnamespace App\\Services;\n\nclass Vat\n{\n    public static function of(int \$net, float \$rate): int\n    {\n        return (int) round(\$net * \$rate, 0, PHP_ROUND_HALF_UP);\n    }\n}\n"]);
     $git($dir, ['checkout', '-q', 'main']);
@@ -247,13 +329,25 @@ $small = static fn (string $package, string $about, User $a, User $b, int $ago):
     $commit($dir, $b, $ago, 'Add composer.json', ['composer.json' => json_encode(['name' => $package, 'description' => $about, 'require' => ['php' => '^8.3']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n"]);
 };
 
+/** The back office, with what a scan finds in one: a query, a certificate, two dependencies, and a key in a file. */
+$admin = static function (string $dir) use ($commit, $marco, $sara): void {
+    $lock = static fn (string $pdf): string => json_encode(['packages' => [
+        ['name' => 'example/pdf-renderer', 'version' => $pdf], ['name' => 'laravel/framework', 'version' => 'v12.43.1'],
+    ], 'packages-dev' => [['name' => 'pestphp/pest', 'version' => 'v4.2.0']]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
+    $commit($dir, $marco, 40 * 1440, 'Initial commit', ['README.md' => "# shop-admin\n\nThe back office of the Acme shop.\n", 'composer.json' => json_encode(['name' => 'acme/shop-admin', 'require' => ['php' => '^8.3', 'laravel/framework' => '^12.0', 'example/pdf-renderer' => '^2.0']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n"]);
+    $commit($dir, $sara, 20 * 1440, 'Search in the list of the customers', ['app/Http/Controllers/CustomerController.php' => "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\Customer;\nuse Illuminate\\Http\\Request;\n\nclass CustomerController extends Controller\n{\n    public function index(Request \$request)\n    {\n        return Customer::query()\n            ->whereRaw(\"name like '%{\$request->search}%'\")\n            ->paginate();\n    }\n\n    public function store(Request \$request)\n    {\n        return Customer::create(\$request->all());\n    }\n}\n"]);
+    $commit($dir, $marco, 11 * 1440, 'Send the parcels to the courier', ['app/Services/Courier.php' => "<?php\n\nnamespace App\\Services;\n\nuse Illuminate\\Support\\Facades\\Http;\n\nclass Courier\n{\n    public function send(array \$parcel): array\n    {\n        return Http::withoutVerifying()\n            ->post('https://api.courier.example/parcels', \$parcel)\n            ->json();\n    }\n}\n",
+        'config/services.php' => "<?php\n\nreturn [\n    'stripe' => [\n        'secret' => '".'sk_'."live_Zt4Qm8Lw2Xr6Vb9Kc3Hn7Pd5',\n    ],\n];\n", 'composer.lock' => $lock('2.1.3')]);
+    $commit($dir, $sara, 2 * 1440, 'Test the search of the customers', ['tests/Feature/CustomerSearchTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse Tests\\TestCase;\n\nclass CustomerSearchTest extends TestCase\n{\n    //\n}\n"]);
+};
+
 // ------------------------------------------------------------------ projects
 
 $project('Acme Shop', 'laravel', 'The online shop of Acme: the API, the back office and the storefront.', [
     [$andrea, ProjectRole::Owner], [$marco, ProjectRole::Maintainer], [$sara, ProjectRole::Developer], [$elena, ProjectRole::Reporter],
 ], [
     'shop-api' => ['The REST API of the shop: orders, payments and refunds', $shopApi, 26],
-    'shop-admin' => ['The back office, in Laravel and Inertia', $small('acme/shop-admin', 'The back office of the Acme shop.', $marco, $sara, 2 * 1440), 2 * 1440],
+    'shop-admin' => ['The back office, in Laravel and Inertia', $admin, 2 * 1440],
     'storefront' => ['The new storefront — nothing pushed yet', null, 0],
 ]);
 $project('Billing', 'package', 'Composer packages the other projects share: invoices and VAT rules.', [
@@ -312,16 +406,17 @@ $config = PipelineConfig::parse(<<<'YAML'
 $logs = [
     PipelineRunner::SETUP => "Starting mariadb (mariadb:11)\nWorkspace ready: the files of commit {commit}, without the Git history\nContainer ready: hub-runner:php8.4, with mariadb\n",
     'composer' => "Installing dependencies from lock file (including require-dev)\nVerifying lock file contents can be installed on current platform.\nPackage operations: 112 installs, 0 updates, 0 removals\nGenerating optimized autoload files\n> Illuminate\\Foundation\\ComposerScripts::postAutoloadDump\n> @php artisan package:discover --ansi\n\n   INFO  Discovering packages.\n\n  acme/invoice-pdf ...................................................... DONE\n  laravel/tinker ........................................................ DONE\n  nesbot/carbon ......................................................... DONE\n\n86 packages you are using are looking for funding.\n",
-    'phpunit' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n...............                                                   15 / 15 (100%)\n\nTime: 00:02.318, Memory: 38.50 MB\n\nOK (15 tests, 47 assertions)\n",
+    'phpunit' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n...............S.                                                 17 / 17 (100%)\n\nTime: 00:02.318, Memory: 38.50 MB\n\nOK, but some tests were skipped!\nTests: 17, Assertions: 53, Skipped: 1.\n",
+    'phpunit:failed' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n......F.......F..S                                                18 / 18 (100%)\n\nTime: 00:02.671, Memory: 38.50 MB\n\nThere were 2 failures:\n\n1) Tests\\Feature\\PartialRefundTest::test_refunds_add_up_to_the_total_and_no_further\nExpected response status code [422] but received 201.\n\n/workspace/tests/Feature/PartialRefundTest.php:15\n\n2) Tests\\Feature\\RefundTest::test_the_gateway_is_asked_once\nFailed asserting that 2 matches expected 1.\nThe gateway was called again after a time-out.\n\n/workspace/tests/Feature/RefundTest.php:18\n\nFAILURES!\nTests: 18, Assertions: 55, Failures: 2, Skipped: 1.\n",
     'pint' => "\n  .......................\n\n  ──────────────────────────────────────────────────────────────────── Laravel\n    PASS   ................................................... 23 files\n",
     'pint:failed' => "\n  ......................⨯\n\n  ──────────────────────────────────────────────────────────────────── Laravel\n    FAIL   ................................... 23 files, 1 style issue\n  ⨯ tests/Feature/PartialRefundTest.php      no_unused_imports, ordered_imports\n",
     'composer-audit' => "No security vulnerability advisories found.\n",
 ];
 
 /** One run of the pipeline: where it ended ('passed', a stage that failed, 'canceled' in a stage) and how long each stage took. */
-$run = static function (string $ref, User $who, string $trigger, int $minutesAgo, string $end, array $seconds) use ($api, $config, $logs): void {
+$run = static function (string $ref, ?User $who, string $trigger, int $minutesAgo, string $end, array $seconds, int $back = 0) use ($api, $config, $logs, $git): PipelineRun {
+    $commit = $git($api->storagePath(), ['rev-parse', $ref.'~'.$back]);
     $git = $api->git();
-    $commit = (string) $git->resolveCommit($ref);
     $last = $git->lastCommit($commit);
     [$outcome, $at] = array_pad(explode(' ', $end), 2, null);
 
@@ -369,21 +464,146 @@ $run = static function (string $ref, User $who, string $trigger, int $minutesAgo
 
     $run->timestamps = false;
     $run->forceFill(['created_at' => $started, 'updated_at' => $clock, 'started_at' => $started, 'finished_at' => $clock->copy(), 'heartbeat_at' => $clock->copy()])->save();
+
+    return $run;
 };
 
-$run('main', $marco, 'push', 20 * 1440 - 5, 'passed', ['build' => 41, 'test' => 9, 'quality' => 6, 'security' => 5]);
-$run('main', $marco, 'push', 2 * 1440, 'passed', ['build' => 38, 'test' => 11, 'quality' => 6, 'security' => 5]);
-$run('main', $andrea, 'manual', 2 * 1440 - 30, 'canceled test', ['build' => 37, 'test' => 14]);
+// What a failed Pint and a failed test leave next to the lines, on the pull request of the partial refunds
+$notes = static function (PipelineRun $run, string $step, array $notes, ?array $tests = null): void {
+    $row = PipelineStep::whereIn('pipeline_job_id', $run->jobs()->select('id'))->where('name', $step)->firstOrFail();
+    $row->forceFill(['tests' => $tests])->save();
+    foreach ($notes as $note) {
+        $run->notes()->create(['pipeline_step_id' => $row->id] + $note);
+    }
+};
+
+$run('main', $marco, 'push', 20 * 1440 - 5, 'passed', ['build' => 41, 'test' => 9, 'quality' => 6, 'security' => 5], back: 4);
+$run('main', $marco, 'push', 2 * 1440, 'passed', ['build' => 38, 'test' => 11, 'quality' => 6, 'security' => 5], back: 1);
+$run('main', $andrea, 'manual', 2 * 1440 - 30, 'canceled test', ['build' => 37, 'test' => 14], back: 1);
 $run('main', $sara, 'push', 189, 'passed', ['build' => 39, 'test' => 12, 'quality' => 6, 'security' => 5]);
 $run('develop', $marco, 'push', 74, 'passed', ['build' => 36, 'test' => 12, 'quality' => 7, 'security' => 5]);
-$run('feature/partial-refunds', $sara, 'push', 39, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
+$failed = $run('feature/partial-refunds', $sara, 'push', 37, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
+$notes($failed, 'phpunit', [], ['total' => 17, 'failed' => 0, 'skipped' => 1, 'seconds' => 2.318]);
+$notes($failed, 'pint', [['kind' => 'check', 'level' => 'warning', 'message' => 'no_unused_imports, ordered_imports', 'path' => 'tests/Feature/PartialRefundTest.php']]);
+$broken = $run('fix/gateway-retries', $sara, 'push', 29, 'failed test', ['build' => 39, 'test' => 14]);
+$notes($broken, 'phpunit', [
+    ['kind' => 'test', 'level' => 'error', 'title' => 'PartialRefundTest › test_refunds_add_up_to_the_total_and_no_further', 'message' => 'Expected response status code [422] but received 201.', 'path' => 'tests/Feature/PartialRefundTest.php', 'line' => 15],
+    ['kind' => 'test', 'level' => 'error', 'title' => 'RefundTest › test_the_gateway_is_asked_once', 'message' => "Failed asserting that 2 matches expected 1.\nThe gateway was called again after a time-out.", 'path' => 'tests/Feature/RefundTest.php', 'line' => 18],
+], ['total' => 18, 'failed' => 2, 'skipped' => 1, 'seconds' => 2.671]);
 $run('hotfix/vat-rounding', $andrea, 'push', 25, 'passed', ['build' => 38, 'test' => 12, 'quality' => 6, 'security' => 5]);
+
+// ------------------------------------------------------------------ the rules of main, and the pull requests
+
+$rules = app(BranchRules::class);
+$rules->save($api, null, ['pattern' => 'main', 'push' => 'nobody', 'merge' => 'maintainer', 'approvals' => 1, 'pipeline' => true], $andrea);
+$rules->save($api, null, ['pattern' => 'release/*', 'push' => 'maintainer', 'merge' => 'maintainer'], $andrea);
+$pulls = app(PullRequests::class);
+$at = static function (int $minutesAgo, Closure $do): mixed {
+    Date::setTestNow(now()->subMinutes($minutesAgo));
+    try {
+        return $do();
+    } finally {
+        Date::setTestNow();
+    }
+};
+
+$broken->artifacts()->createMany([
+    ['name' => 'coverage', 'php' => '8.4', 'file' => 'coverage.tar.gz', 'path' => 'demo/coverage', 'size' => 418_233, 'expires_at' => now()->addDays(14)],
+    ['name' => 'log', 'php' => '8.4', 'file' => 'laravel.log', 'path' => 'demo/log', 'size' => 9_412, 'expires_at' => now()->addDays(14)],
+]);
+$nightly = (new PipelineSchedule(['cron' => '0 3 * * *', 'timezone' => 'Europe/Rome']))->forceFill(['repository_id' => $api->id]);
+$nightly->forceFill(['next_at' => $nightly->next()])->save();
+
+$at(72, fn () => $pulls->open($api, $marco, ['title' => 'Give the gateway fifteen seconds', 'source' => 'develop', 'target' => 'main', 'draft' => true]));
+$partial = $at(37, fn () => $pulls->open($api, $sara, ['title' => 'Several partial refunds on one order', 'source' => 'feature/partial-refunds', 'target' => 'main', 'reviewers' => [$marco->id, $andrea->id],
+    'description' => "The shop refunds **one item at a time**, so an order gets more refunds than one.\n\n- the sum never goes past what was paid;\n- `RefundService` locks the order, so two people cannot refund the same money twice."]));
+$at(28, fn () => $pulls->open($api, $sara, ['title' => 'Ask the gateway again after a time-out', 'source' => 'fix/gateway-retries', 'target' => 'feature/partial-refunds']));
+$vat = $at(24, fn () => $pulls->open($api, $andrea, ['title' => 'Round VAT half up, to the cent', 'source' => 'hotfix/vat-rounding', 'target' => 'main', 'reviewers' => [$marco->id], 'description' => 'What the tax office does. `0.5` goes up.']));
+$question = $at(31, fn () => $pulls->comment($partial, $marco, ['body' => 'What happens to the refund at the gateway if saving ours fails after it?', 'path' => 'app/Services/RefundService.php', 'side' => 'new', 'line' => 28]));
+$at(20, fn () => $pulls->comment($partial, $sara, ['body' => 'Good point: I pass the id of our row as the idempotency key, so asking again does not pay twice. Pushing it after lunch.', 'thread_id' => $question->id]));
+$at(18, fn () => $pulls->review($partial, $marco, ['verdict' => 'changes', 'body' => 'The lock is right. Let us close the question on the gateway first, and Pint has something to say.']));
+$at(9, fn () => $pulls->review($vat, $marco, ['verdict' => 'approved']));
+
+// ------------------------------------------------------------------ what the scans of the code found
+
+// Packagist is not asked: one advisory, about a package that does not exist
+Http::fake(['packagist.org/*' => Http::response(['advisories' => ['example/pdf-renderer' => [['advisoryId' => 'PKSA-demo-7k2m', 'title' => 'A crafted document makes the renderer read files outside its working directory', 'cve' => 'CVE-2026-00000',
+    'affectedVersions' => '>=2.0.0,<2.1.4', 'link' => 'https://example.com/advisories/pdf-renderer-path-traversal', 'severity' => 'high']]]])]);
+$scans = app(SecurityScans::class);
+
+foreach (Repository::query()->whereNotNull('pushed_at')->orderBy('id')->get() as $scanned) {
+    $at(5 * 1440, fn () => $scans->ask($scanned, $scanned->git()->branchCommit('main')));
+}
+
+foreach (SecurityScan::query()->whereNull('finished_at')->orderBy('id')->get() as $scan) {
+    $at(26, fn () => $scans->run($scan->repository, $scan->commit_sha));
+}
+
+$back = Repository::query()->where('slug', 'shop-admin')->sole();
+$seen = ['sql-request' => 20, 'mass-assignment' => 20, 'tls' => 11, 'stripe' => 11];
+foreach ($back->securityFindings as $finding) {
+    $finding->forceFill(['seen_at' => now()->subDays($seen[$finding->rule] ?? 4)])->save();
+}
+$certificate = $back->securityFindings()->where('rule', 'tls')->sole();
+$scans->dismiss($back, $certificate->fingerprint, ['reason' => 'accepted', 'note' => 'The test server of the courier signs its own certificate. To remove in January.'], $marco);
+
+// ------------------------------------------------------------------ two servers, and what was sent there
+
+// The releases are the work of the real engine: only the servers are pretended, by the same class the tests use
+$servers = [];
+foreach ([['prod-01', false], ['stg-01', true]] as [$name, $open]) {
+    $servers[$name] = FakeCipi::start("https://{$name}.example.com", 'demo', fn (string $repository, string $branch) => $api->git()->branchCommit($branch));
+    $server = Server::create(['name' => $name, 'url' => "https://{$name}.example.com", 'token' => 'demo', 'all_projects' => $open]);
+    $server->forceFill(['version' => '6.2.0', 'tells' => true, 'checked_at' => now()->subMinutes(12), 'heard_at' => now()->subMinutes(26)])->save();
+    $open || $server->projects()->attach($shop);
+}
+foreach ($servers as $pretended) {
+    $pretended->prints = [
+        'deploy' => "task deploy:info\ntask deploy:setup\ntask deploy:lock\ntask deploy:release\ntask deploy:update_code\ntask deploy:shared\ntask deploy:vendors\ntask artisan:storage:link\ntask artisan:migrate\n[localhost]    INFO  Nothing to migrate.\ntask artisan:optimize\ntask deploy:symlink\ntask workers:restart\ntask deploy:unlock\ntask deploy:cleanup\ntask deploy:success\n[localhost] info successfully deployed!",
+        'artisan' => "\n   INFO  An order was placed, paid and refunded in the sandbox of the gateway.\n",
+        'rollback' => "task rollback\n[localhost] info rolled back to the release before\ntask workers:restart",
+        'preview-create' => "Preview created",
+    ];
+}
+$servers['prod-01']->app('shop', $api->cloneUrl(), 'main', ['domain' => 'api.shop.example.com']);
+$servers['stg-01']->app('shopstaging', $api->cloneUrl(), 'develop', ['domain' => 'staging.shop.example.com']);
+app(Environments::class)->read($api);
+foreach ($api->environments as $environment) {
+    app(Environments::class)->look($environment);
+}
+
+/** Go on with the releases as the worker would, a few seconds at a time, until they wait for somebody or are over. */
+$deployments = app(Deployments::class);
+$carry = static function (int $minutesAgo, Closure $begin) use ($scans): void {
+    Date::setTestNow(now()->subMinutes($minutesAgo));
+    $begin();
+    $open = Deployment::whereIn('status', [DeploymentStatus::Checking, DeploymentStatus::Queued, DeploymentStatus::Running]);
+    while ((clone $open)->exists()) {
+        (clone $open)->get()->each(fn (Deployment $deployment) => app(Deployer::class)->advance($deployment));
+        SecurityScan::query()->whereNull('finished_at')->get()->each(fn (SecurityScan $scan) => $scans->run($scan->repository, $scan->commit_sha));
+        Date::setTestNow(now()->addSeconds(3));
+    }
+    Date::setTestNow();
+};
+$release = static fn (int $run): Closure => static fn () => app(Release::class)->handlePipeline(new PipelineFinished($api->pipelineRun($run)));
+
+$carry(20 * 1440 - 7, $release(1));
+$carry(20 * 1440 - 30, fn () => $deployments->approve(Deployment::latest('id')->firstOrFail(), $marco));
+$carry(2 * 1440 - 3, $release(2));
+$carry(2 * 1440 - 12, fn () => $deployments->approve(Deployment::latest('id')->firstOrFail(), $marco));
+$carry(187, $release(4));
+$carry(72, $release(5));
+$carry(23, $release(8));
+// One that went wrong: staging answered an error, and went back by itself
+$servers['stg-01']->health['shopstaging'] = '500';
+$carry(16, fn () => $deployments->byHand($api->environments()->where('name', 'staging')->sole(), ['ref' => 'develop'], $marco, ProjectRole::Maintainer));
+$servers['stg-01']->health['shopstaging'] = '200';
 
 // ------------------------------------------------------------------ the registry: private packages, mirrors, the rules
 
 // Nothing is fetched: the mirrors are written as they would be after a few weeks of installs.
 $andrea->forceFill(['is_admin' => true])->save();
-Policy::fromArray(['reserved' => ['acme/*', '@acme/*'], 'trusted' => ['laravel/*', 'esbuild']])->save();
+Policy::fromArray(['reserved' => ['acme/*', '@acme/*'], 'trusted' => ['laravel/*', 'esbuild'], 'direct' => ['@playwright/browser-*']])->save();
 
 foreach ([['company-blog', 'theme'], ['operations', 'runbooks']] as [$slug, $repository]) {
     app(ComposerPackages::class)->publish(Project::where('slug', $slug)->firstOrFail()->repositories()->where('slug', $repository)->firstOrFail(), $andrea);
@@ -441,6 +661,10 @@ $mirror(Ecosystem::Npm, 'vite', 'Native-ESM powered web dev build tool', $elena,
 $mirror(Ecosystem::Npm, 'esbuild', 'An extremely fast JavaScript and CSS bundler and minifier.', $elena, 356, ['0.27.2' => [18, true, true], '0.27.1' => [44, true, true]], 139, 31);
 $mirror(Ecosystem::Npm, 'tailwindcss', 'A utility-first CSS framework for rapidly building custom user interfaces.', $elena, 2140, ['4.1.18' => [11, true], '4.1.17' => [37, true]], 127, 31);
 
+// Two of them wait more than the three days of the others: they run code on every machine that installs them
+Package::whereIn('name', ['vite', 'spatie/laravel-pdf'])->update(['cooldown_days' => 7]);
+Package::where('name', 'acme/blog-theme')->firstOrFail()->sharedWith()->attach($shop->id);
+
 // One package with everything the rules can say, under a name nobody owns.
 $renderer = $mirror(Ecosystem::Composer, 'example/pdf-renderer', 'Renders HTML to PDF without a browser.', $sara, 31, [
     '2.3.0' => [1], '2.2.1' => [12, true], '2.2.0' => [19, true], '2.1.4' => [47, true], '2.1.3' => [61], '2.0.6' => [140, true], '2.0.5' => [171],
@@ -476,6 +700,13 @@ $renderer->events()->where('action', PackageEvent::MIRRORED)->update(['created_a
 $laptop->forceFill(['last_used_at' => now()->subMinutes(26), 'created_at' => now()->subDays(40)])->save();
 [$script] = AccessToken::issue($andrea, 'Release script', now()->addDays(71), TokenAccess::Read);
 $script->forceFill(['last_used_at' => now()->subDays(2), 'created_at' => now()->subDays(19)])->save();
+[$desk] = AccessToken::issue($sara, 'ThinkPad', now()->addDays(52));
+$desk->forceFill(['last_used_at' => now()->subMinutes(39), 'created_at' => now()->subDays(38)])->save();
+$key = $sara->sshKeys()->create(['name' => 'ThinkPad', 'type' => 'ssh-ed25519', 'public_key' => 'AAAAC3NzaC1lZDI1NTE5AAAAIDemo', 'fingerprint' => 'SHA256:'.substr(base64_encode(hash('sha256', 'demo', true)), 0, 43)]);
+$key->forceFill(['last_used_at' => now()->subDays(4), 'created_at' => now()->subDays(80)])->save();
+
+// Who starts on Monday
+app(Invitations::class)->bring('giulia@example.com', 'Giulia Ferrero', [Project::firstWhere('slug', 'acme-shop')->id => ProjectRole::Developer, Project::firstWhere('slug', 'intranet')->id => ProjectRole::Developer], $andrea);
 
 // ------------------------------------------------------------------ a webhook, a passkey, and what the security log says
 
@@ -484,6 +715,8 @@ $shop = $shopApi->project;
 $webhook = $shopApi->webhooks()->make(['url' => 'https://webhooks.example.com/shop', 'secret' => 'a-secret-of-the-demo', 'branch' => 'main']);
 $webhook->createdBy()->associate($andrea);
 $webhook->forceFill(['delivered_at' => now()->subMinutes(189), 'status' => 200, 'created_at' => now()->subDays(12)])->save();
+$shopApi->mirror()->make(['url' => 'https://github.com/acme/shop-api.git', 'token' => 'a-token-of-the-demo', 'branches' => ['main', 'release/*']])
+    ->forceFill(['created_by' => $andrea->id, 'refs' => [], 'synced_at' => now()->subMinutes(189), 'tried_at' => now()->subMinutes(189), 'created_at' => now()->subDays(9)])->save();
 [$deploy] = DeployToken::issue($shopApi, $andrea, 'cipi:shop');
 $deploy->forceFill(['last_used_at' => now()->subMinutes(189), 'created_at' => now()->subDays(12)])->save();
 $passkey = $andrea->passkeys()->create(['name' => 'MacBook Pro', 'credential_id' => 'demo', 'credential' => []]);
@@ -519,21 +752,39 @@ $nas = BackupDestination::create(['name' => 'Office NAS', 'driver' => 'sftp', 'c
 ]]);
 $night = now()->startOfDay()->addHours(3)->addMinutes(17);
 $night = $night->isFuture() ? $night->subDay() : $night;
-foreach ([[$bucket, 34], [$nas, 12]] as [$destination, $seconds]) {
-    $destination->forceFill(['last_ok_at' => $night, 'tested_at' => $night->copy()->subDays(2), 'created_at' => now()->subDays(20)])->save();
-}
+$worker = app(Worker::class);
+// Real backups, to directories of the demo (hub.php), so that they can be opened: three nights, with a test on the first
 foreach ([2, 1, 0] as $ago) {
+    Date::setTestNow($night->copy()->subDays($ago));
     foreach ([[$bucket, 34], [$nas, 12]] as [$destination, $seconds]) {
-        $at = $night->copy()->subDays($ago);
-        $run = ['status' => BackupRun::OK, 'snapshot' => $at->format('Ymd-His'), 'started_at' => $at, 'done' => 12, 'total' => 12];
-        $destination->runs()->create($run + ['kind' => BackupRun::BACKUP, 'size' => 418_300_000 - $ago * 2_100_000, 'uploaded' => [6_400_000, 2_800_000, 11_900_000][$ago], 'finished_at' => $at->copy()->addSeconds($seconds)]);
-
-        if ($ago === 2) {
-            $destination->runs()->create($run + ['kind' => BackupRun::TEST, 'message' => 'The database and acme-shop/shop-api came back whole.', 'finished_at' => $at->copy()->addSeconds(9)]);
+        $kinds = $ago === 2 ? [BackupRun::BACKUP, BackupRun::TEST] : [BackupRun::BACKUP];
+        foreach ($kinds as $kind) {
+            $run = $worker->queue($destination, $kind, null);
+            $worker->work(fn () => null);
+            if ($run->refresh()->status !== BackupRun::OK) {
+                fwrite(STDERR, "The {$kind} of the demo failed: {$run->message}\n");
+                exit(1);
+            }
+            $run->forceFill(['finished_at' => $run->started_at->copy()->addSeconds($kind === BackupRun::TEST ? 9 : $seconds)])->save();
         }
     }
 }
+Date::setTestNow();
+// The sheet names the address of Hub, so it is written with the one of the pictures
+url()->forceRootUrl('https://hub.example.com');
+url()->forceScheme('https');
 app(RecoverySheet::class)->markSaved();
+
+// ------------------------------------------------------------------ what hub-admin would have written about the updates
+
+$version = (string) config('app.version');
+file_put_contents((string) config('hub.server.update_state'), json_encode([
+    'channel' => 'stable', 'version' => $version, 'repository' => 'https://github.com/andreapollastri/hub', 'nightly' => '04:23', 'auto' => true,
+    'current' => $version, 'latest' => $version, 'main' => '', 'target' => '', 'update_available' => false, 'waiting_reason' => '',
+    'checked_at' => $night->copy()->setTime(4, 23)->toIso8601ZuluString(), 'status' => 'ok', 'message' => "Updated from main-3964962 to {$version}.", 'pid' => null,
+    'started_at' => $night->copy()->setTime(4, 23)->toIso8601ZuluString(), 'finished_at' => $night->copy()->setTime(4, 27)->toIso8601ZuluString(),
+    'automatic' => true, 'log' => [],
+]));
 
 (new Process(['rm', '-rf', $work]))->run();
 echo "Demo ready: sign in as andrea@example.com with the password \"password\".\n";

@@ -3,6 +3,7 @@
 namespace App\Services\Packages\Composer;
 
 use App\Enums\Ecosystem;
+use App\Enums\PipelineStatus;
 use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageVersion;
@@ -132,12 +133,19 @@ final class ComposerPackages
                     'released_at' => Carbon::createFromTimestamp($git->lastCommit($commit)['date'] ?? time()),
                     'metadata' => array_intersect_key($manifest, array_flip(self::FIELDS)) + ['version_normalized' => $normalized] + ($isTag ? [] : ['dev' => true])
                         + (! $isTag && $short === $default ? ['default-branch' => true] : []),
-                ])->save();
+                ]);
+                $row->held = $isTag && $package->gated;
             }
 
+            // Once it is out it stays out: only what waits is looked at again
+            if ($row->held && (! $package->gated || $this->passed($repository, $commit))) {
+                $row->held = false;
+            }
+
+            $row->save();
             $seen[$version] = true;
 
-            if ($isTag && VersionParser::parseStability($version) === 'stable' && ($latest === null || Comparator::greaterThan($normalized, $latest[1]))) {
+            if ($isTag && ! $row->held && VersionParser::parseStability($version) === 'stable' && ($latest === null || Comparator::greaterThan($normalized, $latest[1]))) {
                 $latest = [$version, $normalized];
             }
         }
@@ -161,6 +169,27 @@ final class ComposerPackages
     }
 
     /**
+     * Whether the code of a commit is good: the last pipeline that finished on it passed.
+     */
+    private function passed(Repository $repository, string $commit): bool
+    {
+        return $repository->pipelineRuns()->where('commit_sha', $commit)
+            ->whereIn('status', [PipelineStatus::Passed->value, PipelineStatus::Failed->value])->latest('id')->value('status') === PipelineStatus::Passed;
+    }
+
+    /** What a version that is held is waiting for, in words. */
+    public function waitsFor(Package $package, PackageVersion $version): string
+    {
+        $run = $package->repository?->pipelineRuns()->where('commit_sha', (string) $version->reference)->latest('id')->first();
+
+        return match (true) {
+            $run === null => 'No pipeline ran on this commit, and the package waits for one that passes.',
+            $run->isActive() => "Waits for pipeline #{$run->number}.",
+            default => "Pipeline #{$run->number} did not pass.",
+        };
+    }
+
+    /**
      * What Composer gets when it asks for the versions of a private package.
      */
     public function document(Package $package, bool $dev): string
@@ -169,7 +198,7 @@ final class ComposerPackages
         $source = $repository === null ? null : url('/git/'.$repository->project->slug.'/'.$repository->slug.'.git');
         $versions = [];
 
-        foreach ($package->versions()->orderByDesc('released_at')->get() as $row) {
+        foreach ($package->versions()->where('held', false)->orderByDesc('released_at')->get() as $row) {
             $metadata = (array) $row->metadata;
 
             if (! empty($metadata['dev']) !== $dev) {
@@ -197,6 +226,10 @@ final class ComposerPackages
 
         if ($row === null || $package->repository === null) {
             throw new Refused(404, "{$package->name} has no version {$version}.");
+        }
+
+        if ($row->held) {
+            throw new Refused(403, "{$package->name} {$version} is not out yet. ".$this->waitsFor($package, $row));
         }
 
         // A branch moves on: a lock file may still name a commit from before.

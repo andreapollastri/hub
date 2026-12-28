@@ -52,6 +52,8 @@ class NewPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
+                    // The link went to that address, or an administrator gave it to them
+                    'email_verified_at' => $user->email_verified_at ?? now(),
                 ])->save();
 
                 // Whoever is signed in with the old password must not stay signed in
