@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Package;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Services\Packages\Direct;
 use App\Services\Packages\Mirrors\NpmMirror;
 use App\Services\Packages\Npm\NpmPackages;
 use App\Services\Packages\Policy;
@@ -25,7 +26,7 @@ use Throwable;
  */
 class NpmController extends Controller
 {
-    public function __construct(private readonly Registry $registry, private readonly NpmPackages $private, private readonly NpmMirror $mirror) {}
+    public function __construct(private readonly Registry $registry, private readonly NpmPackages $private, private readonly NpmMirror $mirror, private readonly Direct $direct) {}
 
     public function ping(): JsonResponse
     {
@@ -40,7 +41,11 @@ class NpmController extends Controller
     public function document(Request $request, string $name): Response
     {
         try {
-            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->user(), $policy = Policy::current());
+            if ($this->registry->isDirect(Ecosystem::Npm, $name, $policy = Policy::current())) {
+                return $this->direct->npmDocument($name, str_contains((string) $request->header('Accept'), 'application/vnd.npm.install-v1+json'), $request->header('If-None-Match'));
+            }
+
+            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->user(), $policy);
         } catch (Refused $e) {
             return $this->refuse($e);
         }
@@ -61,8 +66,12 @@ class NpmController extends Controller
                 throw new Refused(404, "{$file} is not an archive of {$name}.");
             }
 
+            if ($this->registry->isDirect(Ecosystem::Npm, $name, $policy = Policy::current())) {
+                return redirect()->away($this->direct->npmArchive($name, $file));
+            }
+
             $version = substr($file, strlen($prefix), -4);
-            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->user(), $policy = Policy::current());
+            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->user(), $policy);
 
             if ($package->isPrivate()) {
                 $row = $package->versions()->where('version', $version)->first();

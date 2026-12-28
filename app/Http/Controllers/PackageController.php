@@ -60,11 +60,12 @@ class PackageController extends Controller
             ->withQueryString();
 
         $installs = $this->installs($list->getCollection()->pluck('id'));
+        $policy = Policy::current();
 
         return Inertia::render('packages/index', [
             'tab' => $tab,
             'search' => $search,
-            'packages' => $list->getCollection()->map(fn (Package $package) => $this->summary($package, $installs))->values(),
+            'packages' => $list->getCollection()->map(fn (Package $package) => $this->summary($package, $installs, $policy))->values(),
             'pages' => ['current' => $list->currentPage(), 'last' => $list->lastPage(), 'total' => $list->total()],
             'counts' => [
                 'private' => $visible()->where('kind', Package::PRIVATE)->count(),
@@ -72,7 +73,7 @@ class PackageController extends Controller
                 'review' => $needsReview($visible())->count(),
             ],
             'registry' => $this->registry(),
-            'rules' => $this->rules(Policy::current()),
+            'rules' => $this->rules($policy),
             'repositories' => $this->publishable($user),
             'can' => ['admin' => $user->isAdmin()],
         ]);
@@ -91,11 +92,12 @@ class PackageController extends Controller
         [$versions, $total] = $this->versions($package, $policy, $search);
 
         return Inertia::render('packages/show', [
-            'package' => $this->summary($package, $this->installs(collect([$package->id]))) + [
+            'package' => $this->summary($package, $this->installs(collect([$package->id])), $policy) + [
                 'checked_at' => $package->checked_at?->getTimestamp(),
                 'changed_at' => $package->changed_at?->getTimestamp(),
                 'upstream' => $package->isMirror() ? $this->upstreamUrl($package) : null,
                 'install' => $package->ecosystem === Ecosystem::Composer ? 'composer require '.$package->name : 'npm install '.$package->name,
+                'cooldown' => $package->isPrivate() ? null : ['own' => $package->cooldown_days, 'usual' => $policy->usualCooldown($package->name), 'trusted' => $policy->isTrusted($package->name)],
             ],
             'versions' => $versions,
             'versions_total' => $total,
@@ -187,6 +189,32 @@ class PackageController extends Controller
     }
 
     /**
+     * Give a mirrored package a waiting time of its own, none at all, or the
+     * one of the rules again.
+     */
+    public function cooldown(Request $request, Package $package): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin() && $package->isMirror(), 403);
+
+        $data = $request->validate(['days' => ['present', 'nullable', 'integer', 'min:0', 'max:'.Policy::LONGEST_COOLDOWN]]);
+        $days = $data['days'] === null ? null : (int) $data['days'];
+
+        if ($package->cooldown_days !== $days) {
+            $detail = match ($days) {
+                null => 'As the rules say',
+                0 => 'None: new releases are served at once',
+                default => $days.' '.str('day')->plural($days),
+            };
+
+            $package->forceFill(['cooldown_days' => $days, 'revision' => $package->revision + 1])->save();
+            $package->record(PackageEvent::COOLDOWN, $request->user(), null, $detail);
+            app(AuditLog::class)->record(AuditAction::PackageRulesChanged, $request->user(), null, 'waiting time of '.$package->name.': '.lcfirst($detail));
+        }
+
+        return back();
+    }
+
+    /**
      * Decide about one version: approve it whatever the rules say, block it,
      * give it back to the rules, or forget what was stored for it.
      */
@@ -246,7 +274,7 @@ class PackageController extends Controller
      * @param  Collection<string|int, int>  $installs
      * @return array<string, mixed>
      */
-    private function summary(Package $package, Collection $installs): array
+    private function summary(Package $package, Collection $installs, Policy $policy): array
     {
         return [
             'id' => $package->id,
@@ -268,6 +296,7 @@ class PackageController extends Controller
                 'repository_slug' => $package->repository?->slug,
             ],
             'requested_by' => $package->requester?->name,
+            'direct' => $package->isMirror() && $policy->isDirect($package->name),
             'synced_at' => ($package->isMirror() ? $package->checked_at : $package->changed_at)?->getTimestamp(),
             'created_at' => $package->created_at?->getTimestamp(),
             'error' => $package->sync_error,

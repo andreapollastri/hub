@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { cooldownLabel, EcosystemBadge } from '@/components/packages';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -9,18 +10,19 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { plural, timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
-import { type PackageRules } from '@/types/hub';
-import { Head, useForm } from '@inertiajs/react';
+import { type PackageCooldown, type PackageRules } from '@/types/hub';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { type FormEventHandler, type ReactNode } from 'react';
 
 interface Props {
     rules: PackageRules;
+    cooldowns: PackageCooldown[];
     malware: { count: number; fetched_at: number | null };
     history: { detail: string | null; user: string | null; at: number | null }[];
     can: { admin: boolean };
 }
 
-type ListKey = 'reserved' | 'trusted' | 'denied' | 'allowed';
+type ListKey = 'reserved' | 'trusted' | 'direct' | 'denied' | 'allowed';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Packages', href: urls.packages() },
@@ -39,6 +41,12 @@ const lists: { key: ListKey; title: string; help: string; placeholder: string }[
         title: 'Trusted names',
         help: 'Public packages that skip the waiting time for new releases and the rule about install scripts. Advisories and the scan still apply.',
         placeholder: 'laravel/*\nesbuild',
+    },
+    {
+        key: 'direct',
+        title: 'Direct names',
+        help: 'Public packages that go around this server: Composer and npm download them from the public registry. Nothing is copied or scanned, and neither the waiting time nor the advisories hold a version back. Reserved and blocked names never go direct.',
+        placeholder: 'vendor/huge-package\n@types/*',
     },
     {
         key: 'denied',
@@ -66,11 +74,12 @@ function Row({ id, label, help, children }: { id: string; label: string; help: s
     );
 }
 
-export default function PackagesRules({ rules, malware, history, can }: Props) {
+export default function PackagesRules({ rules, cooldowns, malware, history, can }: Props) {
     const form = useForm({
         ...rules,
         reserved: rules.reserved.join('\n'),
         trusted: rules.trusted.join('\n'),
+        direct: rules.direct.join('\n'),
         denied: rules.denied.join('\n'),
         allowed: rules.allowed.join('\n'),
     });
@@ -91,6 +100,7 @@ export default function PackagesRules({ rules, malware, history, can }: Props) {
             ...data,
             reserved: names(data.reserved),
             trusted: names(data.trusted),
+            direct: names(data.direct),
             denied: names(data.denied),
             allowed: names(data.allowed),
         }));
@@ -176,7 +186,7 @@ export default function PackagesRules({ rules, malware, history, can }: Props) {
                             <Row
                                 id="cooldown"
                                 label="Waiting time for new releases"
-                                help="Days between the publication of a version and the moment it is served. 0 serves releases at once."
+                                help="Days between the publication of a version and the moment it is served. 0 serves releases at once. A single package can wait more, less or not at all: open its page."
                             >
                                 <div className="flex items-center gap-2">
                                     <Input
@@ -192,6 +202,22 @@ export default function PackagesRules({ rules, malware, history, can }: Props) {
                                 </div>
                                 <InputError message={errors.cooldown_days} />
                             </Row>
+                            {cooldowns.length > 0 && (
+                                <div>
+                                    <p className="text-sm font-medium">Packages with a waiting time of their own</p>
+                                    <ul className="mt-2 divide-y rounded-md border text-sm">
+                                        {cooldowns.map((item) => (
+                                            <li key={item.url} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+                                                <Link href={item.url} className="font-mono break-all hover:underline">
+                                                    {item.name}
+                                                </Link>
+                                                <EcosystemBadge ecosystem={item.ecosystem} />
+                                                <span className="text-muted-foreground ml-auto">{cooldownLabel(item.days)}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                             <Row
                                 id="dev-versions"
                                 label="Development versions"

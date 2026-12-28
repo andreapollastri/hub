@@ -207,9 +207,10 @@ return [
         <p>Hub is a registry for Composer and npm. It serves the private packages of your projects and, for everything else, a mirror of Packagist and npm: a public package is copied to your server the first time a project asks for it, and no version leaves it before the rules allowed it and its archive was scanned.</p>
         <ul class="ticks">
           <li>A repository with a <code>composer.json</code> is a private package: its tags are the versions</li>
-          <li>New releases wait three days, where most poisoned ones are found and removed</li>
+          <li>New releases wait three days, where most poisoned ones are found and removed; a package can wait more, less or not at all</li>
           <li>Known advisories and the malware list of Packagist refuse a version; an administrator can approve one, with a note</li>
           <li>Reserved names are never looked up in public: no dependency confusion</li>
+          <li>A direct list, kept by administrators, for the packages that go around the mirror</li>
           <li>What was stored is what is served, even if the tag moves upstream</li>
         </ul>
         <a class="more" href="/docs/packages/">Packages <?= icon('arrow') ?></a> <a class="more" href="/docs/mirror/">The mirror and its rules <?= icon('arrow') ?></a>

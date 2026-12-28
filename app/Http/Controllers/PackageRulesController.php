@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AuditAction;
+use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\Setting;
 use App\Services\Audit\AuditLog;
@@ -20,7 +21,7 @@ use Inertia\Response;
  */
 class PackageRulesController extends Controller
 {
-    private const LISTS = ['trusted', 'denied', 'allowed', 'reserved'];
+    private const LISTS = ['trusted', 'denied', 'allowed', 'reserved', 'direct'];
 
     public function edit(Request $request): Response
     {
@@ -28,6 +29,9 @@ class PackageRulesController extends Controller
 
         return Inertia::render('packages/rules', [
             'rules' => collect(Policy::current()->toArray())->except('revision')->all(),
+            // The mirrored packages an administrator gave a waiting time of their own.
+            'cooldowns' => Package::where('kind', Package::MIRROR)->whereNotNull('cooldown_days')->orderBy('name')->get()
+                ->map(fn (Package $package) => ['ecosystem' => $package->ecosystem->value, 'name' => $package->name, 'days' => $package->cooldown_days, 'url' => '/packages/'.$package->ecosystem->value.'/'.$package->name]),
             'malware' => ['count' => count($malware['list'] ?? []), 'fetched_at' => $malware['fetched_at'] ?? null],
             'history' => PackageEvent::where('action', PackageEvent::RULES)->with('user:id,name')->latest('id')->limit(10)->get()
                 ->map(fn (PackageEvent $event) => ['detail' => $event->detail, 'user' => $event->user?->name, 'at' => $event->created_at?->getTimestamp()]),
@@ -45,7 +49,7 @@ class PackageRulesController extends Controller
             'composer_mirror' => ['required', 'boolean'],
             'npm_mirror' => ['required', 'boolean'],
             'new_packages' => ['required', Rule::in(['allow', 'review'])],
-            'cooldown_days' => ['required', 'integer', 'min:0', 'max:90'],
+            'cooldown_days' => ['required', 'integer', 'min:0', 'max:'.Policy::LONGEST_COOLDOWN],
             'advisories' => ['required', Rule::in([Severity::OFF, ...Severity::LEVELS])],
             'scan' => ['required', Rule::in([Severity::OFF, 'medium', 'high', 'critical'])],
             'dev_versions' => ['required', 'boolean'],

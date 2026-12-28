@@ -1,11 +1,14 @@
 import { CodeBlock } from '@/components/code-block';
-import { EcosystemBadge, PackageState, SeverityBadge, VerdictBadge } from '@/components/packages';
+import InputError from '@/components/input-error';
+import { cooldownLabel, EcosystemBadge, PackageState, SeverityBadge, VerdictBadge } from '@/components/packages';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { formatBytes, formatDate, plural, timeAgo, urls } from '@/lib/hub';
@@ -18,7 +21,7 @@ import {
     type PackageVersionRow,
     type RegistryInfo,
 } from '@/types/hub';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, ExternalLink, MoreHorizontal, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import { type FormEventHandler, Fragment, useState } from 'react';
 
@@ -43,6 +46,7 @@ const actions: Record<string, string> = {
     approved: 'Approved',
     blocked: 'Blocked',
     cleared: 'Given back to the rules',
+    cooldown: 'Waiting time changed',
     published: 'Published',
     removed: 'Removed',
 };
@@ -66,6 +70,75 @@ function scanLabel(version: PackageVersionRow, isPrivate: boolean) {
     }
 
     return <span className="text-muted-foreground">On first install</span>;
+}
+
+/** How long the new releases of this package wait. Everybody sees it, administrators change it. */
+function WaitingTime({ pkg, cooldown, admin }: { pkg: PackageDetail; cooldown: NonNullable<PackageDetail['cooldown']>; admin: boolean }) {
+    const { own, usual, trusted } = cooldown;
+    const form = useForm<{ mode: 'rules' | 'none' | 'own'; days: number }>({
+        mode: own === null ? 'rules' : own === 0 ? 'none' : 'own',
+        days: own || usual || 3,
+    });
+    const days = own ?? usual;
+    const source = own !== null ? 'set for this package' : trusted ? 'its name is on the trusted list' : 'the rule of this server';
+    const errors = form.errors as Record<string, string | undefined>;
+
+    const submit: FormEventHandler = (event) => {
+        event.preventDefault();
+        form.transform((data) => ({ days: data.mode === 'rules' ? null : data.mode === 'none' ? 0 : data.days }) as unknown as typeof data);
+        form.post(`/packages/${pkg.id}/cooldown`, { preserveScroll: true });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">Waiting time for new releases</CardTitle>
+                <CardDescription>
+                    {days === 0
+                        ? `A new release is served at once: ${source}.`
+                        : `A new release is served ${plural(days, 'day', 'days')} after it was published: ${source}. Poisoned releases are mostly found and removed before that.`}
+                </CardDescription>
+            </CardHeader>
+            {admin && (
+                <CardContent>
+                    <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+                        <Label htmlFor="waiting" className="sr-only">
+                            Waiting time
+                        </Label>
+                        <Select value={form.data.mode} onValueChange={(mode) => form.setData('mode', mode as typeof form.data.mode)}>
+                            <SelectTrigger id="waiting" className="w-full sm:w-64">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="rules">As the rules say ({cooldownLabel(usual).toLowerCase()})</SelectItem>
+                                <SelectItem value="none">No waiting for this package</SelectItem>
+                                <SelectItem value="own">Its own number of days</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        {form.data.mode === 'own' && (
+                            <>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={90}
+                                    required
+                                    value={form.data.days}
+                                    onChange={(e) => form.setData('days', Number(e.target.value))}
+                                    aria-label="Days"
+                                    className="w-20"
+                                />
+                                <span className="text-muted-foreground text-sm">days</span>
+                            </>
+                        )}
+                        <Button type="submit" variant="outline" disabled={form.processing}>
+                            Save
+                        </Button>
+                    </form>
+                    <InputError message={errors.days} className="mt-2" />
+                </CardContent>
+            )}
+        </Card>
+    );
 }
 
 export default function PackageShow({ package: pkg, versions, versions_total, version_search, advisories, events, registry, can }: Props) {
@@ -222,6 +295,22 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
                         </AlertDescription>
                     </Alert>
                 )}
+                {pkg.direct && (
+                    <Alert>
+                        <ExternalLink />
+                        <AlertTitle>This package goes direct</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                Its name is on the direct list of the{' '}
+                                <Link href={urls.packageRules()} className="text-foreground underline underline-offset-4">
+                                    rules
+                                </Link>
+                                : Composer and npm get it from the public registry, and nothing on this page holds a version back. What was stored
+                                here before is kept, and is no longer used.
+                            </p>
+                        </AlertDescription>
+                    </Alert>
+                )}
                 {pkg.error && (
                     <Alert>
                         <TriangleAlert />
@@ -231,19 +320,26 @@ export default function PackageShow({ package: pkg, versions, versions_total, ve
                 )}
 
                 <div className="grid items-start gap-4 lg:grid-cols-3">
-                    <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="text-base">Install</CardTitle>
-                            <CardDescription>
-                                {isPrivate ? 'Only the members of its project can install it.' : 'Served by this registry, not by the public one.'}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="bg-muted overflow-x-auto rounded-md">
-                                <CodeBlock numbers={false} language="bash" code={setup} />
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <div className="grid min-w-0 gap-4 lg:col-span-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-base">Install</CardTitle>
+                                <CardDescription>
+                                    {isPrivate
+                                        ? 'Only the members of its project can install it.'
+                                        : pkg.direct
+                                          ? 'Asked to this registry, downloaded from the public one.'
+                                          : 'Served by this registry, not by the public one.'}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="bg-muted overflow-x-auto rounded-md">
+                                    <CodeBlock numbers={false} language="bash" code={setup} />
+                                </div>
+                            </CardContent>
+                        </Card>
+                        {pkg.cooldown && !pkg.direct && <WaitingTime pkg={pkg} cooldown={pkg.cooldown} admin={can.admin} />}
+                    </div>
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">Advisories</CardTitle>

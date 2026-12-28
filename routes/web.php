@@ -69,6 +69,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('packages/{package}', [PackageController::class, 'destroy'])->name('packages.destroy');
         Route::post('packages/{package}/sync', [PackageController::class, 'sync'])->name('packages.sync');
         Route::post('packages/{package}/status', [PackageController::class, 'status'])->name('packages.status');
+        Route::post('packages/{package}/cooldown', [PackageController::class, 'cooldown'])->name('packages.cooldown');
         Route::post('packages/{package}/versions', [PackageController::class, 'decide'])->name('packages.decide');
     });
 

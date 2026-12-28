@@ -215,6 +215,8 @@ export interface PackageSummary {
     installs: number;
     source: { project: string; project_slug: string; repository: string | null; repository_slug: string | null } | null;
     requested_by: string | null;
+    /** On the direct list: clients get it from the public registry, not from here. */
+    direct: boolean;
     synced_at: number | null;
     created_at: number | null;
     error: string | null;
@@ -226,6 +228,8 @@ export interface PackageDetail extends PackageSummary {
     changed_at: number | null;
     upstream: string | null;
     install: string;
+    /** Days a new release waits: the number of this package, if it has one, and the one it has otherwise. Null for a private package. */
+    cooldown: { own: number | null; usual: number; trusted: boolean } | null;
 }
 
 export interface PackageFinding {
@@ -286,6 +290,15 @@ export interface PackageRules {
     denied: string[];
     allowed: string[];
     reserved: string[];
+    direct: string[];
+}
+
+/** A mirrored package with a waiting time of its own. */
+export interface PackageCooldown {
+    ecosystem: Ecosystem;
+    name: string;
+    days: number;
+    url: string;
 }
 
 export interface RegistryInfo {

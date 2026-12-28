@@ -57,7 +57,7 @@ final class NpmMirror extends Mirror
     {
         $directory = $package->directory();
         $file = $directory.'/client.json';
-        $key = sha1(implode('|', [$package->revision, $policy->revision, intdiv(time(), 300), url('/'), Scanner::VERSION]));
+        $key = sha1(implode('|', [$package->revision, $policy->revision, intdiv(now()->getTimestamp(), 300), url('/'), Scanner::VERSION]));
 
         if (@file_get_contents($file.'.key') === $key && is_file($file)) {
             return $file;

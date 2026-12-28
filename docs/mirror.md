@@ -2,7 +2,7 @@
 
 Hub stands between your projects and the public registries, packagist.org and registry.npmjs.org. It works as a **proxy**: Composer and npm ask Hub, and Hub asks the public registry when it has to. And it keeps a **mirror**: what was asked for once is stored on your server and served from there.
 
-No version reaches a developer or a server before the [rules](#the-rules) allowed it and its archive was [scanned](#the-scan). To send a project through it, [point Composer and npm at Hub](packages.md#using-the-registry).
+No version reaches a developer or a server before the [rules](#the-rules) allowed it and its archive was [scanned](#the-scan). To send a project through it, [point Composer and npm at Hub](packages.md#using-the-registry). A new release [waits three days](#the-waiting-time), and an administrator can change that for each package, or send a package [around the mirror](#direct-packages).
 
 ![The Packages page of Hub: the mirrored packages with the versions stored, their installs and their state](img/shots/packages-1080.webp)
 
@@ -58,13 +58,31 @@ A version is in one of three states: **served**, **waiting** (it will be served,
 | Security advisories | Refuse from high | A version a published advisory of this severity, or worse, applies to is refused. Lower ones are shown on the page of the package. |
 | npm install scripts | Serve and label | With **Refuse unless trusted**, npm packages that run a script when they are installed are refused, except the trusted names. |
 | Development versions | Served | Branches of Composer packages (`dev-main`). The waiting time cannot apply to something that moves with every commit; their archives are scanned like the others. |
-| Waiting time for new releases | 3 days | A version is served this many days after it was published. Trusted names skip it. |
+| Waiting time for new releases | 3 days | A version is served this many days after it was published. Trusted names skip it, and a package can have [a number of its own](#a-package-that-waits-more-less-or-not-at-all). |
 
-### Why a waiting time
+None of them applies to a [direct package](#direct-packages), except the blocked names.
+
+### The waiting time
 
 Most poisoned releases are found and removed within hours or days: somebody notices, the registry takes the version down. A project that installs a release the day it comes out is the one that gets hurt. With a waiting time, your projects never install a version in its first days, and you lose nothing but those days. When a release fixes something you need today, an administrator approves that version.
 
-For Composer the clock starts when Packagist first saw the release, not at the date written in the tag, which its author chooses.
+For Composer the clock starts when Packagist first saw the release, not at the date written in the tag, which its author chooses. For npm it starts when the registry received the version. A version the registry gives no date for does not wait: there is nothing to count from.
+
+#### A package that waits more, less or not at all
+
+The rule is the same for every package until an administrator says otherwise. The page of a mirrored package has **Waiting time for new releases**, with three answers:
+
+| Choice | What happens |
+| --- | --- |
+| **As the rules say** | The number of days of the server, or none if the name is on the trusted list. Every package starts like this. |
+| **No waiting for this package** | A new release is served as soon as Hub sees it. For a package whose fixes you want the same day. |
+| **Its own number of days** | From 1 to 90. For a package that worries you more than the others. |
+
+The number of the package wins over the rule of the server and over the trusted names. The other rules go on: a release that does not wait is still scanned, and refused if it has a finding or an advisory.
+
+A higher number also applies to what is out already. A release that was served and is younger than the new number waits again, and a lock file that names it does not install until then.
+
+Everybody sees how long a package waits and who decided it, in its history and in the [security log](security.md#the-security-log). **Packages › Rules** lists the packages that have a number of their own. The number belongs to the mirror: if you delete the mirror, the package starts again from the rules.
 
 ### What the default rules do to an existing project
 
@@ -72,12 +90,13 @@ The first `composer install` through Hub can fail on a version your lock file na
 
 ### Names
 
-Four lists, one name per line. A star stands for anything: `spatie/*` is every Composer package of that vendor, `@acme/*` every npm package of that scope, `esbuild` one npm package.
+Five lists, one name per line. A star stands for anything: `spatie/*` is every Composer package of that vendor, `@acme/*` every npm package of that scope, `esbuild` one npm package.
 
 | List | What it means |
 | --- | --- |
 | **Reserved** | Your own names. Hub never asks a public registry for them. See below. |
 | **Trusted** | Public packages that skip the waiting time and the rule about install scripts. Advisories and the scan still apply. |
+| **Direct** | Public packages that go around the mirror. [See below](#direct-packages). |
 | **Blocked** | Public packages that are never served. |
 | **Allowed only** | Empty: any public package can be mirrored. With names: only those. |
 
@@ -86,6 +105,29 @@ Four lists, one name per line. A star stands for anything: `spatie/*` is every C
 If your packages are called `acme/shop-sdk` and `@acme/ui-kit`, anybody can publish a public package called `acme/billing-client` with a very high version number, and a project that asks both a private and a public registry may install the stranger's one. This is called dependency confusion.
 
 Hub closes it in two ways. A name that exists as a private package is always answered with the private package, and never looked up in public, whoever asks, a member of its project or not. And the names on the reserved list are never looked up in public at all, also the ones you have not published yet. Reserve your vendor and your scope: `acme/*` and `@acme/*`.
+
+### Direct packages
+
+A name on the **Direct** list, under **Packages › Rules**, does not go through the proxy: Composer and npm download the package from the public registry, as if Hub were not there. The project changes nothing in its `composer.json` or `.npmrc`.
+
+It is for the packages the mirror is of no use for: one with archives of hundreds of megabytes, one with a release a day that you follow closely, one from an author you trust as much as yourself.
+
+What you give up, for those names:
+
+- **The rules.** No waiting time, no scan, no malware list, and an advisory does not hold a version back. A version you blocked or approved by hand is not looked at either.
+- **The copy.** If the public registry is down, or a release disappears from it, the install fails.
+- **The history.** Hub does not know who installs what.
+
+What stays:
+
+- **Reserved and blocked names never go direct**, whatever the list says, and neither does a private package or a mirror an administrator blocked.
+- **`composer audit` and `npm audit`** answer for these packages too.
+- **The lock files you have.** One written while the package was mirrored names Hub as the address, and Hub sends the client on to the public archive.
+- **Your token.** Composer, npm and pnpm do not pass it on to the public registry.
+
+The machines that install need to reach the public registries: `repo.packagist.org` and the code host, usually GitHub, or `registry.npmjs.org`. Composer writes the public address in the lock file. npm keeps writing the address of Hub, which forwards it.
+
+A package that was mirrored before keeps its page, marked **Direct**, with the archives stored until then. Take the name off the list and the mirror and its rules are back at the next install.
 
 ## The scan
 
@@ -112,7 +154,7 @@ It is a reader of patterns, not an antivirus and not a review. Somebody who writ
 
 ## Administrators
 
-The rules belong to the whole server, so changing them is not a matter of a role in a project. Administrators can change the rules, approve and block versions and packages, sync a mirror now, and delete one.
+The rules belong to the whole server, so changing them is not a matter of a role in a project. Administrators can change the rules and the lists of names, give a package its own waiting time, approve and block versions and packages, sync a mirror now, and delete one.
 
 The first account of a server is an administrator. To give the right to somebody else, or to take it away:
 
@@ -126,4 +168,4 @@ The last line lists them. `hub:make-user --admin` creates an account that is one
 
 ## History
 
-The page of a package keeps the list of what happened to it: who asked for it first, every download that was refused and why (once an hour for the same version, however many times a client retries), every version the scan flagged, every change upstream, every approval and block with its note and its author.
+The page of a package keeps the list of what happened to it: who asked for it first, every download that was refused and why (once an hour for the same version, however many times a client retries), every version the scan flagged, every change upstream, every approval and block with its note and its author, every change of its waiting time.

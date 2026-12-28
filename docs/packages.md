@@ -107,7 +107,7 @@ A version is published once: sending `1.2.0` again is refused, as on the public 
 
 ## Mirrored packages
 
-Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a public package: a project asks for it, Hub copies it to your server, checks it, and serves it from there from then on. [Mirror and proxy](mirror.md) has how that goes, the rules that decide which versions are served, and the scan of every archive.
+Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a public package: a project asks for it, Hub copies it to your server, checks it, and serves it from there from then on. A new release is served [three days after it was published](mirror.md#the-waiting-time), unless an administrator changed that for the server or for the package, and a package can also [go around the proxy](mirror.md#direct-packages). [Mirror and proxy](mirror.md) has how that goes, the rules that decide which versions are served, and the scan of every archive.
 
 ## Who can do what
 
@@ -117,7 +117,7 @@ Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a pu
 | Install mirrored packages | Yes | Yes | Yes | Yes |
 | Publish an npm package into the project | | Yes | Yes | |
 | Publish a repository as a Composer package, remove a package or a version | | | Yes | |
-| Approve or block versions, change the rules, delete a mirror | | | | Yes |
+| Approve or block versions, change the rules, the waiting times and the direct list, delete a mirror | | | | Yes |
 
 Any account of the server can install mirrored packages and see the Packages pages, with or without a project.
 

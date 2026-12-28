@@ -44,6 +44,9 @@ class SyncPackages extends Command
         $total = 0;
 
         $query->orderBy('id')->chunkById(100, function ($packages) use ($registry, $advisories, $policy, &$failed, &$total) {
+            // A direct package is not served from its mirror: nobody would read the news.
+            $packages = $packages->reject(fn (Package $package) => $policy->isDirect($package->name));
+
             foreach ($packages as $package) {
                 $total++;
                 $registry->mirror($package->ecosystem)->refresh($package, force: true);

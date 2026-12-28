@@ -23,6 +23,21 @@ final class Registry
     }
 
     /**
+     * Whether a client is sent to the public registry for a name. A package
+     * of this server, and one an administrator blocked, never go that way.
+     */
+    public function isDirect(Ecosystem $ecosystem, string $name, Policy $policy): bool
+    {
+        if (! $policy->isDirect($name) || ! $policy->mirrors($ecosystem) || ! $ecosystem->accepts($name)) {
+            return false;
+        }
+
+        $package = Package::named($ecosystem, $name);
+
+        return $package === null || ($package->isMirror() && $package->status !== Package::BLOCKED);
+    }
+
+    /**
      * The package a user gets under a name. A private package always wins,
      * and a private or reserved name is never looked up on the public
      * registry, whoever asks: that is what stops a stranger from publishing

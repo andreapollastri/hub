@@ -147,11 +147,13 @@ To hub.example.com:acme-shop/shop-api.git
 
  A repository with a composer.json is a private package: its tags are the versions
 
- New releases wait three days, where most poisoned ones are found and removed
+ New releases wait three days, where most poisoned ones are found and removed; a package can wait more, less or not at all
 
  Known advisories and the malware list of Packagist refuse a version; an administrator can approve one, with a note
 
  Reserved names are never looked up in public: no dependency confusion
+
+ A direct list, kept by administrators, for the packages that go around the mirror
 
  What was stored is what is served, even if the tag moves upstream
 
@@ -368,7 +370,7 @@ SecretsValues the pipelines of a project need, stored encrypted and never shown 
 Two-factor and passkeysA code after the password, or a fingerprint in place of both. A Hub can ask everybody for one.Security
 Security logWho signed in, pushed, cloned, made a token or changed a role, when and from where.Security
 Private packagesA Composer repository and an npm registry on your server. A repository with a composer.json is a package, its tags the versions; npm packages are sent with npm publish.Packages
-Mirror and proxy of the public registriesComposer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served.Mirror and proxy
+Mirror and proxy of the public registriesComposer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct.Mirror and proxy
 WebhooksHub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub.Webhooks and deploy tokens
 Deploy tokensA key for a server: it reads one repository and nothing else.Webhooks and deploy tokens
 APIProjects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.API
@@ -1086,7 +1088,7 @@ A version is published once: sending 1.2.0 again is refused, as on the public re
 
 Mirrored packages
 
-Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a public package: a project asks for it, Hub copies it to your server, checks it, and serves it from there from then on. Mirror and proxy has how that goes, the rules that decide which versions are served, and the scan of every archive.
+Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a public package: a project asks for it, Hub copies it to your server, checks it, and serves it from there from then on. A new release is served three days after it was published, unless an administrator changed that for the server or for the package, and a package can also go around the proxy. Mirror and proxy has how that goes, the rules that decide which versions are served, and the scan of every archive.
 
 Who can do what
 
@@ -1095,7 +1097,7 @@ Install the private packages of the projectYesYesYes
 Install mirrored packagesYesYesYesYes
 Publish an npm package into the projectYesYes
 Publish a repository as a Composer package, remove a package or a versionYes
-Approve or block versions, change the rules, delete a mirrorYes
+Approve or block versions, change the rules, the waiting times and the direct list, delete a mirrorYes
 
 Any account of the server can install mirrored packages and see the Packages pages, with or without a project.
 
@@ -1133,7 +1135,7 @@ Composer and npm ask Hub instead of Packagist and npm: public packages are copie
 
 Hub stands between your projects and the public registries, packagist.org and registry.npmjs.org. It works as a proxy: Composer and npm ask Hub, and Hub asks the public registry when it has to. And it keeps a mirror: what was asked for once is stored on your server and served from there.
 
-No version reaches a developer or a server before the rules allowed it and its archive was scanned. To send a project through it, point Composer and npm at Hub.
+No version reaches a developer or a server before the rules allowed it and its archive was scanned. To send a project through it, point Composer and npm at Hub. A new release waits three days, and an administrator can change that for each package, or send a package around the mirror.
 
 How a package gets here
 
@@ -1184,13 +1186,30 @@ The archive scanRefuse from highA version whose archive has a finding of this se
 Security advisoriesRefuse from highA version a published advisory of this severity, or worse, applies to is refused. Lower ones are shown on the page of the package.
 npm install scriptsServe and labelWith Refuse unless trusted, npm packages that run a script when they are installed are refused, except the trusted names.
 Development versionsServedBranches of Composer packages (dev-main). The waiting time cannot apply to something that moves with every commit; their archives are scanned like the others.
-Waiting time for new releases3 daysA version is served this many days after it was published. Trusted names skip it.
+Waiting time for new releases3 daysA version is served this many days after it was published. Trusted names skip it, and a package can have a number of its own.
 
-Why a waiting time
+None of them applies to a direct package, except the blocked names.
+
+The waiting time
 
 Most poisoned releases are found and removed within hours or days: somebody notices, the registry takes the version down. A project that installs a release the day it comes out is the one that gets hurt. With a waiting time, your projects never install a version in its first days, and you lose nothing but those days. When a release fixes something you need today, an administrator approves that version.
 
-For Composer the clock starts when Packagist first saw the release, not at the date written in the tag, which its author chooses.
+For Composer the clock starts when Packagist first saw the release, not at the date written in the tag, which its author chooses. For npm it starts when the registry received the version. A version the registry gives no date for does not wait: there is nothing to count from.
+
+A package that waits more, less or not at all
+
+The rule is the same for every package until an administrator says otherwise. The page of a mirrored package has Waiting time for new releases, with three answers:
+
+ChoiceWhat happens
+As the rules sayThe number of days of the server, or none if the name is on the trusted list. Every package starts like this.
+No waiting for this packageA new release is served as soon as Hub sees it. For a package whose fixes you want the same day.
+Its own number of daysFrom 1 to 90. For a package that worries you more than the others.
+
+The number of the package wins over the rule of the server and over the trusted names. The other rules go on: a release that does not wait is still scanned, and refused if it has a finding or an advisory.
+
+A higher number also applies to what is out already. A release that was served and is younger than the new number waits again, and a lock file that names it does not install until then.
+
+Everybody sees how long a package waits and who decided it, in its history and in the security log. Packages › Rules lists the packages that have a number of their own. The number belongs to the mirror: if you delete the mirror, the package starts again from the rules.
 
 What the default rules do to an existing project
 
@@ -1198,11 +1217,12 @@ The first composer install through Hub can fail on a version your lock file name
 
 Names
 
-Four lists, one name per line. A star stands for anything: spatie/* is every Composer package of that vendor, @acme/* every npm package of that scope, esbuild one npm package.
+Five lists, one name per line. A star stands for anything: spatie/* is every Composer package of that vendor, @acme/* every npm package of that scope, esbuild one npm package.
 
 ListWhat it means
 ReservedYour own names. Hub never asks a public registry for them. See below.
 TrustedPublic packages that skip the waiting time and the rule about install scripts. Advisories and the scan still apply.
+DirectPublic packages that go around the mirror. See below.
 BlockedPublic packages that are never served.
 Allowed onlyEmpty: any public package can be mirrored. With names: only those.
 
@@ -1211,6 +1231,29 @@ Reserved names and dependency confusion
 If your packages are called acme/shop-sdk and @acme/ui-kit, anybody can publish a public package called acme/billing-client with a very high version number, and a project that asks both a private and a public registry may install the stranger's one. This is called dependency confusion.
 
 Hub closes it in two ways. A name that exists as a private package is always answered with the private package, and never looked up in public, whoever asks, a member of its project or not. And the names on the reserved list are never looked up in public at all, also the ones you have not published yet. Reserve your vendor and your scope: acme/* and @acme/*.
+
+Direct packages
+
+A name on the Direct list, under Packages › Rules, does not go through the proxy: Composer and npm download the package from the public registry, as if Hub were not there. The project changes nothing in its composer.json or .npmrc.
+
+It is for the packages the mirror is of no use for: one with archives of hundreds of megabytes, one with a release a day that you follow closely, one from an author you trust as much as yourself.
+
+What you give up, for those names:
+
+The rules. No waiting time, no scan, no malware list, and an advisory does not hold a version back. A version you blocked or approved by hand is not looked at either.
+The copy. If the public registry is down, or a release disappears from it, the install fails.
+The history. Hub does not know who installs what.
+
+What stays:
+
+Reserved and blocked names never go direct, whatever the list says, and neither does a private package or a mirror an administrator blocked.
+composer audit and npm audit answer for these packages too.
+The lock files you have. One written while the package was mirrored names Hub as the address, and Hub sends the client on to the public archive.
+Your token. Composer, npm and pnpm do not pass it on to the public registry.
+
+The machines that install need to reach the public registries: repo.packagist.org and the code host, usually GitHub, or registry.npmjs.org. Composer writes the public address in the lock file. npm keeps writing the address of Hub, which forwards it.
+
+A package that was mirrored before keeps its page, marked Direct, with the archives stored until then. Take the name off the list and the mirror and its rules are back at the next install.
 
 The scan
 
@@ -1234,7 +1277,7 @@ It is a reader of patterns, not an antivirus and not a review. Somebody who writ
 
 Administrators
 
-The rules belong to the whole server, so changing them is not a matter of a role in a project. Administrators can change the rules, approve and block versions and packages, sync a mirror now, and delete one.
+The rules belong to the whole server, so changing them is not a matter of a role in a project. Administrators can change the rules and the lists of names, give a package its own waiting time, approve and block versions and packages, sync a mirror now, and delete one.
 
 The first account of a server is an administrator. To give the right to somebody else, or to take it away:
 
@@ -1247,7 +1290,7 @@ The last line lists them. hub:make-user --admin creates an account that is one.
 
 History
 
-The page of a package keeps the list of what happened to it: who asked for it first, every download that was refused and why (once an hour for the same version, however many times a client retries), every version the scan flagged, every change upstream, every approval and block with its note and its author.
+The page of a package keeps the list of what happened to it: who asked for it first, every download that was refused and why (once an hour for the same version, however many times a client retries), every version the scan flagged, every change upstream, every approval and block with its note and its author, every change of its waiting time.
 
 ---
 
@@ -1992,7 +2035,8 @@ Nothing is served without a token, and a private package only to the members of 
 Private names never leave. A name that is a private package, or that is on the reserved list, is never looked up on a public registry, and npm audit is passed on without it. Publishing a public package under one of your names does nothing to your projects.
 One way in. The metadata Hub serves for a public package points at Hub alone, without the address of its source repository, so a version Hub refuses cannot be fetched around it.
 What is served is what was checked. An archive is stored with its SHA-256 the first time it is installed, and that file is the one served from then on. npm archives are compared with the checksum of the registry before they are stored. A release that changes upstream afterwards is flagged, not followed.
-New releases wait, three days unless you change it; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the scanner before it is served.
+New releases wait, three days unless an administrator changes it, for the server or for one package; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the scanner before it is served.
+The direct list is a hole you open yourself. The names on it go around the mirror and all these checks. It starts empty, only administrators change it, every change is in the security log, and a reserved name never goes that way.
 The scanner reads, it does not run. Archives are never unpacked to disk and nothing in them is executed on the server: a file name that tries to leave its directory is a finding, not a file.
 What Hub fetches. The address of an archive comes from the metadata of a package, which its author writes. Hub connects only over HTTPS and only to public addresses, and checks every redirect the same way, so a package cannot make your server read from its own network.
 Who decides. Only administrators change the rules or approve a version the rules refuse, and each of those is written in the history of the registry with their name and their note.
@@ -2108,7 +2152,7 @@ A security log of accounts, projects and code, for each person, each project and
 Updates by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
 Backups every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
 Private packages for Composer and npm: a repository with a composer.json is a Composer package, npm packages arrive with npm publish
-A mirror of Packagist and npm, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
+A mirror of Packagist and npm, filled on demand, with rules: a waiting time for new releases that each package can change, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals, and a list of the packages that go around it
 
 All of it is covered by tests, the Git transport, the pipelines and the registry included.
 
@@ -2296,6 +2340,11 @@ What changes in Hub, release by release. A version is a tag, 1.2.3, and the file
 The numbers follow Semantic Versioning. The first one grows when an update asks something of you: a step by hand on the server, or a change in a .hub.yml, in a script that uses the API or in a hub-admin command. The second one grows with new features, the third one with fixes.
 
 Unreleased
+
+Packages
+
+A waiting time for each package. A new release still waits three days, or what the rules say; on the page of a mirrored package an administrator can now give it its own number of days, or no waiting at all. The rules list the packages that have one.
+Direct packages. The names on a new list in the rules go around the mirror: Composer and npm download them from the public registry, and nothing is changed in the projects. Reserved and blocked names never do.
 
 Docs
 

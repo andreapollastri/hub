@@ -52,6 +52,7 @@ function rulesSummary(rules: PackageRules): string[] {
         rules.advisories === 'off' ? 'Advisories do not block' : `Advisories block from ${rules.advisories}`,
         rules.scan === 'off' ? 'Scan findings do not block' : `Scan findings block from ${rules.scan}`,
         rules.new_packages === 'review' ? 'New packages wait for an administrator' : 'New packages are mirrored on first request',
+        ...(rules.direct.length > 0 ? [`${plural(rules.direct.length, 'name goes', 'names go')} direct, without these rules`] : []),
     ];
 }
 

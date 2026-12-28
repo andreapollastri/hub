@@ -23,7 +23,7 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **[Updates](updates.md)** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
 - **[Backups](backups.md)** every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
 - **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`
-- **A [mirror](mirror.md) of Packagist and npm**, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
+- **A [mirror](mirror.md) of Packagist and npm**, filled on demand, with rules: a waiting time for new releases that each package can change, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals, and a list of the packages that go around it
 
 All of it is covered by tests, the Git transport, the pipelines and the registry included.
 

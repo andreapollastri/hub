@@ -60,6 +60,10 @@ final class PolicyEngine
             return array_map(fn () => $whole, $versions);
         }
 
+        if ($whole?->code === 'direct') {
+            return array_map(fn () => $whole, $versions);
+        }
+
         $query = $package->versions();
         $rows = (count($versions) === 1 ? $query->where('version', (string) array_key_first($versions)) : $query)
             ->get(['id', 'version', 'decision', 'decided_by', 'risk'])->keyBy('version');
@@ -67,6 +71,7 @@ final class PolicyEngine
         $advisories = $package->advisories()->get()->sortByDesc(fn (PackageAdvisory $advisory) => Severity::rank($advisory->severity))->values();
         $titles = $this->findingTitles($rows);
         $trusted = $this->policy->isTrusted($package->name);
+        $cooldown = $this->policy->cooldownOf($package);
         $flagged = $package->ecosystem === Ecosystem::Composer ? $this->malware($package->name) : null;
         $verdicts = [];
 
@@ -78,7 +83,7 @@ final class PolicyEngine
                 $row?->decision === PackageVersion::BLOCKED => Verdict::blocked('decision', 'Blocked by an administrator'),
                 $row?->decision === PackageVersion::APPROVED => Verdict::allowed('approved', 'Approved by an administrator'),
                 $whole !== null => $whole,
-                default => $this->rules($package, $version, $info, $row, $advisories, $titles, $trusted, $flagged),
+                default => $this->rules($package, $version, $info, $row, $advisories, $titles, $trusted, $cooldown, $flagged),
             };
         }
 
@@ -107,6 +112,7 @@ final class PolicyEngine
         return match (true) {
             $package->status === Package::BLOCKED => Verdict::blocked('package', 'The package is blocked by an administrator'),
             $this->policy->isDenied($package->name) => Verdict::blocked('denied', 'The package is on the list of blocked names'),
+            $this->policy->isDirect($package->name) => Verdict::allowed('direct', 'Direct: from the public registry, without the rules'),
             ! $this->policy->admits($package->ecosystem, $package->name) => Verdict::blocked('not-allowed', 'The package is not on the list of allowed names'),
             $package->status === Package::REQUESTED => Verdict::held('review', 'Waiting for an administrator to approve the package'),
             default => null,
@@ -118,7 +124,7 @@ final class PolicyEngine
      * @param  Collection<int, PackageAdvisory>  $advisories
      * @param  array<int, string>  $titles
      */
-    private function rules(Package $package, string $version, array $info, ?PackageVersion $row, Collection $advisories, array $titles, bool $trusted, ?string $flagged): Verdict
+    private function rules(Package $package, string $version, array $info, ?PackageVersion $row, Collection $advisories, array $titles, bool $trusted, int $cooldown, ?string $flagged): Verdict
     {
         if ($flagged !== null && $this->affects(Ecosystem::Composer, $version, $flagged)) {
             return Verdict::blocked('malware', 'Reported as malware on Packagist');
@@ -142,10 +148,10 @@ final class PolicyEngine
             return $this->policy->devVersions ? Verdict::allowed() : Verdict::blocked('dev', 'Development versions are turned off');
         }
 
-        if ($this->policy->cooldownDays > 0 && ! $trusted && $info['released'] !== null) {
-            $until = $info['released'] + $this->policy->cooldownDays * 86400;
+        if ($cooldown > 0 && $info['released'] !== null) {
+            $until = $info['released'] + $cooldown * 86400;
 
-            if ($until > time()) {
+            if ($until > now()->getTimestamp()) {
                 return Verdict::held('cooldown', 'New release: served from '.gmdate('j M Y, H:i', $until).' UTC');
             }
         }

@@ -34,6 +34,7 @@ class Package extends Model
         return [
             'ecosystem' => Ecosystem::class,
             'tags' => 'array',
+            'cooldown_days' => 'integer',
             'checked_at' => 'datetime',
             'changed_at' => 'datetime',
             'advisories_at' => 'datetime',
