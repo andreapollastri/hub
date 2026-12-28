@@ -14,7 +14,7 @@ It lives beside the application, on `main`.
 | `readme-pages.php` | **The docs.** The `## ` sections of `README.md` are pages, and so are the files of `docs/` (`git.md`, `webhooks.md`, `api.md`, `production.md`, `security.md`, `roadmap.md`, `cipi.md`) and `CHANGELOG.md`: one text to keep right. The map at the top says which section or file goes to which address |
 | `partials/layout.php` | The shell of every page: head and SEO, header, docs sidebar and table of contents, footer with the family, search |
 | `helpers.php` | `shot()`, `clips()`, `term()`, `install_player()`, `code()`, `callout()`, `table()`, `cards()`, `icon()`, `logo()`, the addresses of the screenshots (`shot_url()`) and the order of the docs (`nav_sections()`) |
-| `family.php` | The products of the family, scrolling in the footer — the same band on every site of the family, here with Hub added |
+| `family.php` | The products of the family, scrolling in the footer — the same band on every site of the family |
 | `clips.php` | The clips: short scenes over the real screenshots — a camera that pans and zooms, a cursor that clicks, a caption |
 | `install-steps.php` | The installation step by step, for the terminal of the home page |
 | `legacy.json` | Old anchors of the home page and the page each one lives on now (none yet) |
@@ -93,6 +93,6 @@ of `helpers.php`; `docs_clip()` adds the interactive clip of a page of the docs 
 
 ## The family band
 
-`family.php` has Hub in it. The other sites of the family do not know Hub yet: to show it there, copy this file to
-their `tools/docs-site/` and build them. With twelve products the row of tabs needs `minmax(84px, 1fr)` instead of
-`minmax(92px, 1fr)` in `.family-tabs` (`assets/site.css`), or the last tab wraps.
+`family.php` is the same file on every site of the family, fourteen products in two rows of seven. To add one, change it
+here, copy it to the others and build each of them; with another number of products, change `repeat(7, …)` in
+`.family-tabs` (`assets/site.css`), or the last row stays short.
