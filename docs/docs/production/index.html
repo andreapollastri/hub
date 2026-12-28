@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Hub — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><path class="logo-fg" d="M9.5 8h3.6v6.4h5.8V8h3.6v16h-3.6v-6.5h-5.8V24H9.5z"/></svg><span>Hub</span><span class="ver">preview</span></a>
+    <a class="brand" href="/" aria-label="Hub — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><path class="logo-fg" d="M9.5 8h3.6v6.4h5.8V8h3.6v16h-3.6v-6.5h-5.8V24H9.5z"/></svg><span>Hub</span><span class="ver">v1.0.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/git/">Clone and push</a><a href="/docs/projects/">Roles</a><a href="/docs/security/">Security</a><a href="/docs/roadmap/">Roadmap</a>    </nav>
     <div class="header-actions">
@@ -59,7 +59,7 @@
           <h5>Run</h5>
       <ul><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/production/" aria-current="page">Production</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/testing/">Testing</a></li></ul>
           <h5>Project</h5>
-      <ul><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
+      <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
   <main id="main" class="docs-main">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Run</span></nav>
@@ -81,7 +81,8 @@
 <h2 id="the-two-channels">The two channels<a class="anchor" href="#the-two-channels" aria-label="Link to this section">#</a></h2>
 <ul><li><strong>stable</strong>, the default, follows the releases: the tags such as <code>1.2.3</code> or <code>v1.2.3</code>. A tag with something after the numbers, such as <code>1.3.0-rc.1</code>, is not one of them.</li><li><strong>beta</strong> follows the head of the <code>main</code> branch: every commit, the night after it lands and before it is part of a release.</li></ul>
 <p>An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. <code>--force</code> does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.</p>
-<p>As long as Hub has no release, a new server on stable is installed from <code>main</code> and stays on that commit until there is one. A server installed before the channels existed takes <code>main</code> one last time with its next <code>hub-admin update</code>, then follows stable, with the update of every night on.</p>
+<p>What each release brings is in the <a href="https://github.com/andreapollastri/hub/blob/main/../CHANGELOG.md">changelog</a>, which the page links too. The version that runs is under the name of Hub, at the top of the menu.</p>
+<p>A server installed before the channels existed takes <code>main</code> one last time with its next <code>hub-admin update</code>, then follows stable, with the update of every night on. A repository without releases, such as a fork, works too: on stable, Hub is installed from its <code>main</code> branch and stays on that commit until there is one.</p>
 <h2 id="what-an-update-does">What an update does<a class="anchor" href="#what-an-update-does" aria-label="Link to this section">#</a></h2>
 <p>It makes a backup first (the one of 03:17 will do for the update of the same night). Then the new version is built aside, in <code>/opt/hub/next</code>, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code in place, migrate the database, write the configuration of nginx and PHP-FPM again and reload them. A clone or a push that is running at that moment is cut off and has to be repeated. The runner of the pipelines starts again with the new code: a pipeline that is running is stopped and marked as failed, to be run again.</p>
 <p>Before Hub opens again, the new version has to answer its health check. If it does not, or if any step of the switch fails, the previous version comes back with its database as it was, and the page and <code>hub-admin update status</code> say what went wrong. An update cut short by a restart of the server is made good by the next one.</p>
@@ -224,7 +225,7 @@ tar <span class="f">-czf</span> /var/backups/hub/repositories.tar.gz -C storage/
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
-      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/hub/tree/main">GitHub</a></li><li><a href="/preview/">Design preview</a></li><li><a href="https://github.com/andreapollastri/hub/issues">Issues</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/hub/tree/main">GitHub</a></li><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/preview/">Design preview</a></li><li><a href="https://github.com/andreapollastri/hub/issues">Issues</a></li></ul></div>
     </div>
     <div class="footer-bottom"><span>© 2026 Andrea Pollastri · Open source</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
   </div>

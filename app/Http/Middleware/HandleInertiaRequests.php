@@ -42,6 +42,8 @@ class HandleInertiaRequests extends Middleware
         return array_merge(parent::share($request), [
             ...parent::share($request),
             'name' => config('app.name'),
+            // For whoever is signed in: a visitor has no reason to know which release this is.
+            'version' => $request->user() ? config('app.version') : null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),

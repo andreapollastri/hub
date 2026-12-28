@@ -25,6 +25,8 @@ export interface NavItem {
 
 export interface SharedData {
     name: string;
+    /** The release of this Hub, for whoever is signed in. */
+    version: string | null;
     quote: { message: string; author: string };
     auth: Auth;
     has_ssh_keys: boolean;

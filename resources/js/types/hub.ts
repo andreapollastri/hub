@@ -310,6 +310,8 @@ export interface UpdatesInfo {
     installed: Build | null;
     newest: Build | null;
     available: string | null;
+    /** The changelog, in the repository Hub is installed from. */
+    changelog: string | null;
     waiting: string | null;
     checked_at: number | null;
     running: boolean;

@@ -45,6 +45,7 @@ class Updates
             'installed' => $this->build('current'),
             'newest' => $this->build($this->text('channel') === 'beta' ? 'main' : 'latest'),
             'available' => ($state['update_available'] ?? false) === true ? $this->text('target') : null,
+            'changelog' => $this->page('/blob/HEAD/CHANGELOG.md'),
             'waiting' => $this->waiting(),
             'checked_at' => HubAdmin::time($state['checked_at'] ?? null),
             'running' => $running,
@@ -103,10 +104,17 @@ class Updates
             return null;
         }
 
-        $repository = $this->text('repository') ?? '';
         $page = preg_match('/-([0-9a-f]{7})$/', $name, $commit) === 1 ? '/commit/'.$commit[1] : '/releases/tag/'.$name;
 
-        return ['name' => $name, 'url' => str_starts_with($repository, 'https://') ? $repository.$page : null];
+        return ['name' => $name, 'url' => $this->page($page)];
+    }
+
+    /** A page of the repository Hub is installed from, when it has pages. */
+    private function page(string $path): ?string
+    {
+        $repository = $this->text('repository') ?? '';
+
+        return str_starts_with($repository, 'https://') ? $repository.$path : null;
     }
 
     private function text(string $key): ?string

@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Hub — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><path class="logo-fg" d="M9.5 8h3.6v6.4h5.8V8h3.6v16h-3.6v-6.5h-5.8V24H9.5z"/></svg><span>Hub</span><span class="ver">preview</span></a>
+    <a class="brand" href="/" aria-label="Hub — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><path class="logo-fg" d="M9.5 8h3.6v6.4h5.8V8h3.6v16h-3.6v-6.5h-5.8V24H9.5z"/></svg><span>Hub</span><span class="ver">v1.0.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/installation/">Install</a><a href="/docs/git/">Clone and push</a><a href="/docs/projects/">Roles</a><a href="/docs/security/">Security</a><a href="/docs/roadmap/">Roadmap</a>    </nav>
     <div class="header-actions">
@@ -59,7 +59,7 @@
           <h5>Run</h5>
       <ul><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/testing/" aria-current="page">Testing</a></li></ul>
           <h5>Project</h5>
-      <ul><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
+      <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
   <main id="main" class="docs-main">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Run</span></nav>
@@ -78,7 +78,7 @@ npx eslint resources/js</code></pre></div>
 <p>The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.</p>
 <p>To try pipelines on your computer without Docker, set <code>HUB_PIPELINES=true</code> and <code>HUB_PIPELINES_EXECUTOR=local</code> in <code>.env</code> and start <code>php artisan queue:work --queue=pipelines</code>. The steps then run on your machine, as you: use it on repositories you trust.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/security/"><small>← Previous</small>Security</a>      <a class="next" href="/docs/roadmap/"><small>Next →</small>Roadmap</a>    </nav>
+      <a class="prev" href="/docs/security/"><small>← Previous</small>Security</a>      <a class="next" href="/docs/changelog/"><small>Next →</small>Changelog</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
         <a class="edit" href="https://github.com/andreapollastri/hub/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
@@ -93,7 +93,7 @@ npx eslint resources/js</code></pre></div>
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
-      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/hub/tree/main">GitHub</a></li><li><a href="/preview/">Design preview</a></li><li><a href="https://github.com/andreapollastri/hub/issues">Issues</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/hub/tree/main">GitHub</a></li><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/preview/">Design preview</a></li><li><a href="https://github.com/andreapollastri/hub/issues">Issues</a></li></ul></div>
     </div>
     <div class="footer-bottom"><span>© 2026 Andrea Pollastri · Open source</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
   </div>

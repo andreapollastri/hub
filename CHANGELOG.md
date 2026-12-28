@@ -1,0 +1,48 @@
+# Changelog
+
+What changes in Hub, release by release. A version is a tag, `1.2.3`, and the file `VERSION` holds the same number. Servers on the stable channel [install it by themselves](docs/production.md#updating) the night after it is pushed.
+
+The numbers follow [Semantic Versioning](https://semver.org/). The first one grows when an update asks something of you: a step by hand on the server, or a change in a `.hub.yml`, in a script that uses the API or in a `hub-admin` command. The second one grows with new features, the third one with fixes.
+
+## 1.0.0 — 2026-12-28
+
+The first release: a private Git platform for PHP teams, on a server you own.
+
+### Projects and code
+
+- **Projects** with four roles: owner, maintainer, developer, reporter.
+- **Repositories** created from the browser and kept as bare Git repositories on the server.
+- **Git over HTTPS** with an access token, and **over SSH** with a key. A token has a level (read only, Git, Git and API) and an expiration, and is stored as a hash.
+- **Code browser** with syntax highlighting and the last commit of every entry, any branch, tag or commit as a **ZIP**, and a **web editor** that commits to the current branch or to a new one.
+
+### Pipelines
+
+- **A `.hub.yml` in the repository**, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job runs in a fresh Docker container.
+- **Secrets** for each project, encrypted and hidden in the logs.
+
+### Packages
+
+- **Private packages** for Composer and npm. A repository with a `composer.json` is a package and its tags are the versions; npm packages arrive with `npm publish`.
+- **A mirror of Packagist and npm**, filled on demand. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served.
+
+### Integrations
+
+- **Webhooks**, signed, in the format of GitHub, on every branch or tag that moves.
+- **Deploy tokens**, which read one repository and nothing else.
+- **An API**, under `/api/v1`, for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens.
+- **Cipi**: a server connected with a token [deploys on every push](docs/cipi.md).
+
+### Security
+
+- **Two-factor authentication** with recovery codes, **passkeys**, and the list of the browsers an account is signed in with. A Hub can ask everybody for a second factor.
+- **A security log** of accounts, projects and code, for each person, each project and the server, with a retention period.
+
+### The server
+
+- **An installer** for Ubuntu 24.04 and 26.04 with nginx, PHP-FPM and the certificate, and `hub-admin` to look after it.
+- **Updates** every night or on request, on the stable or the beta channel. The previous version and its database come back if the new one does not work.
+- **Backups** every night on the server and, encrypted, to S3 and SFTP: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with `hub-admin restore offsite`.
+
+### If you already have a Hub
+
+A server installed before this release takes one last update by hand, with `sudo hub-admin update`. After that it follows the releases, every night.

@@ -24,8 +24,8 @@ const LICENSE_URL = '';
 $src = __DIR__;
 $root = dirname(__DIR__, 2);
 $out = $root.'/docs';
-// No release yet: without a VERSION file the header says "preview" and nothing carries a version number.
-define('VERSION', is_file($root.'/VERSION') ? trim((string) file_get_contents($root.'/VERSION')) : '');
+// The release the site describes, in its header and on the home page.
+define('VERSION', trim((string) file_get_contents($root.'/VERSION')));
 
 require $src.'/helpers.php';
 
@@ -204,7 +204,7 @@ $llms .= '
 - [Cipi](https://cipi.sh/): servers and deploys for Laravel and PHP, which a push to Hub deploys to
 ';
 file_put_contents($out.'/llms.txt', $llms);
-file_put_contents($out.'/llms-full.txt', preg_replace('/[ \t]+$/m', '', '# Hub'.(VERSION !== '' ? ' '.VERSION : '')." — the documentation\n\nSource: ".SITE."/\n\n".implode("\n\n---\n\n", $full)."\n"));
+file_put_contents($out.'/llms-full.txt', preg_replace('/[ \t]+$/m', '', '# Hub '.VERSION." — the documentation\n\nSource: ".SITE."/\n\n".implode("\n\n---\n\n", $full)."\n"));
 
 file_put_contents($out.'/site.webmanifest', json_encode([
     'name' => 'Hub',

@@ -381,6 +381,7 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Packages/Composer/`, `Npm/` | Private packages: from a repository for Composer, from `npm publish` for npm |
 | `app/Services/Backups/` | The backups to S3 and SFTP: what goes in a zip, what is kept, and how it comes back |
 | `installer/hub-admin`, `app/Services/Server/` | What looks after a server: updates, backups, certificate; and how the web pages ask for them |
+| `VERSION`, `CHANGELOG.md`, `tools/release-notes.sh` | The version of Hub, what each release brought, and the check that they agree |
 | `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |
 
@@ -388,11 +389,19 @@ To change the design preview, edit the parts in `prototype/src/` and run `sh pro
 
 ### Releasing a version
 
-Servers on the stable channel install the newest tag of the form `1.2.3`, the night after it is pushed. Write the same number in a file called `VERSION` at the root of the repository before you tag, because a server refuses a tag that disagrees with it:
+A version is a tag of the form `1.2.3`, and servers on the stable channel install the newest one the night after it is pushed. Two files say what it is: `VERSION` holds the number, which Hub shows under its name, and [CHANGELOG.md](CHANGELOG.md) what it brings.
+
+The numbers follow [Semantic Versioning](https://semver.org/): the first one grows when an update asks something of whoever runs a Hub, the second one with new features, the third one with fixes.
+
+Between two releases, write what changes on `main` in an entry called `## Unreleased`, on top of the changelog. To release, give that entry its number and its date, `## 1.2.3 — 2027-01-31`, and then:
 
 ```sh
 echo 1.2.3 > VERSION
-git add VERSION && git commit -m "Release 1.2.3"
+sh tools/release-notes.sh
+php tools/docs-site/build.php
+git commit -am "Release 1.2.3"
 git tag 1.2.3
 git push origin main 1.2.3
 ```
+
+`tools/release-notes.sh` prints the entry, or says what does not agree between the changelog, `VERSION` and the tag. The [release workflow](.github/workflows/release.yml) runs it again on the tag and publishes the entry as a release on GitHub. A server checks for itself too: it refuses a tag that disagrees with `VERSION`.

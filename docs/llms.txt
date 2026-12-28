@@ -34,6 +34,7 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 
 ## Project
 
+- [Changelog](https://hub.web.ap.it/docs/changelog/): What each release of Hub brought. Servers on the stable channel install them by themselves.
 - [Roadmap](https://hub.web.ap.it/docs/roadmap/): What works today, what comes next, and what is still a design.
 - [Where things live](https://hub.web.ap.it/docs/code-map/): A map of the code, for whoever wants to read or change it.
 

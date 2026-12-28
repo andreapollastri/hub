@@ -90,7 +90,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Hub — home"><?= logo() ?><span>Hub</span><span class="ver"><?= VERSION !== '' ? 'v'.e(VERSION) : 'preview' ?></span></a>
+    <a class="brand" href="/" aria-label="Hub — home"><?= logo() ?><span>Hub</span><span class="ver">v<?= e(VERSION) ?></span></a>
     <nav class="main-nav" aria-label="Main">
       <?php foreach ($header as [$href, $label]): ?><a href="<?= $href ?>"<?= ($href === $path || ($href === '/docs/' && $isDocs && ! in_array($path, array_column($header, 0), true))) ? ' aria-current="page"' : '' ?>><?= e($label) ?></a><?php endforeach ?>
     </nav>
@@ -157,7 +157,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
-      <div><h4>Project</h4><ul><li><a href="<?= REPO ?>/tree/<?= BRANCH ?>">GitHub</a></li><li><a href="/preview/">Design preview</a></li><li><a href="<?= REPO ?>/issues">Issues</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="<?= REPO ?>/tree/<?= BRANCH ?>">GitHub</a></li><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/preview/">Design preview</a></li><li><a href="<?= REPO ?>/issues">Issues</a></li></ul></div>
     </div>
     <div class="footer-bottom"><span>© <?= date('Y') ?> Andrea Pollastri<?= LICENSE_NAME !== '' ? ' · '.e(LICENSE_NAME).' License' : ' · Open source' ?></span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
   </div>

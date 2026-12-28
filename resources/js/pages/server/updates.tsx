@@ -146,6 +146,13 @@ function Managed({ updates, busy, send }: ManagedProps) {
                     <CardContent className="text-muted-foreground grid gap-2 text-sm">
                         <p>{updates.checked_at ? `Checked ${timeAgo(updates.checked_at)}` : 'Never checked'}</p>
                         {updates.waiting && <p className="text-foreground">{updates.waiting}</p>}
+                        {updates.changelog && (
+                            <p>
+                                <a href={updates.changelog} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">
+                                    What changed
+                                </a>
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
 

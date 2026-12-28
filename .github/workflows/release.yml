@@ -1,0 +1,38 @@
+name: release
+
+# A release is a tag such as 1.2.3 (or v1.2.3) whose VERSION file and newest changelog entry say the
+# same: every server on the stable channel installs it the next night. This checks that they do, and
+# writes the entry of the changelog on the page of the release.
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The tag, VERSION and the changelog agree
+        run: sh tools/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GH_REPO="$GITHUB_REPOSITORY"
+          # Already there when the tag was made from the Releases page of GitHub: what somebody wrote there stays
+          if ! written=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body 2> /dev/null); then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Hub ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          elif [ -z "$written" ]; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
