@@ -4,7 +4,16 @@ What changes in Hub, release by release. A version is a tag, `1.2.3`, and the fi
 
 The numbers follow [Semantic Versioning](https://semver.org/). The first one grows when an update asks something of you: a step by hand on the server, or a change in a `.hub.yml`, in a script that uses the API or in a `hub-admin` command. The second one grows with new features, the third one with fixes.
 
-## Unreleased
+## 1.1.0 — 2026-12-29
+
+From the push to production, with the people around it: pull requests, protected branches, scans of your own code, deployments, single sign-on, and an API for all of it.
+
+### To know before updating
+
+- **A push that carries a key or a password is refused**, in every repository. [How to let one through, and how to turn it off](docs/security-scans.md#a-push-with-a-secret-is-refused).
+- **A `deploy:` section in a `.hub.yml`** goes on deploying nothing until an administrator adds its server. From then on it does, and its applications follow a branch of Hub, `hub/<environment>`, that nobody else writes to. Its values are checked now: a file with one that means nothing, such as `approval: maybe`, is refused until it is corrected.
+- **Access tokens for *Git and API*** open the new parts of the everyday work, and nothing of what the pages ask the password for. That takes a new token, for *Everything*.
+- **A new service**, `hub-worker`. The update installs it. Who looks after Hub by hand runs `php artisan hub:worker` as a service: [Production](docs/production.md#by-hand).
 
 ### People, projects and repositories
 
@@ -30,7 +39,7 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 ### Security
 
 - **[Security scans](docs/security-scans.md)** of your own code, with nothing to turn on: keys and passwords, dependencies with a known problem, risky lines of PHP, Blade and JavaScript. After every push to the default branch, every night, and on what a pull request brings.
-- **A push that carries a key is refused**, from now on and in every repository. `git push -o secrets=allow` lets one through, `hub:ignore` on a line says that it is not one, and the Security tab of a repository turns the refusal off.
+- **A push that carries a key is refused.** `git push -o secrets=allow` lets one through, `hub:ignore` on a line says that it is not one, and the Security tab of a repository turns the refusal off.
 - A protected branch can refuse pull requests that bring a problem of high severity or worse.
 - What [Checkpoint](https://checkpoint.web.ap.it/) finds in a pipeline is on the page of the run and next to the lines.
 
@@ -55,7 +64,6 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - By hand: deploy a commit, roll back, pause an environment. What is live, since when and how many commits behind, for one repository and for all of them.
 - The variables of an environment, with the secrets of the project, are written in its `.env`.
 - **Cipi servers**, for administrators: their tokens, and the projects that may deploy there.
-- **To know before updating**: a `.hub.yml` that has a `deploy:` section goes on deploying nothing until an administrator adds its server. From then on it does, and its applications follow a branch of Hub, `hub/<environment>`, that nobody else writes to.
 
 ### A copy on GitHub
 
@@ -65,11 +73,11 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 ### API
 
 - **[Everything the interface does](docs/api.md)**: files and commits, pull requests from the proposal to the merge, protected branches, deployments, security problems, packages and their rules, members, secrets, notifications, and for administrators people, servers, updates and backups.
-- **A new level for access tokens, *Everything***, for what the pages ask the password for: who gets in, what is deleted, the whole server. The tokens for *Git and API* that are there open the new parts of the everyday work and none of this.
+- **A new level for access tokens, *Everything***, for what the pages ask the password for: who gets in, what is deleted, the whole server.
 
 ### The server
 
-- **A worker**, `hub-worker`, does what nobody should wait for: webhooks, mail, and what runs by the clock, such as the copies on GitHub. An update installs it. Who looks after Hub by hand runs `php artisan hub:worker` as a service: [Production](docs/production.md#by-hand).
+- **A worker**, `hub-worker`, does what nobody should wait for: webhooks, mail, and what runs by the clock, such as the copies on GitHub.
 
 ### Packages
 
