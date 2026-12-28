@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Enums\ProjectStack;
+use App\Services\Audit\AuditLog;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -91,14 +93,21 @@ class Project extends Model
     public static function start(User $owner, array $data): self
     {
         $project = self::create($data + ['slug' => self::uniqueSlug($data['name'])]);
-        $project->addMember($owner, ProjectRole::Owner);
+        $project->members()->attach($owner, ['role' => ProjectRole::Owner->value]);
+        app(AuditLog::class)->record(AuditAction::ProjectCreated, $owner, $project);
 
         return $project;
     }
 
     public function addMember(User $user, ProjectRole $role): void
     {
+        $before = $this->roleOf($user);
         $this->members()->syncWithoutDetaching([$user->id => ['role' => $role->value]]);
+
+        if ($before !== $role) {
+            app(AuditLog::class)->record($before === null ? AuditAction::MemberAdded : AuditAction::MemberRoleChanged, auth()->user(), $this,
+                $user->name.': '.($before === null ? '' : $before->value.' → ').$role->value);
+        }
     }
 
     /**

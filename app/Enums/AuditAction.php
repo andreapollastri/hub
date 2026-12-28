@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * What the security log records. The value is stored: rename a case if you
+ * like, never a value.
+ */
+enum AuditAction: string
+{
+    case Registered = 'account.registered';
+    case SignedIn = 'account.signed_in';
+    case SignInFailed = 'account.sign_in_failed';
+    case SignInBlocked = 'account.sign_in_blocked';
+    case SignedOut = 'account.signed_out';
+    case SessionsEnded = 'account.sessions_ended';
+    case PasswordChanged = 'account.password_changed';
+    case PasswordReset = 'account.password_reset';
+    case EmailChanged = 'account.email_changed';
+    case AccountDeleted = 'account.deleted';
+    case TwoFactorEnabled = 'two_factor.enabled';
+    case TwoFactorDisabled = 'two_factor.disabled';
+    case RecoveryCodesRenewed = 'two_factor.recovery_codes_renewed';
+    case RecoveryCodeUsed = 'two_factor.recovery_code_used';
+    case PasskeyAdded = 'passkey.added';
+    case PasskeyRemoved = 'passkey.removed';
+    case TokenCreated = 'token.created';
+    case TokenRevoked = 'token.revoked';
+    case SshKeyAdded = 'ssh_key.added';
+    case SshKeyRemoved = 'ssh_key.removed';
+
+    case ProjectCreated = 'project.created';
+    case MemberAdded = 'member.added';
+    case MemberRoleChanged = 'member.role_changed';
+    case RepositoryCreated = 'repository.created';
+    case SecretSet = 'secret.set';
+    case SecretDeleted = 'secret.deleted';
+    case WebhookAdded = 'webhook.added';
+    case WebhookRemoved = 'webhook.removed';
+    case Pushed = 'code.pushed';
+    case ForcePushed = 'code.force_pushed';
+    case Fetched = 'code.fetched';
+    case Downloaded = 'code.downloaded';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Registered => 'Account created',
+            self::SignedIn => 'Signed in',
+            self::SignInFailed => 'Sign-in failed',
+            self::SignInBlocked => 'Sign-in blocked for a minute',
+            self::SignedOut => 'Signed out',
+            self::SessionsEnded => 'Other browsers signed out',
+            self::PasswordChanged => 'Password changed',
+            self::PasswordReset => 'Password reset',
+            self::EmailChanged => 'Email address changed',
+            self::AccountDeleted => 'Account deleted',
+            self::TwoFactorEnabled => 'Two-factor authentication turned on',
+            self::TwoFactorDisabled => 'Two-factor authentication turned off',
+            self::RecoveryCodesRenewed => 'New recovery codes',
+            self::RecoveryCodeUsed => 'Recovery code used',
+            self::PasskeyAdded => 'Passkey added',
+            self::PasskeyRemoved => 'Passkey removed',
+            self::TokenCreated => 'Access token created',
+            self::TokenRevoked => 'Access token revoked',
+            self::SshKeyAdded => 'SSH key added',
+            self::SshKeyRemoved => 'SSH key removed',
+            self::ProjectCreated => 'Project created',
+            self::MemberAdded => 'Member added',
+            self::MemberRoleChanged => 'Role changed',
+            self::RepositoryCreated => 'Repository created',
+            self::SecretSet => 'Secret set',
+            self::SecretDeleted => 'Secret deleted',
+            self::WebhookAdded => 'Webhook added',
+            self::WebhookRemoved => 'Webhook removed',
+            self::Pushed => 'Pushed',
+            self::ForcePushed => 'Force-pushed or deleted',
+            self::Fetched => 'Cloned or fetched',
+            self::Downloaded => 'Downloaded as a ZIP',
+        };
+    }
+
+    /** The ones worth a second look in a long list. */
+    public function isWarning(): bool
+    {
+        return in_array($this, [
+            self::SignInFailed, self::SignInBlocked, self::TwoFactorDisabled, self::RecoveryCodeUsed, self::PasswordReset, self::ForcePushed,
+        ], true);
+    }
+
+    /**
+     * The ones that happen in a project, for the filter of its page.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public static function projectOptions(): array
+    {
+        return array_values(array_map(
+            fn (self $action) => ['value' => $action->value, 'label' => $action->label()],
+            array_filter(self::cases(), fn (self $action) => in_array(strtok($action->value, '.'), ['project', 'member', 'repository', 'secret', 'webhook', 'code'], true)),
+        ));
+    }
+}

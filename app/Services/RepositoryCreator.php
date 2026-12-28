@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Git\GitRepository;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -16,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 final class RepositoryCreator
 {
+    public function __construct(private readonly AuditLog $audit) {}
+
     /**
      * @param  array<string, mixed>  $input  name, description, readme
      */
@@ -55,6 +59,8 @@ final class RepositoryCreator
             $git->commitFile($repository->default_branch, null, 'README.md', $readme, 'Initial commit', $user->name, $user->email);
             $repository->forceFill(['pushed_at' => now()])->save();
         }
+
+        $this->audit->record(AuditAction::RepositoryCreated, $user, $repository);
 
         return $repository;
     }

@@ -101,6 +101,22 @@ export interface SshKeyInfo {
     last_used_at: number | null;
 }
 
+/** One line of the security log. */
+export interface AuditEventInfo {
+    id: number;
+    at: number;
+    action: string;
+    /** Worth a second look: a failed sign-in, a push that took commits away. */
+    warning: boolean;
+    actor: string | null;
+    project: { name: string; slug: string } | null;
+    repository: string | null;
+    subject: string | null;
+    door: string;
+    ip: string | null;
+    agent: string | null;
+}
+
 export type PipelineStatus = 'queued' | 'pending' | 'running' | 'passed' | 'failed' | 'canceled' | 'skipped';
 
 export interface PipelineRunSummary {

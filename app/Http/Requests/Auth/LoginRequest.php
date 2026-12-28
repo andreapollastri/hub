@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\AuditAction;
+use App\Models\User;
+use App\Services\Audit\AuditLog;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,16 +37,20 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
+     * Check the email address and the password, and say whose they are.
+     * Nobody is signed in yet: there may be a second factor to ask for.
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): User
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $credentials = $this->only('email', 'password');
+
+        if (! Auth::validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
+            app(AuditLog::class)->record(AuditAction::SignInFailed, User::firstWhere('email', $this->string('email')->lower()), subject: (string) $this->string('email'));
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
@@ -51,6 +58,12 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        /** @var User $user */
+        $user = Auth::getLastAttempted();
+        Auth::getProvider()->rehashPasswordIfRequired($user, $credentials);
+
+        return $user;
     }
 
     /**
@@ -65,6 +78,7 @@ class LoginRequest extends FormRequest
         }
 
         event(new Lockout($this));
+        app(AuditLog::class)->record(AuditAction::SignInBlocked, User::firstWhere('email', $this->string('email')->lower()), subject: (string) $this->string('email'));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 

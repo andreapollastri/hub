@@ -11,14 +11,14 @@ import { plural, timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
 import { type Abilities, type Member, type ProjectInfo, type RepositorySummary } from '@/types/hub';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { GitBranch, KeyRound, Plus } from 'lucide-react';
+import { GitBranch, KeyRound, Plus, ScrollText } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 interface Props {
     project: ProjectInfo;
     repositories: RepositorySummary[];
     members: Member[];
-    can: Abilities;
+    can: Abilities & { audit: boolean };
 }
 
 export default function ProjectShow({ project, repositories, members, can }: Props) {
@@ -50,6 +50,14 @@ export default function ProjectShow({ project, repositories, members, can }: Pro
                     </div>
                     {can.manage && (
                         <div className="flex flex-wrap items-center gap-2">
+                            {can.audit && (
+                                <Button variant="outline" asChild>
+                                    <Link href={urls.audit(project.slug)}>
+                                        <ScrollText />
+                                        Security log
+                                    </Link>
+                                </Button>
+                            )}
                             <Button variant="outline" asChild>
                                 <Link href={urls.secrets(project.slug)}>
                                     <KeyRound />

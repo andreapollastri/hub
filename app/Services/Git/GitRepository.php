@@ -315,6 +315,15 @@ final class GitRepository
     }
 
     /**
+     * Whether a commit has another one in its history: false after a push that
+     * took commits away.
+     */
+    public function contains(string $commit, string $older): bool
+    {
+        return $this->tryRun(['merge-base', '--is-ancestor', $older, $commit]) !== null;
+    }
+
+    /**
      * A process that writes a ZIP of the commit to its output. Start it and
      * stream the output; nothing is buffered here.
      */

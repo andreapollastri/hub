@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditAction;
 use App\Enums\TokenAccess;
 use App\Http\Controllers\Controller;
 use App\Models\AccessToken;
+use App\Services\Audit\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +31,7 @@ class AccessTokenController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AuditLog $audit): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
@@ -38,18 +40,20 @@ class AccessTokenController extends Controller
         ]);
 
         $days = (int) ($data['expires_in'] ?? 0);
-        [, $plain] = AccessToken::issue($request->user(), $data['name'], $days > 0 ? now()->addDays($days) : null, TokenAccess::from($data['access']));
+        [$token, $plain] = AccessToken::issue($request->user(), $data['name'], $days > 0 ? now()->addDays($days) : null, TokenAccess::from($data['access']));
+        $audit->record(AuditAction::TokenCreated, $request->user(), subject: $token->name.' ('.$token->access->label().')');
 
         // Back to the page it was asked from: the settings, or the Clone dialog of a repository.
         // HandleInertiaRequests shows it there, once: only the hash is stored.
         return back(fallback: route('tokens.index'))->with('new_token', $plain);
     }
 
-    public function destroy(Request $request, AccessToken $token): RedirectResponse
+    public function destroy(Request $request, AccessToken $token, AuditLog $audit): RedirectResponse
     {
         abort_unless($token->user_id === $request->user()->id, 404);
 
         $token->delete();
+        $audit->record(AuditAction::TokenRevoked, $request->user(), subject: $token->name);
 
         return to_route('tokens.index');
     }

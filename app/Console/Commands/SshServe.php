@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Project;
 use App\Models\SshKey;
+use App\Services\Audit\AuditLog;
 use App\Services\Git\PushRecorder;
 use App\Services\Ssh\GitCommand;
 use App\Services\Ssh\GitProcess;
@@ -26,8 +27,9 @@ class SshServe extends Command
 
     protected $hidden = true;
 
-    public function handle(GitProcess $git, PushRecorder $pushes): int
+    public function handle(GitProcess $git, PushRecorder $pushes, AuditLog $audit): int
     {
+        $audit->overSsh((string) getenv('HUB_SSH_CLIENT'));
         $key = SshAccess::enabled() ? SshKey::with('user')->find($this->argument('key')) : null;
 
         if ($key === null) {
@@ -57,6 +59,10 @@ class SshServe extends Command
 
         if ($command->writes() && ! $role->canWrite()) {
             return $this->refuse('You are a '.strtolower($role->label()).' of '.$project->name.': you can clone and fetch, not push.');
+        }
+
+        if (! $command->writes()) {
+            $audit->fetched($repository, $key->user);
         }
 
         $protocol = (string) getenv('GIT_PROTOCOL');

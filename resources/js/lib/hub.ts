@@ -18,8 +18,12 @@ export const urls = {
     pipelineLog: (project: string, repository: string, run: number, step: number) => `${repo(project, repository)}/pipelines/${run}/steps/${step}`,
     webhooks: (project: string, repository: string) => `${repo(project, repository)}/webhooks`,
     secrets: (project: string) => `/projects/${project}/secrets`,
+    audit: (project: string) => `/projects/${project}/-/audit`,
     tokens: () => '/settings/tokens',
     sshKeys: () => '/settings/ssh-keys',
+    security: () => '/settings/security',
+    twoFactor: () => '/settings/two-factor',
+    activity: () => '/settings/activity',
     docs: (page: string) => `https://hub.web.ap.it/docs/${page}/`,
 };
 
@@ -73,6 +77,10 @@ export const plural = (count: number, one: string, many: string): string => `${c
 
 export function formatDate(unix: number): string {
     return new Date(unix * 1000).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+export function formatDateTime(unix: number): string {
+    return new Date(unix * 1000).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
 export function formatBytes(bytes: number): string {

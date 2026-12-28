@@ -6,6 +6,7 @@ use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Git\PushRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -65,6 +66,10 @@ class GitHttpController extends Controller
 
         if ($write && ! $token->access->canPush()) {
             return $this->plain('This access token ("'.$token->name.'") only reads. To push, use one for Git: '.route('tokens.index'), 403);
+        }
+
+        if (! $write && $request->isMethod('POST')) {
+            app(AuditLog::class)->fetched($repository, $user);
         }
 
         return $this->backend($request, $repository, $user, $suffix, $write && $request->isMethod('POST'));

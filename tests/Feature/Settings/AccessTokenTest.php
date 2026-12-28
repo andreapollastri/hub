@@ -12,6 +12,25 @@ class AccessTokenTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+    }
+
+    public function test_the_password_is_asked_before_the_form_and_not_after_it(): void
+    {
+        $this->withSession(['auth.password_confirmed_at' => 0])->actingAs(User::factory()->create());
+
+        $this->get('/settings/tokens')->assertRedirect('/confirm-password');
+        $this->from('/projects')->post('/settings/tokens', ['name' => 'laptop', 'access' => 'git'])->assertRedirect('/confirm-password');
+        $this->assertSame(0, AccessToken::count());
+
+        // Back where it was asked from, such as the Clone dialog of a repository
+        $this->post('/confirm-password', ['password' => 'password'])->assertRedirect('/projects');
+    }
+
     public function test_a_new_token_is_shown_once_and_only_its_hash_is_stored(): void
     {
         $user = User::factory()->create();

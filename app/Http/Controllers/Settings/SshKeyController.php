@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\SshKey;
+use App\Services\Audit\AuditLog;
 use App\Services\Ssh\PublicKey;
 use App\Services\Ssh\SshAccess;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +36,7 @@ class SshKeyController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AuditLog $audit): RedirectResponse
     {
         $data = $request->validate([
             'name' => ['nullable', 'string', 'max:60'],
@@ -55,20 +57,23 @@ class SshKeyController extends Controller
                 : 'This key is in use on another account. A key says who you are: create one for this account.']);
         }
 
-        $request->user()->sshKeys()->create([
+        $added = $request->user()->sshKeys()->create([
             // The end of a .pub line usually says whose computer it is: sara@laptop
             'name' => ($data['name'] ?? '') ?: (Str::limit($key->comment, 57) ?: 'SSH key'),
             'type' => $key->type,
             'public_key' => $key->data,
             'fingerprint' => $key->fingerprint(),
         ]);
+        $audit->record(AuditAction::SshKeyAdded, $request->user(), subject: $added->name.' '.$added->fingerprint);
 
         return to_route('ssh-keys.index');
     }
 
-    public function destroy(Request $request, int $key): RedirectResponse
+    public function destroy(Request $request, int $key, AuditLog $audit): RedirectResponse
     {
-        $request->user()->sshKeys()->findOrFail($key)->delete();
+        $removed = $request->user()->sshKeys()->findOrFail($key);
+        $removed->delete();
+        $audit->record(AuditAction::SshKeyRemoved, $request->user(), subject: $removed->name.' '.$removed->fingerprint);
 
         return to_route('ssh-keys.index');
     }

@@ -66,7 +66,7 @@ class ProjectController extends Controller
                 'email' => $member->email,
                 'role' => ProjectRole::from($member->pivot->role)->label(),
             ]),
-            'can' => ['manage' => $role->canManage(), 'write' => $role->canWrite()],
+            'can' => ['manage' => $role->canManage(), 'write' => $role->canWrite(), 'audit' => $role === ProjectRole::Owner],
         ]);
     }
 }

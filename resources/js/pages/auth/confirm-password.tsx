@@ -4,12 +4,13 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import { PasskeyButton } from '@/components/passkey-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 
-export default function ConfirmPassword() {
+export default function ConfirmPassword({ has_passkeys }: { has_passkeys: boolean }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         password: '',
     });
@@ -24,8 +25,8 @@ export default function ConfirmPassword() {
 
     return (
         <AuthLayout
-            title="Confirm your password"
-            description="This is a secure area of the application. Please confirm your password before continuing."
+            title="Is it you?"
+            description="What comes next can open your account or your code to others, so Hub asks for your password once more."
         >
             <Head title="Confirm password" />
 
@@ -53,6 +54,12 @@ export default function ConfirmPassword() {
                             Confirm password
                         </Button>
                     </div>
+                    {has_passkeys && (
+                        <PasskeyButton
+                            label="Use a passkey"
+                            routes={{ options: route('passkey.confirm-options'), submit: route('passkey.confirm') }}
+                        />
+                    )}
                 </div>
             </form>
         </AuthLayout>

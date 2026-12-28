@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\Audit\AuditLog;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,12 +29,18 @@ class ProfileController extends Controller
     /**
      * Update the user's profile settings.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, AuditLog $audit): RedirectResponse
     {
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
+            // A new address can reset the password: a stolen session must not be enough to set it
+            if (time() - (int) $request->session()->get('auth.password_confirmed_at') > config('auth.password_timeout')) {
+                return redirect()->guest(route('password.confirm'));
+            }
+
             $request->user()->email_verified_at = null;
+            $audit->record(AuditAction::EmailChanged, $request->user(), subject: $request->user()->getOriginal('email').' → '.$request->user()->email);
         }
 
         $request->user()->save();
@@ -43,13 +51,14 @@ class ProfileController extends Controller
     /**
      * Delete the user's account.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, AuditLog $audit): RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
         ]);
 
         $user = $request->user();
+        $audit->record(AuditAction::AccountDeleted, $user, subject: $user->email);
 
         Auth::logout();
 

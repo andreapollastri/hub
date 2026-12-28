@@ -27,6 +27,7 @@ class ProfileUpdateTest extends TestCase
 
         $response = $this
             ->actingAs($user)
+            ->withSession(['auth.password_confirmed_at' => time()])
             ->patch('/settings/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
@@ -41,6 +42,19 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_a_new_email_address_needs_the_password_and_leaves_a_line()
+    {
+        $user = User::factory()->create(['email' => 'old@example.com']);
+        $data = ['name' => $user->name, 'email' => 'new@example.com'];
+
+        $this->actingAs($user)->patch('/settings/profile', $data)->assertRedirect('/confirm-password');
+        $this->assertSame('old@example.com', $user->fresh()->email);
+
+        $this->withSession(['auth.password_confirmed_at' => time()])->patch('/settings/profile', $data);
+        $this->assertSame('new@example.com', $user->fresh()->email);
+        $this->assertDatabaseHas('audit_events', ['action' => 'account.email_changed', 'subject' => 'old@example.com → new@example.com']);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()

@@ -34,7 +34,7 @@ class WebhookController extends Controller
     {
         $this->projectRole($request, $project, 'manage');
 
-        $repository->webhooks()->findOrFail($webhook)->delete();
+        $repository->webhooks()->findOrFail($webhook)->remove($request->user());
 
         return response()->noContent();
     }

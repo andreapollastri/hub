@@ -15,9 +15,9 @@ class ConfirmablePasswordController extends Controller
     /**
      * Show the confirm password page.
      */
-    public function show(): Response
+    public function show(Request $request): Response
     {
-        return Inertia::render('auth/confirm-password');
+        return Inertia::render('auth/confirm-password', ['has_passkeys' => $request->user()->hasPasskeysEnabled()]);
     }
 
     /**

@@ -55,6 +55,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Second factor
+    |--------------------------------------------------------------------------
+    |
+    | Ask everybody for a second factor or a passkey. Whoever has none can
+    | still sign in, and finds only the page where to add one. Access tokens
+    | and SSH keys go on working.
+    |
+    */
+
+    'require_two_factor' => filter_var(env('HUB_REQUIRE_TWO_FACTOR', false), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Security log
+    |--------------------------------------------------------------------------
+    |
+    | How many days its lines are kept. They hold names and IP addresses, so
+    | keep them for as long as you need them and no more. 0 keeps them forever.
+    |
+    */
+
+    'audit' => [
+        'days' => (int) env('HUB_AUDIT_DAYS', 365),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Git over SSH
     |--------------------------------------------------------------------------
     |

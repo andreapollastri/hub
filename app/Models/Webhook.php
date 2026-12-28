@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Validator;
@@ -55,8 +57,21 @@ class Webhook extends Model
         $webhook = $repository->webhooks()->make($data);
         $webhook->createdBy()->associate($user);
         $webhook->save();
+        app(AuditLog::class)->record(AuditAction::WebhookAdded, $user, $repository, $webhook->host());
 
         return $webhook;
+    }
+
+    /** Where it goes, without the rest of the address: that can hold a key, and the security log holds none. */
+    private function host(): string
+    {
+        return (string) parse_url($this->url, PHP_URL_HOST);
+    }
+
+    public function remove(User $user): void
+    {
+        $this->delete();
+        app(AuditLog::class)->record(AuditAction::WebhookRemoved, $user, $this->repository, $this->host());
     }
 
     /**

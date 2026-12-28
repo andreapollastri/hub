@@ -7,6 +7,8 @@
 #   hub-admin restore FILE       put back the database and the repositories of a backup (asks first; --yes)
 #   hub-admin user               create an account (asks for name, e-mail and password)
 #   hub-admin password EMAIL     set a new password for an account, and sign it out everywhere
+#   hub-admin reset-two-factor EMAIL  let in somebody who lost their phone and their recovery codes
+#   hub-admin audit [...]        the security log: who signed in, pushed, made a token (--days, --person, --project, --action, --json)
 #   hub-admin certificate        ask Let's Encrypt for the certificate (again, once the DNS is right)
 #   hub-admin configure          write the nginx and PHP-FPM configuration again, and reload them
 #   hub-admin ssh enable         let people clone and push over SSH: git@DOMAIN:project/repository.git
@@ -682,6 +684,8 @@ case "${1:-help}" in
     restore)     shift; cmd_restore "$@" ;;
     user)        artisan hub:make-user ;;
     password)    [ -n "${2:-}" ] || die "usage: hub-admin password EMAIL"; artisan hub:reset-password "$2" ;;
+    reset-two-factor) [ -n "${2:-}" ] || die "usage: hub-admin reset-two-factor EMAIL"; artisan hub:reset-two-factor "$2" ;;
+    audit)       shift; artisan hub:audit "$@" ;;
     certificate) cmd_certificate ;;
     configure)   cmd_configure; report_health ;;
     ssh)         shift; cmd_ssh "$@" ;;

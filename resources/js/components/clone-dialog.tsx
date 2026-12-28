@@ -10,7 +10,7 @@ import { type SharedData } from '@/types';
 import { type RepositoryInfo } from '@/types/hub';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { Copy } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 type Way = 'https' | 'ssh';
 
@@ -39,10 +39,22 @@ function Command({ code, label }: { code: string; label: string }) {
     );
 }
 
+// Hub may ask for the password before it makes a token. This opens the dialog again on the way back.
+const REOPEN = 'hub.clone';
+
 /** A token for this computer, made here: nobody has to leave the page half way through a clone. */
 function TokenStep() {
     const { new_token } = usePage<SharedData>().props;
     const form = useForm({ name: 'Git on my computer', access: 'git', expires_in: 365 });
+
+    const create = () => {
+        sessionStorage.setItem(REOPEN, window.location.pathname);
+        form.post(urls.tokens(), {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (page) => page.props.new_token && sessionStorage.removeItem(REOPEN),
+        });
+    };
 
     if (new_token) {
         return <NewToken token={new_token} />;
@@ -51,12 +63,7 @@ function TokenStep() {
     return (
         <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    type="button"
-                    variant="outline"
-                    disabled={form.processing}
-                    onClick={() => form.post(urls.tokens(), { preserveScroll: true, preserveState: true })}
-                >
+                <Button type="button" variant="outline" disabled={form.processing} onClick={create}>
                     Create a token for this computer
                 </Button>
                 <Link href={urls.tokens()} className={linkStyle}>
@@ -125,10 +132,13 @@ function Ssh({ repository }: { repository: RepositoryInfo & { ssh_url: string } 
 /** How to get a repository on a computer, for somebody who does it for the first time too. */
 export function CloneDialog({ repository }: { repository: RepositoryInfo }) {
     const { has_ssh_keys } = usePage<SharedData>().props;
-    const [way, setWay] = useState<Way>(repository.ssh_url && has_ssh_keys ? 'ssh' : 'https');
+    const [open, setOpen] = useState(() => sessionStorage.getItem(REOPEN) === window.location.pathname);
+    const [way, setWay] = useState<Way>(repository.ssh_url && has_ssh_keys && !open ? 'ssh' : 'https');
+
+    useEffect(() => sessionStorage.removeItem(REOPEN), []);
 
     return (
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button variant="outline">
                     <Copy />

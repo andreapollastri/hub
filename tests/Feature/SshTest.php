@@ -58,6 +58,7 @@ class SshTest extends TestCase
     {
         putenv('SSH_ORIGINAL_COMMAND');
         putenv('GIT_PROTOCOL');
+        putenv('HUB_SSH_CLIENT');
 
         parent::tearDown();
     }
@@ -159,7 +160,7 @@ class SshTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post('/settings/ssh-keys', ['key' => self::ED25519])->assertRedirect('/settings/ssh-keys')->assertSessionHasNoErrors();
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->post('/settings/ssh-keys', ['key' => self::ED25519])->assertRedirect('/settings/ssh-keys')->assertSessionHasNoErrors();
         $this->post('/settings/ssh-keys', ['key' => self::ED25519])->assertSessionHasErrors(['key' => 'You added this key already, as "sara@laptop".']);
         $this->post('/settings/ssh-keys', ['key' => 'nonsense'])->assertSessionHasErrors('key');
 
@@ -224,12 +225,14 @@ class SshTest extends TestCase
     {
         $key = $this->keyOf(ProjectRole::Reporter);
         putenv('GIT_PROTOCOL=version=2');
+        putenv('HUB_SSH_CLIENT=203.0.113.7');
 
         [$code, $message, $runs] = $this->ask($key, "git-upload-pack 'shop/api.git'");
 
         $this->assertSame([0, ''], [$code, $message]);
         $this->assertSame([['upload-pack', $this->repository->storagePath(), 'version=2']], $runs);
         $this->assertNotNull($key->fresh()->last_used_at);
+        $this->assertDatabaseHas('audit_events', ['action' => 'code.fetched', 'user_id' => $key->user_id, 'door' => 'ssh', 'ip' => '203.0.113.7']);
     }
 
     public function test_the_role_decides_as_it_does_everywhere_else(): void
@@ -275,6 +278,7 @@ class SshTest extends TestCase
 
         $this->assertSame(0, $code);
         $this->assertNotNull($this->repository->fresh()->pushed_at);
+        $this->assertDatabaseHas('audit_events', ['action' => 'code.pushed', 'user_id' => $key->user_id, 'door' => 'ssh', 'subject' => 'main']);
         Http::assertSent(fn (Request $request) => $request['ref'] === 'refs/heads/main' && $request['pusher'] === ['name' => 'Sara'] && $request['head_commit']['subject'] === 'Add a');
     }
 

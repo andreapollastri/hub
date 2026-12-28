@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
+use App\Services\Audit\AuditLog;
+use App\Services\Security\Sessions;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +53,10 @@ class NewPasswordController extends Controller
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // Whoever is signed in with the old password must not stay signed in
+                app(Sessions::class)->endOthers($user);
+                app(AuditLog::class)->record(AuditAction::PasswordReset, $user);
 
                 event(new PasswordReset($user));
             }

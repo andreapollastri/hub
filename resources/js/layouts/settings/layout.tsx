@@ -17,6 +17,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Security',
+        url: '/settings/security',
+        icon: null,
+    },
+    {
         title: 'Access tokens',
         url: '/settings/tokens',
         icon: null,
@@ -24,6 +29,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'SSH keys',
         url: '/settings/ssh-keys',
+        icon: null,
+    },
+    {
+        title: 'Activity',
+        url: '/settings/activity',
         icon: null,
     },
     {

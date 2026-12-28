@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Services\Audit\AuditLog;
 use App\Services\Git\GitRepository;
 use App\Services\RepositoryCreator;
 use App\Services\Ssh\SshAccess;
@@ -108,7 +110,7 @@ class RepositoryController extends Controller
     /**
      * Download a branch, tag or commit as a ZIP.
      */
-    public function archive(Request $request, Project $project, Repository $repository, string $ref): StreamedResponse
+    public function archive(Request $request, Project $project, Repository $repository, string $ref, AuditLog $audit): StreamedResponse
     {
         $this->projectRole($request, $project);
         $git = $repository->git();
@@ -118,6 +120,7 @@ class RepositoryController extends Controller
 
         $name = $repository->slug.'-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref);
         $process = $git->archive($commit, $name);
+        $audit->record(AuditAction::Downloaded, $request->user(), $repository, $ref);
 
         return response()->streamDownload(function () use ($process) {
             $process->start();
