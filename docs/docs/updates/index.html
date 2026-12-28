@@ -61,7 +61,7 @@
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
-      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/updates/" aria-current="page">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
+      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/sso/">Single sign-on</a></li><li><a href="/docs/updates/" aria-current="page">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
           <h5>Project</h5>
       <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/testing/">Testing</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
@@ -73,7 +73,7 @@
     <article class="prose">
 <p>Hub updates itself every night at 04:23, after the <a href="/docs/backups/">nightly backup</a>, when there is something newer to install. If the new version does not work, the one of before comes back by itself.</p>
 <h2 id="from-the-browser">From the browser<a class="anchor" href="#from-the-browser" aria-label="Link to this section">#</a></h2>
-<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>hub.example.com/updates</span></div><a href="/img/shots/updates.webp?v=5a0ab9074c" data-zoom aria-label="Open the full screenshot: The Updates page of Hub: the version installed, the newest release, the update of every night and the channel"><img src="/img/shots/updates.webp?v=5a0ab9074c" srcset="/img/shots/updates-1080.webp?v=9367d02fd7 1080w, /img/shots/updates.webp?v=5a0ab9074c 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="The Updates page of Hub: the version installed, the newest release, the update of every night and the channel" loading="lazy" decoding="async"></a></div></figure>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>hub.example.com/updates</span></div><a href="/img/shots/updates.webp?v=b13950e16d" data-zoom aria-label="Open the full screenshot: The Updates page of Hub: the version installed, the newest release, the update of every night and the channel"><img src="/img/shots/updates.webp?v=b13950e16d" srcset="/img/shots/updates-1080.webp?v=ba66f27915 1080w, /img/shots/updates.webp?v=b13950e16d 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="The Updates page of Hub: the version installed, the newest release, the update of every night and the channel" loading="lazy" decoding="async"></a></div></figure>
 <p><strong>Updates</strong>, in the menu of administrators, says which version runs, which one is the newest and what came of the last update, with its log. From there an administrator can:</p>
 <ul><li><strong>check now</strong> whether there is something newer;</li><li><strong>update</strong> at once, without waiting for the night;</li><li><strong>force an update</strong>, which builds and installs Hub again even when it is on the newest build;</li><li>turn the update of every night off and on;</li><li>choose the <a href="/docs/updates/#the-two-channels">channel</a>, stable or beta.</li></ul>
 <p>Hub asks for the password again before it opens the page. It belongs to servers set up by the <a href="/docs/installation/#on-a-server">installer</a>: elsewhere the page says so, and Hub is updated <a href="/docs/production/#updating-by-hand">by hand</a>.</p>
@@ -91,7 +91,7 @@
 <h2 id="what-the-page-can-ask-of-the-server">What the page can ask of the server<a class="anchor" href="#what-the-page-can-ask-of-the-server" aria-label="Link to this section">#</a></h2>
 <p>The web server runs as <code>hub</code>, which is not an administrator of the machine. <code>/etc/sudoers.d/hub-web</code> lets it run eight commands as root, written out word for word: the check, the update with and without <code>--force</code>, the two channels, automatic updates on and off, and the start of the <a href="/docs/backups/#to-s3-or-sftp">backups</a> somebody asked for. What root then installs comes from a copy of the Hub repository that belongs to root, in <code>/var/lib/hub-update</code>, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/people/"><small>← Previous</small>People</a>      <a class="next" href="/docs/backups/"><small>Next →</small>Backups</a>    </nav>
+      <a class="prev" href="/docs/sso/"><small>← Previous</small>Single sign-on</a>      <a class="next" href="/docs/backups/"><small>Next →</small>Backups</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>

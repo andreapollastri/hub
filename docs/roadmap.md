@@ -6,6 +6,7 @@ Hub is being built in the open, one block at a time. This page is the plain list
 
 - **Accounts**: registration, sign-in, password reset, profile, light and dark
 - **Two-factor authentication** with recovery codes, **passkeys**, and the list of the browsers one is signed in with
+- **[Single sign-on](sso.md)** with Checkin, Microsoft Entra ID, Google, Okta, Keycloak or any provider of OpenID Connect
 - **Projects** with four roles: owner, maintainer, developer, reporter
 - **[People](people.md)**: invitations, a table of who reaches what, accounts suspended or deleted, registration opened and closed from the browser, and everything about a person in one file
 - Projects and repositories **renamed, moved and deleted**, with the old addresses still working
@@ -44,7 +45,7 @@ The list that was here is built: people, protected branches, pull requests, pipe
 
 - **Issues, boards, wikis.** Hub is for the code and what happens to it.
 - **Forks.** Whoever may write to a repository works on a branch of it. For contributions from outside, a [copy on GitHub](github.md#when-somebody-pushes-on-github).
-- **Single sign-on**, with LDAP, SAML or OpenID Connect.
+- **LDAP and SAML.** [Single sign-on](sso.md) speaks OpenID Connect, which Keycloak, Authentik and Checkin put in front of the others.
 - **Rules about tags**, and rules that ask for the review of a certain person for certain files.
 - **Runners on other machines**: the pipelines run on the server of Hub.
 - **Git LFS.** Large files go into the repository like the others, or somewhere else.

@@ -20,7 +20,7 @@ The page of a person says the same for one of them, and the page **Members** of 
 
 - it is sent by email, when [the mailer is set](production.md#mail), and is shown once to whoever made it, to hand over in another way;
 - it works once, for 14 days. **New link** makes another and stops the old one; **Withdraw** takes the invitation back;
-- the person chooses a name and a password, and finds the projects already there.
+- the person chooses a name and a password, or signs in with a [provider](sso.md) if there is one, and finds the projects already there.
 
 One address has one invitation, whoever makes it: a second project is added to the one that is waiting. Hub stores the hash of a link and never the link.
 
@@ -32,11 +32,11 @@ One address has one invitation, whoever makes it: a second project is added to t
 | **Who invites somebody new** | *Administrators only*, or *The owners of a project too*. Any owner can add people who already have an account |
 | **Who creates projects** | *Everybody*, or *Administrators only* |
 
-From the server, `sudo hub-admin artisan hub:registration closed` (or `open`) does the first one, and `sudo hub-admin user` makes an account without an invitation.
+From the server, `sudo hub-admin artisan hub:registration closed` (or `open`) does the first one, and `sudo hub-admin user` makes an account without an invitation. With [single sign-on](sso.md#who-gets-in), a provider can make the accounts too.
 
 ## Administrators
 
-The first account is an administrator, and can make others. Administrators have the pages under *Server* (people, backups, updates) and the [rules of the packages](mirror.md#the-rules).
+The first account is an administrator, and can make others. Administrators have the pages under *Server* (people, single sign-on, Cipi servers, backups, updates) and the [rules of the packages](mirror.md#the-rules).
 
 An administrator also looks after every project: members, name, address, repositories, down to deleting them. That does not open the code. Browsing, cloning and downloading are for members, and an administrator who needs them adds themselves to the project, where its owners see it in the security log.
 
@@ -46,7 +46,7 @@ There is always one administrator who can act: the last one can be neither delet
 
 ![The page of a person: their projects, the account, what opens Hub in their name, and how to suspend or delete it](img/shots/person-1080.webp)
 
-- **Suspend** keeps the account and everything in it, and closes every door: the browser, Git, the API, the package registry, with the password as with tokens and keys. *Back in use* opens them again.
+- **Suspend** keeps the account and everything in it, and closes every door: the browser, Git, the API, the package registry, with the password as with tokens and keys. *Back in use* opens them again. With [single sign-on](sso.md#when-somebody-leaves) do this too: the provider knows nothing of tokens and keys.
 - **Delete** takes the account away with its tokens, keys and places in the projects. Where the person was the only owner, choose who takes their place. The commits stay, with the name they were made with, as in every Git history.
 
 ## When a door is lost
@@ -55,6 +55,7 @@ There is always one administrator who can act: the last one can be neither delet
 | --- | --- |
 | Forgot the password | **Link for a new password**: sent by email when Hub sends any, and shown to you to hand over. It works for an hour |
 | Lost the phone and the recovery codes | **Turn off the second factor**. The passkeys go too. Be sure that it is them who asks |
+| Has a new account on the [provider](sso.md#who-gets-in) | **Untie** the old one: the next sign-in with their address ties the new one |
 | Lost a laptop | **Close everything**: signs them out everywhere and deletes their tokens and SSH keys |
 
 Everything done to an account is in the security log, and the person sees it under **Settings › Activity**, with the name of who did it.

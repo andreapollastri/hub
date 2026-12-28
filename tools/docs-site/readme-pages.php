@@ -22,6 +22,7 @@ return (static function (): array {
         'Installation' => ['/docs/installation/', 'Installation', 'From an empty folder to the first push.'],
         'Projects and roles' => ['/docs/projects/', 'Projects and roles', 'Repositories and people, kept together, with four roles.'],
         'file:docs/people.md' => ['/docs/people/', 'People', 'Invitations, who reaches which project, and what happens when somebody leaves.'],
+        'file:docs/sso.md' => ['/docs/sso/', 'Single sign-on', 'People sign in with Checkin, Microsoft Entra ID, Google, Keycloak or any provider of OpenID Connect.'],
         'Repositories' => ['/docs/repositories/', 'Repositories', 'Creating one, its name, its default branch, and how it is renamed, moved and deleted.'],
         'file:docs/git.md' => ['/docs/git/', 'Clone and push', 'Over HTTPS with an access token, or over SSH with a key, step by step.'],
         'Access tokens' => ['/docs/tokens/', 'Access tokens', 'A password for a program: shown once, stored as a hash, with a level and an expiration, revoked in one click.'],

@@ -38,6 +38,8 @@ use App\Models\Repository;
 use App\Models\Secret;
 use App\Models\SecurityScan;
 use App\Models\Server;
+use App\Models\SsoIdentity;
+use App\Models\SsoProvider;
 use App\Models\User;
 use App\Services\Backups\RecoverySheet;
 use App\Services\Backups\Worker;
@@ -96,6 +98,14 @@ foreach ([[$andrea, 90, 0], [$sara, 88, 26], [$marco, 88, 9], [$elena, 41, 1440 
 $sara->forceFill(['two_factor_secret' => encrypt('a-secret-of-the-demo'), 'two_factor_confirmed_at' => now()->subDays(60)])->save();
 $marco->forceFill(['two_factor_secret' => encrypt('a-secret-of-the-demo'), 'two_factor_confirmed_at' => now()->subDays(12)])->save();
 $luca->forceFill(['suspended_at' => now()->subDays(30)])->save();
+
+// Most of them come in with Checkin
+SsoProvider::create(['slug' => 'checkin', 'name' => 'Checkin', 'preset' => 'checkin', 'issuer' => 'https://checkin.example.com', 'client_id' => '01a2bef0-506f-7dc6-9948-4875e2b9f4b5',
+    'client_secret' => 'demo', 'scopes' => 'openid profile email roles', 'create_users' => true, 'default_role' => 'member', 'role_claim' => 'roles', 'sync_roles' => true,
+    'role_map' => [['value' => 'admin', 'role' => 'admin'], ['value' => 'member', 'role' => 'member']]]);
+foreach ([[$andrea, 2], [$sara, 1], [$marco, 3], [$elena, 27]] as [$who, $hoursAgo]) {
+    SsoIdentity::create(['user_id' => $who->id, 'provider' => 'checkin', 'subject' => "demo-{$who->id}", 'email' => $who->email, 'last_login_at' => now()->subHours($hoursAgo)]);
+}
 
 // ------------------------------------------------------------------ git
 

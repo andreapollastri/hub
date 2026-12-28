@@ -48,6 +48,12 @@
         "path": "/docs/people/"
     },
     {
+        "slug": "sso",
+        "title": "Single sign-on",
+        "kicker": "Docs · Your server",
+        "path": "/docs/sso/"
+    },
+    {
         "slug": "repositories",
         "title": "Repositories",
         "kicker": "Docs · Code",

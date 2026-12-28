@@ -293,6 +293,7 @@ What opens an account, and what opens everything at once. A token, even one that
 
 - your own password, second factor, passkeys, access tokens and SSH keys
 - a link for a new password for somebody else, or their second factor turned off
+- the providers of [single sign-on](sso.md): whoever adds one can come in as anybody
 - the destinations of the backups, the recovery sheet, and bringing a repository back
 
 So whoever gets hold of a token does not turn it into an account, and cannot read or replace the backups. The API writes in the security log like the browser does, and each line says that it came from there.

@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add; the [copies on GitHub](#a-copy-on-github) they set up; the [backups](backups.md), encrypted, to the storage you name; the [Cipi servers](deployments.md#connect-a-server) you add, which are told what to deploy and get the variables of the environment; and what the jobs of a [pipeline](pipelines.md) download.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); the provider of [single sign-on](sso.md), if there is one, when somebody signs in; the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add; the [copies on GitHub](#a-copy-on-github) they set up; the [backups](backups.md), encrypted, to the storage you name; the [Cipi servers](deployments.md#connect-a-server) you add, which are told what to deploy and get the variables of the environment; and what the jobs of a [pipeline](pipelines.md) download.
 
 ## Accounts
 
@@ -12,7 +12,7 @@ Repositories are bare Git repositories in a directory you choose, and everything
 - Five wrong passwords for the same email address from the same IP address lock the sign-in for a minute.
 - Password resets go by email, with a link that expires.
 - Sessions are kept in the database, and signing out ends them. **Settings › Security** lists the browsers you are signed in with and signs out the others. A new password does it too, whether you change it, reset it by email or have it set from the server.
-- Pages that can open an account or the code to others (tokens, SSH keys, the second factor, a new email address) ask for the password again when it was typed more than three hours ago, or for a passkey.
+- Pages that can open an account or the code to others (tokens, SSH keys, the second factor, a new email address) ask for the password again when it was typed more than three hours ago, or for a passkey, or have the [provider](sso.md#the-second-factor) ask.
 - On a server made by the installer, nothing is served over plain HTTP: until the certificate is there Hub answers nobody, and afterwards HTTP only redirects to HTTPS.
 
 ### The second factor
@@ -35,7 +35,9 @@ A fingerprint, a face or a security key in place of the password and the code. T
 
 Somebody who lost the phone, the codes and the passkeys is let in by an administrator, on [their page](people.md#when-a-door-is-lost), or from the server with `sudo hub-admin reset-two-factor EMAIL`: the password alone opens the account again until they add another.
 
-There is no single sign-on.
+### Single sign-on
+
+With a [provider of OpenID Connect](sso.md) Hub sees no password at all. An account is found by the address the provider checked, once, and by the person from then on; an address that somebody wrote on their own account without anybody confirming it finds nothing. *Single sign-on only* leaves passwords and passkeys to the administrators.
 
 ## Access tokens
 
@@ -190,7 +192,7 @@ A [backup on S3 or SFTP](backups.md#to-s3-or-sftp) is encrypted on this server, 
 ## Known gaps
 
 - **Registration is open unless you close it.** The installer closes it (people then come in with an [invitation](people.md#invitations)) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [who can come in](people.md#who-can-come-in).
-- **No single sign-on.**
+- **A provider does not close tokens and keys.** Who is removed on the provider of [single sign-on](sso.md#when-somebody-leaves) cannot sign in again, and goes on using Git until they are suspended in Hub.
 - **Access tokens are limited to a project, not to a repository.** Without a project, one reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository.
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **Branches are not protected until you say so.** Without a [rule](pull-requests.md#protected-branches), a developer can push or commit to any branch, `main` included, and can force-push. Tags have no rules.

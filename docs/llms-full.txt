@@ -229,6 +229,8 @@ To hub.example.com:acme-shop/shop-api.git
 
  Everybody with an account: their projects, how they sign in, and when they were last here.
 
+ Where people come in from: Checkin here, or Microsoft Entra ID, Google, Okta, Keycloak and any provider of OpenID Connect.
+
  Who did what in a project, when, from where and through which door.
 
  Encrypted copies on S3 and SFTP every night, and the day to bring something back from.
@@ -255,6 +257,7 @@ You run it, so the data goes to nobody but the server you chose: Hub adds no ven
 
  Careful by default
 Permissions are checked on every request, from the browser and from Git alike, and Git never runs through a shell.
+ Single sign-on with Checkin, or with the provider you have
  A second factor or a passkey, for one person or for everybody
  Tokens shown once, hashed at rest
  Outsiders cannot tell a project exists
@@ -350,7 +353,7 @@ Building the interface done
  QuestionsAsked before installing
 
  Is Hub ready for my team?
-For the everyday work of a PHP team, yes: projects and roles, protected branches, pull requests with reviews, pipelines, deployments with a way back, security scans, a registry for Composer and npm, and backups you can restore from the browser. It is young, and it does not do everything: no issues, no wiki, no single sign-on, no runners on other machines. Read what Hub does not do and the known gaps, then decide.
+For the everyday work of a PHP team, yes: projects and roles, protected branches, pull requests with reviews, pipelines, deployments with a way back, security scans, a registry for Composer and npm, and backups you can restore from the browser. It is young, and it does not do everything: no issues, no wiki, no forks, no runners on other machines. Read what Hub does not do and the known gaps, then decide.
 How do I install it?
 One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called hub-admin updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. The installation guide has the details.
 Is Hub free?
@@ -413,6 +416,7 @@ PipelinesA .hub.yml in the repository, and every push runs its stages: Composer,
 SecretsValues the pipelines of a project need, stored encrypted and never shown again.Secrets
 PeopleInvitations, a table of who reaches which project, and accounts that can be suspended, helped back in or deleted, for administrators.People
 Two-factor and passkeysA code after the password, or a fingerprint in place of both. A Hub can ask everybody for one.Security
+Single sign-onPeople come in with the account they have on Checkin, Microsoft Entra ID, Google, Okta, Keycloak or any provider of OpenID Connect.Single sign-on
 Security logWho signed in, pushed, cloned, made a token or changed a role, when and from where.Security
 Private packagesA Composer repository and an npm registry on your server. A repository with a composer.json is a package, its tags the versions; npm packages are sent with npm publish.Packages
 Mirror and proxy of the public registriesComposer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct.Mirror and proxy
@@ -427,7 +431,7 @@ CipiThe servers that run the code. Without environments, a push deploys.Deployin
 
 What Hub does not do
 
-There are no issues, no wiki, no forks and no single sign-on. The roadmap has the whole list, and Security has the gaps to know about before you rely on it.
+There are no issues, no wiki and no forks. The roadmap has the whole list, and Security has the gaps to know about before you rely on it.
 
 ---
 
@@ -645,7 +649,7 @@ Add a person takes an email address and, for each project, a role. If the addres
 
 it is sent by email, when the mailer is set, and is shown once to whoever made it, to hand over in another way;
 it works once, for 14 days. New link makes another and stops the old one; Withdraw takes the invitation back;
-the person chooses a name and a password, and finds the projects already there.
+the person chooses a name and a password, or signs in with a provider if there is one, and finds the projects already there.
 
 One address has one invitation, whoever makes it: a second project is added to the one that is waiting. Hub stores the hash of a link and never the link.
 
@@ -656,11 +660,11 @@ New accountsWith an invitation, or Open to anyone who reaches the sign-in page. 
 Who invites somebody newAdministrators only, or The owners of a project too. Any owner can add people who already have an account
 Who creates projectsEverybody, or Administrators only
 
-From the server, sudo hub-admin artisan hub:registration closed (or open) does the first one, and sudo hub-admin user makes an account without an invitation.
+From the server, sudo hub-admin artisan hub:registration closed (or open) does the first one, and sudo hub-admin user makes an account without an invitation. With single sign-on, a provider can make the accounts too.
 
 Administrators
 
-The first account is an administrator, and can make others. Administrators have the pages under Server (people, backups, updates) and the rules of the packages.
+The first account is an administrator, and can make others. Administrators have the pages under Server (people, single sign-on, Cipi servers, backups, updates) and the rules of the packages.
 
 An administrator also looks after every project: members, name, address, repositories, down to deleting them. That does not open the code. Browsing, cloning and downloading are for members, and an administrator who needs them adds themselves to the project, where its owners see it in the security log.
 
@@ -668,7 +672,7 @@ There is always one administrator who can act: the last one can be neither delet
 
 When somebody leaves
 
-Suspend keeps the account and everything in it, and closes every door: the browser, Git, the API, the package registry, with the password as with tokens and keys. Back in use opens them again.
+Suspend keeps the account and everything in it, and closes every door: the browser, Git, the API, the package registry, with the password as with tokens and keys. Back in use opens them again. With single sign-on do this too: the provider knows nothing of tokens and keys.
 Delete takes the account away with its tokens, keys and places in the projects. Where the person was the only owner, choose who takes their place. The commits stay, with the name they were made with, as in every Git history.
 
 When a door is lost
@@ -676,6 +680,7 @@ When a door is lost
 What happenedWhat to do
 Forgot the passwordLink for a new password: sent by email when Hub sends any, and shown to you to hand over. It works for an hour
 Lost the phone and the recovery codesTurn off the second factor. The passkeys go too. Be sure that it is them who asks
+Has a new account on the providerUntie the old one: the next sign-in with their address ties the new one
 Lost a laptopClose everything: signs them out everywhere and deletes their tokens and SSH keys
 
 Everything done to an account is in the security log, and the person sees it under Settings › Activity, with the name of who did it.
@@ -686,6 +691,126 @@ Access. Their data downloads one JSON file with everything Hub knows about a per
 Erasure. Deleting an account can also take the name out of the security log: the lines stay, as Deleted account, without the address and the browser. Names in commits stay: changing them would rewrite the history of the repository for everybody.
 
 Security lists what is kept, where and for how long.
+
+---
+
+# Single sign-on
+
+URL: https://hub.web.ap.it/docs/sso/
+
+People sign in with Checkin, Microsoft Entra ID, Google, Keycloak or any provider of OpenID Connect.
+
+People sign in to Hub with the account they have elsewhere: Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel, or any other provider of OpenID Connect. Single sign-on, in the menu under Server, is for the administrators.
+
+With Checkin
+
+On the server of Checkin, register Hub. The first address is where people come back to, the second one opens Hub from the page with their applications:
+
+Terminal
+php artisan checkin:client Hub \
+ --redirect=https://hub.example.com/auth/sso/checkin/callback \
+ --launch=https://hub.example.com/auth/sso/checkin
+
+It prints a client ID and a secret. In Hub, Single sign-on › Add provider:
+
+FieldWhat goes in it
+ProviderCheckin. It fills in the scopes and the claim with the roles
+AddressThe one of your Checkin, https://checkin.example.com
+Client ID, client secretThe ones it printed
+Make an account for who has noneOn, if everybody you let in on Checkin may have an account here
+Rulesadmin is Administrator, member is Not an administrator. Add Follow it at every sign-in to keep them so
+
+Save. Hub asks Checkin for its configuration at once, and says whether it answers. On Checkin, give the application to who may come in, and the role admin to who looks after Hub.
+
+With another provider
+
+Register Hub there as a web application, with the authorization code flow. The address to come back to is https://hub.example.com/auth/sso/{name}/callback, where {name} is the name you give to the provider in Hub, in small letters and with dashes: Google is google, Acme ID is acme-id. The page shows it, to copy. It stays the same if you change the name later.
+
+The address of the provider is its issuer. Hub reads the rest from /.well-known/openid-configuration under it.
+
+ProviderAddress
+Microsoft Entra IDhttps://login.microsoftonline.com/{tenant-id}/v2.0
+Googlehttps://accounts.google.com
+Oktahttps://{your-domain}.okta.com
+Keycloakhttps://{host}/realms/{realm}
+Authentikhttps://{host}/application/o/{application}/
+Pocket ID, Zitadel, othersWhat their documentation calls issuer
+
+Microsoft Entra ID does not say that it checked an email address: see who gets in.
+Google has an account for everybody: write your domain in Only these domains.
+Keycloak keeps its roles in realm_access.roles. A dot goes inside an object, so that is the claim to write. Groups, there and in the others, usually arrive in groups, if the application is set to send them.
+
+A provider is reached over HTTPS. Plain HTTP works only for one on the same machine.
+
+Who gets in
+
+The first time, Hub looks for an account with the same email address. It believes the address only if the provider says that it checked it. From then on the account is tied to the person, not to the address: when the address changes there, they find the same account here, and whoever gets their old address does not.
+
+Who has no account gets in in two ways:
+
+with an invitation. Its page has the button of the provider too, and the projects are there after the sign-in. The link is good also when their address on the provider is another one;
+without one, if the provider makes an account for who has none. A new account is in no project until somebody adds it. Only these domains keeps out the addresses of others.
+
+Two settings and two refusals to know:
+
+Believe the address also when it does not say that it checked it is for providers that never say it, such as Microsoft Entra ID. Turn it on only where nobody can write the address of somebody else.
+There is an account with your address already, and nobody confirmed that it is yours: somebody wrote that address on an account by themselves, with an open registration or in their profile. If it is you, sign in with the password and use Settings › Security › Connect. If not, an administrator looks at the account under People: saving it there says that the address is right.
+The account with this address belongs to another person: the address passed from one person to another, or somebody has a new account on the provider. If it is the same person, Untie the old one on their page under People, and they come in.
+
+Who is an administrator
+
+The provider can say it, in a claim with roles or groups. The rules say what its values mean here, and the first one that matches counts. They are read when the account is made, or at every sign-in with Follow it at every sign-in. When no rule matches, nothing changes. The only administrator stays one, whatever the provider says.
+
+That is all it decides. What a person does in each project, their role, is given in Hub.
+
+The second factor
+
+Who comes from a provider is not asked for the second factor of Hub: the provider asked for its own, and a Hub that wants one from everybody is happy with that. If yours does not ask for one, turn on Ask for the second factor of Hub too.
+
+The pages that open an account or the code to others ask again who you are, after three hours. Who came in through a provider confirms there. If the provider says when it last asked who they are, as Checkin does, and that was too long ago, Hub has it ask once more: a browser left open is not enough.
+
+Single sign-on only
+
+With this switch passwords and passkeys are for administrators alone, as the way in when the provider is down. The form is at /login?local=1. Registration closes, invitations are accepted with the provider, and whoever is in with a password is signed out at the next page.
+
+When the last provider is removed or turned off, the switch goes off by itself, or nobody could come in.
+
+When somebody leaves
+
+Removing somebody on the provider stops their next sign-in. It does not close the session they have, nor their access tokens and SSH keys, which open Git without asking the provider. To close everything, suspend them in Hub.
+
+From the file .env
+
+The first provider can also be written in the .env of Hub, /opt/hub/app/.env on a server made by the installer. The variables are the same in every application of the family, and Checkin prints most of them when it registers one. The page shows the provider and does not change it.
+
+.env
+SSO_OIDC_SLUG=checkin
+SSO_OIDC_NAME=Checkin
+SSO_OIDC_ISSUER=https://checkin.example.com
+SSO_OIDC_CLIENT_ID=…
+SSO_OIDC_CLIENT_SECRET=…
+SSO_OIDC_SCOPES="openid profile email roles"
+SSO_OIDC_ROLE_CLAIM=roles
+SSO_OIDC_ROLE_MAP="admin=admin,member=member"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_CREATE_USERS=true
+
+Then sudo hub-admin artisan optimize, which makes Hub read the file again. SSO_OIDC_SLUG is the name in the two addresses.
+
+SettingDefaultWhat it is
+SSO_OIDC_EMAIL_CLAIMemailThe claim with the address
+SSO_OIDC_TRUST_EMAILfalseBelieves the address also when the provider does not say that it checked it
+SSO_OIDC_ALLOWED_DOMAINSanyOnly addresses of these domains, separated by commas
+SSO_OIDC_DEFAULT_ROLEmemberWhat a new account is when no rule matches: member or admin
+SSO_OIDC_REQUIRES_SECOND_FACTORfalseAsks for the second factor of Hub too
+SSO_OIDC_LOGOUT_AT_PROVIDERfalseWho signs out of Hub signs out there too
+SSO_ALLOW_INSECURE_HTTPfalseLets any provider be reached over plain HTTP. For development
+
+How it is done
+
+The authorization code flow with PKCE, a state and a nonce that work once and for ten minutes. The ID token has to be signed with a key the provider publishes, for this application, by this provider, and not expired. Hub takes the signatures a provider makes with a private key, and never a token without one. The client secret is stored encrypted and never shown again, and a new address asks for it again.
+
+Sign-ins, the ones that were refused with the reason, accounts tied and untied, and every change to the providers are in the security log.
 
 ---
 
@@ -2213,6 +2338,7 @@ What opens an account, and what opens everything at once. A token, even one that
 
 your own password, second factor, passkeys, access tokens and SSH keys
 a link for a new password for somebody else, or their second factor turned off
+the providers of single sign-on: whoever adds one can come in as anybody
 the destinations of the backups, the recovery sheet, and bringing a repository back
 
 So whoever gets hold of a token does not turn it into an account, and cannot read or replace the backups. The API writes in the security log like the browser does, and each line says that it came from there.
@@ -2253,6 +2379,7 @@ HUB_REGISTRATIONtrueWhether whoever reaches the sign-in page can create an accou
 HUB_GIT_BINARYgitThe Git to run, when the one on the PATH is not the one you want
 HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in bytes
 HUB_REQUIRE_TWO_FACTORfalseWhether every account needs a second factor or a passkey: Security
+SSO_OIDC_…A provider of single sign-on, for who does not add it in the browser
 HUB_SECURITY_ADVISORIEStrueWhether the security scans ask Packagist and npm which versions have a known problem
 HUB_BACKUPS_PATHstorage/app/backupsWhere the zips of the backups are made and opened, one at a time. It needs room for twice the largest repository.
 HUB_AUDIT_DAYS365How many days the lines of the security log are kept. 0 keeps them forever
@@ -2665,7 +2792,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a notification, through the mailer you configure; a server's nightly look at the public repository of Hub, for updates, which says nothing about you; what the package registry mirrors; the names of the public packages in your lock files, to know which have a problem; the webhooks that the owners and the maintainers of a repository add; the copies on GitHub they set up; the backups, encrypted, to the storage you name; the Cipi servers you add, which are told what to deploy and get the variables of the environment; and what the jobs of a pipeline download.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a notification, through the mailer you configure; a server's nightly look at the public repository of Hub, for updates, which says nothing about you; what the package registry mirrors; the names of the public packages in your lock files, to know which have a problem; the provider of single sign-on, if there is one, when somebody signs in; the webhooks that the owners and the maintainers of a repository add; the copies on GitHub they set up; the backups, encrypted, to the storage you name; the Cipi servers you add, which are told what to deploy and get the variables of the environment; and what the jobs of a pipeline download.
 
 Accounts
 
@@ -2673,7 +2800,7 @@ Passwords are hashed with bcrypt and never stored or logged in clear.
 Five wrong passwords for the same email address from the same IP address lock the sign-in for a minute.
 Password resets go by email, with a link that expires.
 Sessions are kept in the database, and signing out ends them. Settings › Security lists the browsers you are signed in with and signs out the others. A new password does it too, whether you change it, reset it by email or have it set from the server.
-Pages that can open an account or the code to others (tokens, SSH keys, the second factor, a new email address) ask for the password again when it was typed more than three hours ago, or for a passkey.
+Pages that can open an account or the code to others (tokens, SSH keys, the second factor, a new email address) ask for the password again when it was typed more than three hours ago, or for a passkey, or have the provider ask.
 On a server made by the installer, nothing is served over plain HTTP: until the certificate is there Hub answers nobody, and afterwards HTTP only redirects to HTTPS.
 
 The second factor
@@ -2694,7 +2821,9 @@ HUB_REQUIRE_TWO_FACTOR=true asks every account for one of the two. Whoever has n
 
 Somebody who lost the phone, the codes and the passkeys is let in by an administrator, on their page, or from the server with sudo hub-admin reset-two-factor EMAIL: the password alone opens the account again until they add another.
 
-There is no single sign-on.
+Single sign-on
+
+With a provider of OpenID Connect Hub sees no password at all. An account is found by the address the provider checked, once, and by the person from then on; an address that somebody wrote on their own account without anybody confirming it finds nothing. Single sign-on only leaves passwords and passkeys to the administrators.
 
 Access tokens
 
@@ -2845,7 +2974,7 @@ Hub can delete what it wrote, because it deletes old backups. Against somebody w
 Known gaps
 
 Registration is open unless you close it. The installer closes it (people then come in with an invitation) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see who can come in.
-No single sign-on.
+A provider does not close tokens and keys. Who is removed on the provider of single sign-on cannot sign in again, and goes on using Git until they are suspended in Hub.
 Access tokens are limited to a project, not to a repository. Without a project, one reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository.
 The password does not unlock tokens and keys. Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 Branches are not protected until you say so. Without a rule, a developer can push or commit to any branch, main included, and can force-push. Tags have no rules.
@@ -2897,6 +3026,7 @@ Built
 
 Accounts: registration, sign-in, password reset, profile, light and dark
 Two-factor authentication with recovery codes, passkeys, and the list of the browsers one is signed in with
+Single sign-on with Checkin, Microsoft Entra ID, Google, Okta, Keycloak or any provider of OpenID Connect
 Projects with four roles: owner, maintainer, developer, reporter
 People: invitations, a table of who reaches what, accounts suspended or deleted, registration opened and closed from the browser, and everything about a person in one file
 Projects and repositories renamed, moved and deleted, with the old addresses still working
@@ -2935,7 +3065,7 @@ What Hub does not do
 
 Issues, boards, wikis. Hub is for the code and what happens to it.
 Forks. Whoever may write to a repository works on a branch of it. For contributions from outside, a copy on GitHub.
-Single sign-on, with LDAP, SAML or OpenID Connect.
+LDAP and SAML. Single sign-on speaks OpenID Connect, which Keycloak, Authentik and Checkin put in front of the others.
 Rules about tags, and rules that ask for the review of a certain person for certain files.
 Runners on other machines: the pipelines run on the server of Hub.
 Git LFS. Large files go into the repository like the others, or somewhere else.
@@ -3191,6 +3321,7 @@ app/Services/Webhooks/, app/Jobs/CallWebhooks.phpWhat Hub sends when a branch mo
 app/Services/Git/BranchRules.php, resources/git-hooks/updateProtected branches: the rules, and the hook with which Git refuses a push
 app/Services/PullRequests/, app/Services/Git/Diff.phpPull requests: what happens to them, what a merge waits for, and how the changes are read
 app/Services/People/Members, invitations and accounts
+app/Services/Sso/, app/Http/Controllers/Auth/SsoController.phpSingle sign-on: the client of OpenID Connect, whose account a sign-in opens, and the providers
 app/Services/Security/The second factor and the sessions, and in SecurityScans.php and Scan/ the scans of the code: what is looked for, and what happens to what is found
 app/Services/Git/PushedSecrets.php, resources/git-hooks/pre-receiveHow a push that carries a key is refused
 app/Services/Audit/AuditLog.php, app/Enums/AuditAction.phpThe security log, and everything it can record
@@ -3261,6 +3392,12 @@ Renaming, moving and deleting repositories and projects. Old addresses go on wor
 Personal data: a file with everything Hub knows about a person, and erasure from the security log.
 The pages of a project and of a repository have tabs.
 Fixed: a new access token, which is shown once, could stay above the edge of the screen on the page that made it. It comes into view, and so do a new deploy token and a link for somebody.
+
+Single sign-on
+
+Sign in with Checkin, Microsoft Entra ID, Google, Okta, Keycloak or any provider of OpenID Connect. Administrators add them under Single sign-on, or in .env with the SSO_OIDC_… variables of the other products. An account is found by its address once, an invitation opens the door, and a provider can make accounts and say who is an administrator.
+Single sign-on only leaves passwords and passkeys to the administrators.
+The pages that ask for the password again have the provider ask, for who came in that way.
 
 Pull requests and branches
 

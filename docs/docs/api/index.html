@@ -61,7 +61,7 @@
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
-      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
+      <ul><li><a href="/docs/production/">Production</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/sso/">Single sign-on</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/configuration/">Configuration</a></li><li><a href="/docs/security/">Security</a></li></ul>
           <h5>Project</h5>
       <ul><li><a href="/docs/changelog/">Changelog</a></li><li><a href="/docs/roadmap/">Roadmap</a></li><li><a href="/docs/testing/">Testing</a></li><li><a href="/docs/code-map/">Where things live</a></li></ul>
       </nav>
@@ -152,7 +152,7 @@
   <span class="f">-d</span> <span class="s">&#039;{&quot;email&quot;: &quot;sara@example.com&quot;, &quot;projects&quot;: {&quot;acme-shop&quot;: &quot;developer&quot;, &quot;billing&quot;: &quot;reporter&quot;}}&#039;</span></code></pre></div>
 <h2 id="what-stays-in-the-browser">What stays in the browser<a class="anchor" href="#what-stays-in-the-browser" aria-label="Link to this section">#</a></h2>
 <p>What opens an account, and what opens everything at once. A token, even one that opens <em>Everything</em>, does none of this:</p>
-<ul><li>your own password, second factor, passkeys, access tokens and SSH keys</li><li>a link for a new password for somebody else, or their second factor turned off</li><li>the destinations of the backups, the recovery sheet, and bringing a repository back</li></ul>
+<ul><li>your own password, second factor, passkeys, access tokens and SSH keys</li><li>a link for a new password for somebody else, or their second factor turned off</li><li>the providers of <a href="/docs/sso/">single sign-on</a>: whoever adds one can come in as anybody</li><li>the destinations of the backups, the recovery sheet, and bringing a repository back</li></ul>
 <p>So whoever gets hold of a token does not turn it into an account, and cannot read or replace the backups. The API writes in the security log like the browser does, and each line says that it came from there.</p>
 <h2 id="long-lists">Long lists<a class="anchor" href="#long-lists" aria-label="Link to this section">#</a></h2>
 <p>Commits, pipelines, pull requests, deployments, packages, findings and the lines of the logs come 50 at a time, everything else whole, up to a thousand. <code>per_page</code> asks for pages of up to 100, and <code>links.next</code> is the address of the next one, or <code>null</code> at the end:</p>

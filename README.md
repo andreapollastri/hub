@@ -25,6 +25,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
 | **People** | Invitations, a table of who reaches which project, and accounts that can be suspended, helped back in or deleted, for administrators. | [People](docs/people.md) |
 | **Two-factor and passkeys** | A code after the password, or a fingerprint in place of both. A Hub can ask everybody for one. | [Security](docs/security.md#the-second-factor) |
+| **Single sign-on** | People come in with the account they have on Checkin, Microsoft Entra ID, Google, Okta, Keycloak or any provider of OpenID Connect. | [Single sign-on](docs/sso.md) |
 | **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
 | **Mirror and proxy of the public registries** | Composer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct. | [Mirror and proxy](docs/mirror.md) |
@@ -41,7 +42,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 
 ### What Hub does not do
 
-There are no issues, no wiki, no forks and no single sign-on. The [roadmap](docs/roadmap.md) has the whole list, and [Security](docs/security.md#known-gaps) has the gaps to know about before you rely on it.
+There are no issues, no wiki and no forks. The [roadmap](docs/roadmap.md) has the whole list, and [Security](docs/security.md#known-gaps) has the gaps to know about before you rely on it.
 
 ## How it works
 
@@ -354,6 +355,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
 | `HUB_REQUIRE_TWO_FACTOR` | `false` | Whether every account needs a second factor or a passkey: [Security](docs/security.md#for-everybody) |
+| `SSO_OIDC_…` | | A provider of [single sign-on](docs/sso.md#from-the-file-env), for who does not add it in the browser |
 | `HUB_SECURITY_ADVISORIES` | `true` | Whether the [security scans](docs/security-scans.md#what-leaves-the-server) ask Packagist and npm which versions have a known problem |
 | `HUB_BACKUPS_PATH` | `storage/app/backups` | Where the zips of the [backups](docs/backups.md#to-s3-or-sftp) are made and opened, one at a time. It needs room for twice the largest repository. |
 | `HUB_AUDIT_DAYS` | `365` | How many days the lines of the [security log](docs/security.md#the-security-log) are kept. `0` keeps them forever |
@@ -405,6 +407,7 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Git/BranchRules.php`, `resources/git-hooks/update` | Protected branches: the rules, and the hook with which Git refuses a push |
 | `app/Services/PullRequests/`, `app/Services/Git/Diff.php` | Pull requests: what happens to them, what a merge waits for, and how the changes are read |
 | `app/Services/People/` | Members, invitations and accounts |
+| `app/Services/Sso/`, `app/Http/Controllers/Auth/SsoController.php` | Single sign-on: the client of OpenID Connect, whose account a sign-in opens, and the providers |
 | `app/Services/Security/` | The second factor and the sessions, and in `SecurityScans.php` and `Scan/` the scans of the code: what is looked for, and what happens to what is found |
 | `app/Services/Git/PushedSecrets.php`, `resources/git-hooks/pre-receive` | How a push that carries a key is refused |
 | `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php` | The security log, and everything it can record |

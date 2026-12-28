@@ -88,7 +88,6 @@ async function session(colorScheme) {
 {
   const { context, page, snap, go, goSafely, to, signIn } = await session('light');
   await go('/login');
-  await page.fill('#email', 'andrea@example.com');
   await snap('login');
   await signIn();
   await snap('projects');
@@ -226,6 +225,8 @@ async function session(colorScheme) {
   await snap('people-access');
   await go('/people/2');
   await snap('person');
+  await goSafely('/single-sign-on');
+  await snap('sso');
   await goSafely('/servers');
   await snap('servers');
   await goSafely('/backups');

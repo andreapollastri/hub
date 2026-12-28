@@ -15,6 +15,12 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - The pages of a project and of a repository have tabs.
 - Fixed: a new access token, which is shown once, could stay above the edge of the screen on the page that made it. It comes into view, and so do a new deploy token and a link for somebody.
 
+### Single sign-on
+
+- **[Sign in with Checkin](docs/sso.md)**, Microsoft Entra ID, Google, Okta, Keycloak or any provider of OpenID Connect. Administrators add them under **Single sign-on**, or in `.env` with the `SSO_OIDC_…` variables of the other products. An account is found by its address once, an invitation opens the door, and a provider can make accounts and say who is an administrator.
+- **Single sign-on only** leaves passwords and passkeys to the administrators.
+- The pages that ask for the password again have the provider ask, for who came in that way.
+
 ### Pull requests and branches
 
 - **[Pull requests](docs/pull-requests.md)**: two branches compared, coloured changes, comments that follow their line, reviews, and a merge that keeps every commit or makes one of them.
