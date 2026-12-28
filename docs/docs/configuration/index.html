@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Configuration — Hub</title>
-<meta name="description" content="The three settings of Hub in .env.">
+<meta name="description" content="The settings of Hub in .env.">
 <link rel="canonical" href="https://hub.web.ap.it/docs/configuration/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f7f7fc" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Hub">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Configuration">
-<meta property="og:description" content="The three settings of Hub in .env.">
+<meta property="og:description" content="The settings of Hub in .env.">
 <meta property="og:url" content="https://hub.web.ap.it/docs/configuration/">
 <meta property="og:image" content="https://hub.web.ap.it/og/configuration.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Configuration — Hub, the self-hosted Git platform for PHP teams">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Configuration">
-<meta name="twitter:description" content="The three settings of Hub in .env.">
+<meta name="twitter:description" content="The settings of Hub in .env.">
 <meta name="twitter:image" content="https://hub.web.ap.it/og/configuration.png">
 <meta name="twitter:image:alt" content="Configuration — Hub, the self-hosted Git platform for PHP teams">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=5a1801cbf6">
 <script>(function(){try{var t=localStorage.getItem('hub-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hub.web.ap.it/#website","url":"https://hub.web.ap.it/","name":"Hub","description":"A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS, a code browser and a web editor.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Configuration","description":"The three settings of Hub in .env.","url":"https://hub.web.ap.it/docs/configuration/","image":"https://hub.web.ap.it/og/configuration.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://hub.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Hub"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hub","item":"https://hub.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hub.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Configuration","item":"https://hub.web.ap.it/docs/configuration/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hub.web.ap.it/#website","url":"https://hub.web.ap.it/","name":"Hub","description":"A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS, a code browser and a web editor.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Configuration","description":"The settings of Hub in .env.","url":"https://hub.web.ap.it/docs/configuration/","image":"https://hub.web.ap.it/og/configuration.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://hub.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Hub"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hub","item":"https://hub.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hub.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Configuration","item":"https://hub.web.ap.it/docs/configuration/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -55,7 +55,7 @@
           <h5>Start</h5>
       <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/requirements/">Requirements</a></li><li><a href="/docs/installation/">Installation</a></li></ul>
           <h5>Using Hub</h5>
-      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Git over HTTPS</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li></ul>
+      <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Git over HTTPS</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pipelines/">Pipelines</a></li></ul>
           <h5>Run</h5>
       <ul><li><a href="/docs/configuration/" aria-current="page">Configuration</a></li><li><a href="/docs/production/">Production</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/testing/">Testing</a></li></ul>
           <h5>Project</h5>
@@ -65,13 +65,13 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Run</span></nav>
     <header class="docs-head">
       <h1>Configuration</h1>
-      <p class="lead">The three settings of Hub in <code>.env</code>.</p>    </header>
+      <p class="lead">The settings of Hub in <code>.env</code>.</p>    </header>
     <article class="prose">
 <p>Everything is in <code>.env</code>. Besides the settings of every Laravel application (<code>APP_URL</code>, the database, the mailer for password resets), Hub reads:</p>
-<div class="table-wrap"><table><thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>HUB_REPOSITORIES_PATH</code></td><td><code>storage/app/repositories</code></td><td>Where the bare repositories live. The user that runs PHP must own it. Back it up with the database.</td></tr><tr><td><code>HUB_REGISTRATION</code></td><td><code>true</code></td><td>Whether whoever reaches the sign-in page can create an account. The installer sets it to <code>false</code> unless you ask for it; accounts are then made with <code>hub-admin user</code>, or <code>php artisan hub:make-user</code>.</td></tr><tr><td><code>HUB_GIT_BINARY</code></td><td><code>git</code></td><td>The Git to run, when the one on the <code>PATH</code> is not the one you want</td></tr><tr><td><code>HUB_MAX_BLOB_BYTES</code></td><td><code>1048576</code></td><td>The largest file shown or edited in the browser, in bytes</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>HUB_REPOSITORIES_PATH</code></td><td><code>storage/app/repositories</code></td><td>Where the bare repositories live. The user that runs PHP must own it. Back it up with the database.</td></tr><tr><td><code>HUB_REGISTRATION</code></td><td><code>true</code></td><td>Whether whoever reaches the sign-in page can create an account. The installer sets it to <code>false</code> unless you ask for it; accounts are then made with <code>hub-admin user</code>, or <code>php artisan hub:make-user</code>.</td></tr><tr><td><code>HUB_GIT_BINARY</code></td><td><code>git</code></td><td>The Git to run, when the one on the <code>PATH</code> is not the one you want</td></tr><tr><td><code>HUB_MAX_BLOB_BYTES</code></td><td><code>1048576</code></td><td>The largest file shown or edited in the browser, in bytes</td></tr><tr><td><code>HUB_PIPELINES</code></td><td><code>false</code></td><td>Whether pipelines run. <code>hub-admin pipelines enable</code> sets it, with Docker and the runner. The <a href="/docs/pipelines/#settings">other settings of pipelines</a> are with them.</td></tr></tbody></table></div>
 <p>Set <code>APP_URL</code> to the public HTTPS address of the installation, and <code>APP_ENV=production</code> with <code>APP_DEBUG=false</code> on a server.</p>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/editor/"><small>← Previous</small>Web editor</a>      <a class="next" href="/docs/production/"><small>Next →</small>Production</a>    </nav>
+      <a class="prev" href="/docs/pipelines/"><small>← Previous</small>Pipelines</a>      <a class="next" href="/docs/production/"><small>Next →</small>Production</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
         <a class="edit" href="https://github.com/andreapollastri/hub/edit/main/README.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>

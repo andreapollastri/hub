@@ -1,6 +1,6 @@
 # Hub
 
-> Hub is a private, self-hosted Git platform for PHP teams, built with Laravel, Inertia and React (andreapollastri/hub). Today it has accounts, projects with four roles (owner, maintainer, developer, reporter), bare Git repositories stored on your server, clone, fetch and push over HTTPS with personal access tokens that are stored as hashes, a code browser with syntax highlighting and the last commit of every entry, ZIP downloads of any branch, tag or commit, and a web editor that commits to the current branch or to a new one without overwriting a push made in the meantime. Pull requests, pipelines, deployments through Cipi, a private Composer registry, security scans, webhooks, an API, the audit log and backups are planned: the roadmap page says what is built and what is not.
+> Hub is a private, self-hosted Git platform for PHP teams, built with Laravel, Inertia and React (andreapollastri/hub). Today it has accounts, projects with four roles (owner, maintainer, developer, reporter), bare Git repositories stored on your server, clone, fetch and push over HTTPS with personal access tokens that are stored as hashes, a code browser with syntax highlighting and the last commit of every entry, ZIP downloads of any branch, tag or commit, a web editor that commits to the current branch or to a new one without overwriting a push made in the meantime, and pipelines: a .hub.yml file in the repository, in a format of Hub's own made for PHP (not compatible with GitHub Actions or GitLab CI), whose stages of ready-made steps (composer, npm, pest, phpunit, phpstan, pint, composer-audit, checkpoint, run) run on every push, each job in a fresh Docker container on the server, with services (MariaDB, MySQL, PostgreSQL, Redis) and encrypted secrets per project. Pull requests, deployments through Cipi (the deploy section of .hub.yml is read and not run yet), a private Composer registry, a security page, webhooks, an API, the audit log and backups to another place are planned: the roadmap page says what is built and what is not.
 
 Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/main/installer/install.sh | sudo bash` on a fresh Ubuntu 24.04 or 26.04 server, as root: it asks for the domain and the first account. The whole documentation as one text file: https://hub.web.ap.it/llms-full.txt
 
@@ -19,11 +19,12 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 - [Access tokens](https://hub.web.ap.it/docs/tokens/): Shown once, stored as a hash, with an expiration, revoked in one click.
 - [Code browser and ZIP downloads](https://hub.web.ap.it/docs/code/): Branches, the last commit of every entry, highlighted files, and any revision as an archive.
 - [Web editor](https://hub.web.ap.it/docs/editor/): Edit a file in the browser and commit to the current branch or to a new one.
+- [Pipelines](https://hub.web.ap.it/docs/pipelines/): A .hub.yml in the repository, and every push runs its stages, each job in a fresh Docker container.
 
 ## Run
 
-- [Configuration](https://hub.web.ap.it/docs/configuration/): The three settings of Hub in .env.
-- [Production](https://hub.web.ap.it/docs/production/): The web server, large pushes, the directory of the repositories, backups, and who can register.
+- [Configuration](https://hub.web.ap.it/docs/configuration/): The settings of Hub in .env.
+- [Production](https://hub.web.ap.it/docs/production/): The web server, large pushes, the directory of the repositories, backups, pipelines, and who can register.
 - [Security](https://hub.web.ap.it/docs/security/): What Hub protects today, how, and the known gaps.
 - [Testing](https://hub.web.ap.it/docs/testing/): Terminalphp artisan test # feature tests, the Git layer against real repositories included vendor/bin/pint --test # PHP code style npx tsc --noEmit # TypeS…
 

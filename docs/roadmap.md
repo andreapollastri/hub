@@ -11,8 +11,10 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Code browser** with syntax highlighting and the last commit of every entry
 - **ZIP downloads** of any branch, tag or commit
 - **Web editor** with commits to the current branch or to a new one
+- **Pipelines** from a `.hub.yml` in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
+- **Secrets** for pipelines, per project, encrypted and hidden in the logs
 
-All of it is covered by tests, the Git transport included.
+All of it is covered by tests, the Git transport and the pipelines included.
 
 ## Next: the rest of the core
 
@@ -20,6 +22,7 @@ All of it is covered by tests, the Git transport included.
 - Members: invitations, a screen for roles, and registration that can be closed
 - Renaming and deleting projects and repositories
 - Protected branches
+- For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
 
 ## Planned
 
@@ -27,19 +30,15 @@ What follows is designed, not built. The pictures come from the [design preview]
 
 #### Pull requests
 
-Coloured diffs, review and approval, and the notes of the checks next to the lines they are about.
+Coloured diffs, review and approval, and the results of the [pipeline](pipelines.md) of the branch, with the notes of the checks next to the lines they are about.
 
 ![Design preview of a pull request: a coloured diff with the notes of the static analysis next to the lines](img/shots/preview-pull-request-1080.webp)
 
-#### Pipelines
-
-Pipelines for PHP only, with their own format: no compatibility with the workflow files of other platforms, on purpose. Tests, static analysis and code style on every push, with secrets that never appear in a log.
-
-![Design preview of a pipeline run: build, test, quality, security, deploy and approval steps](img/shots/preview-pipeline-1080.webp)
-
 #### Deployments through Cipi
 
-Zero-downtime releases on your own servers. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. [Deploying with Cipi](cipi.md) describes the design.
+Zero-downtime releases on your own servers, as the last stage of a pipeline: the `deploy:` section of `.hub.yml`, which is read and checked today and deploys nothing yet. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. [Deploying with Cipi](cipi.md) describes the design.
+
+![Design preview of a pipeline run with its deployments: staging, an approval, production](img/shots/preview-pipeline-1080.webp)
 
 ![Design preview of the deployments: production, staging and a preview environment, each with its release](img/shots/preview-deployments-1080.webp)
 

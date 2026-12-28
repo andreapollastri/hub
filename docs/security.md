@@ -39,6 +39,18 @@ Every request, from the browser and from Git alike, is checked against the role 
 
 A commit from the browser moves its branch only if the branch still points at the commit the editor was opened on. A push that arrived in the meantime is never overwritten. The commit carries the name and the email address of the account that made it.
 
+## Pipelines
+
+A pipeline runs the code of a repository on your server. That is what it is for, and it is the part of Hub to think about before turning it on: pipelines are off until you run `hub-admin pipelines enable`.
+
+- **Who can run code.** Whoever can push to a repository can start a pipeline with any command in it: developers, maintainers and owners. Reporters cannot.
+- **Where it runs.** Each job runs in a Docker container that is thrown away when the job ends. Nothing of the server is mounted in it, no directory and never the Docker socket; it has no Linux capabilities and cannot gain privileges; its memory, processors and number of processes are limited; and it runs as an ordinary user, not as root.
+- **What a job can reach.** The network: it needs it for Composer and npm. So a job can also reach whatever the server itself can reach, such as a database that listens on every address without a password. A container is a strong fence, not a second machine: on a server that holds other things you care about, weigh it.
+- **Who talks to Docker.** Only the runner, a service of its own. The web application, the part of Hub that faces the internet, does not have the right to.
+- **What a job knows.** The files of the commit, the variables listed in [Pipelines](pipelines.md#what-a-step-finds), and the secrets its file asks for. Nothing of Hub's own environment: not its key, not its database.
+- **Secrets.** Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
+- **Logs.** Everybody in the project can read them. What a step prints, the project sees.
+
 ## Personal data and the GDPR
 
 Hub is software you run: you are the controller of the data in it, and Hub adds no vendor of its own. The data goes to nobody but the server you chose. What it holds about a person:
@@ -50,6 +62,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | Access tokens: name, hash, last use | The database | Revoked, or the account is deleted |
 | Membership and role in each project | The database | The account is deleted |
 | Name and email address in commits | The repositories | For as long as the history exists |
+| Who started a pipeline, and the author of its commit | The database | The repository is deleted |
 
 A person deletes their own account under **Settings › Profile**. Their memberships and tokens go with it. Their commits stay as they are, as in every Git history.
 
@@ -61,7 +74,8 @@ An audit log with a retention period, exports for access requests and erasure ar
 - **No second factor**, no passkeys, no single sign-on.
 - **Tokens are not scoped.** A token can do with Git everything its owner can.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
-- **No audit log.** Hub does not record who read or changed what, beyond the Git history itself.
+- **No audit log.** Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret: only the last change is kept.
+- **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 - **No screen for members.** Roles are given from the command line: see [Projects and roles](../README.md#adding-people).
 
 ## Reporting a vulnerability

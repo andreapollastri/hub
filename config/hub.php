@@ -53,4 +53,82 @@ return [
 
     'tree_commit_lookups' => 100,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Pipelines
+    |--------------------------------------------------------------------------
+    |
+    | A repository with a .hub.yml file at its root gets a pipeline on every
+    | push. Running a pipeline means running the code of the repository, so
+    | pipelines are off until the server is ready for them: Docker installed,
+    | and a queue worker on the "pipelines" queue (hub-admin pipelines enable
+    | does both).
+    |
+    | The "docker" executor runs each job in a fresh container. The "local"
+    | executor runs the commands on this machine, as the user of the worker,
+    | with nothing between the code and the server: it is for developing Hub
+    | itself and is refused in production.
+    |
+    */
+
+    'pipelines' => [
+        'enabled' => filter_var(env('HUB_PIPELINES', false), FILTER_VALIDATE_BOOLEAN),
+        'executor' => env('HUB_PIPELINES_EXECUTOR', 'docker'),
+        'file' => '.hub.yml',
+
+        // Where the local executor keeps its workspaces and caches.
+        'path' => env('HUB_PIPELINES_PATH', storage_path('app/pipelines')),
+
+        // The PHP versions a .hub.yml may ask for, and the one used when it asks for none.
+        'php_versions' => array_values(array_filter(array_map('trim', explode(',', (string) env('HUB_PIPELINES_PHP_VERSIONS', '8.2,8.3,8.4,8.5'))))),
+        'default_php' => env('HUB_PIPELINES_DEFAULT_PHP', '8.4'),
+
+        // The image of a job: %s is the PHP version. The default one is built on
+        // this server from runner/Dockerfile the first time a version is needed.
+        'image' => env('HUB_PIPELINES_IMAGE', 'hub-runner:php%s'),
+        'docker_binary' => env('HUB_DOCKER_BINARY', 'docker'),
+        'memory' => env('HUB_PIPELINES_MEMORY', '2g'),
+        'cpus' => env('HUB_PIPELINES_CPUS', '2'),
+
+        // Seconds one step may take, and the most a step may write to its log.
+        'step_timeout' => (int) env('HUB_PIPELINES_STEP_TIMEOUT', 1800),
+        'max_log_bytes' => (int) env('HUB_PIPELINES_MAX_LOG_BYTES', 1024 * 1024),
+
+        // Runs started by one push at most (a push of many branches or tags).
+        'max_runs_per_push' => 10,
+
+        // The services a .hub.yml may ask for: the image, what its container is
+        // told, the command that says it is ready, and what the jobs are told.
+        'services' => [
+            'mariadb' => [
+                'image' => env('HUB_PIPELINES_MARIADB_IMAGE', 'mariadb:11'),
+                'env' => ['MARIADB_DATABASE' => 'hub', 'MARIADB_USER' => 'hub', 'MARIADB_PASSWORD' => 'hub', 'MARIADB_ROOT_PASSWORD' => 'hub'],
+                'tmpfs' => '/var/lib/mysql',
+                'ready' => ['healthcheck.sh', '--connect', '--innodb_initialized'],
+                'job_env' => ['DB_CONNECTION' => 'mariadb', 'DB_HOST' => 'mariadb', 'DB_PORT' => '3306', 'DB_DATABASE' => 'hub', 'DB_USERNAME' => 'hub', 'DB_PASSWORD' => 'hub'],
+            ],
+            'mysql' => [
+                'image' => env('HUB_PIPELINES_MYSQL_IMAGE', 'mysql:8.4'),
+                'env' => ['MYSQL_DATABASE' => 'hub', 'MYSQL_USER' => 'hub', 'MYSQL_PASSWORD' => 'hub', 'MYSQL_ROOT_PASSWORD' => 'hub'],
+                'tmpfs' => '/var/lib/mysql',
+                'ready' => ['mysqladmin', 'ping', '-h', '127.0.0.1', '-uhub', '-phub', '--silent'],
+                'job_env' => ['DB_CONNECTION' => 'mysql', 'DB_HOST' => 'mysql', 'DB_PORT' => '3306', 'DB_DATABASE' => 'hub', 'DB_USERNAME' => 'hub', 'DB_PASSWORD' => 'hub'],
+            ],
+            'postgres' => [
+                'image' => env('HUB_PIPELINES_POSTGRES_IMAGE', 'postgres:17-alpine'),
+                'env' => ['POSTGRES_DB' => 'hub', 'POSTGRES_USER' => 'hub', 'POSTGRES_PASSWORD' => 'hub'],
+                'tmpfs' => '/var/lib/postgresql/data',
+                'ready' => ['pg_isready', '-U', 'hub', '-d', 'hub'],
+                'job_env' => ['DB_CONNECTION' => 'pgsql', 'DB_HOST' => 'postgres', 'DB_PORT' => '5432', 'DB_DATABASE' => 'hub', 'DB_USERNAME' => 'hub', 'DB_PASSWORD' => 'hub'],
+            ],
+            'redis' => [
+                'image' => env('HUB_PIPELINES_REDIS_IMAGE', 'redis:7-alpine'),
+                'env' => [],
+                'tmpfs' => '/data',
+                'ready' => ['redis-cli', 'ping'],
+                'job_env' => ['REDIS_HOST' => 'redis', 'REDIS_PORT' => '6379'],
+            ],
+        ],
+    ],
+
 ];

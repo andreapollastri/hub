@@ -71,16 +71,24 @@ boot({
       check(1050, 500, 1.3, { p: P(t, 5.2, 5.7), c: C.limeInk });
       caption('Fix a line in the browser, and commit it to a branch of its own.', t, .9, 8.4, { hl: 'a branch of its own.', size: 31 });
     } },
+    { d: 8.4, draw(t) {
+      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('pipeline-run'), url: 'hub.example.com/…/shop-api/pipelines/7', focus: [.56, .3, 1.25], k: P(t, .8, 1.9) });
+      if (t > 2.2) { const [x, y] = map(.585, .365); ring(x + 6, y, 350, 46, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      note(870, 110, 360, 100, ['a .hub.yml', 'in the repository'], { p: P(t, 2.6, 3.1), rot: .03 });
+      note(880, 260, 340, 100, ['every job in a', 'fresh container'], { p: P(t, 3.6, 4.1), rot: -.03, fill: C.limeSoft });
+      note(870, 410, 360, 90, ['secrets, hidden in the logs'], { p: P(t, 4.6, 5.1), rot: .02, fill: C.cyanSoft });
+      caption('Every push runs your pipeline: tests, code style, a security scan.', t, .9, 8.4, { hl: 'Every push', size: 31 });
+    } },
     { d: 7.8, draw(t) {
       text('next on the roadmap', 640, 90, { font: F.hand(44), align: 'center', c: C.ink2, p: P(t, .2, 1.0, E.lin) });
-      [['pull requests', 'coloured diffs, review'], ['pipelines for PHP', 'tests, static analysis'], ['Composer registry', 'your private packages'], ['deploys with Cipi', 'zero downtime']].forEach(([h, sub], i) => {
-        const x = 80 + i * 290;
+      [['pull requests', 'coloured diffs, review'], ['Composer registry', 'your private packages'], ['deploys with Cipi', 'zero downtime']].forEach(([h, sub], i) => {
+        const x = 225 + i * 290;
         card(x, 150, 250, 230, { p: P(t, .8 + i * .4, 1.2 + i * .4), title: h, size: 21, lines: 4 });
         chip(x + 125, 335, 'planned', { p: P(t, 1.0 + i * .4, 1.4 + i * .4), align: 'center', size: 17, fill: C.amberSoft });
         text(sub, x + 125, 425, { font: F.hand(28), align: 'center', c: C.ink2, p: P(t, 1.2 + i * .4, 1.9 + i * .4, E.lin) });
       });
       text('designed, not built yet', 640, 500, { font: F.hand(34), align: 'center', c: C.red, p: P(t, 3.2, 4.0, E.lin) });
-      caption('Next: pull requests, PHP pipelines, a Composer registry, deploys with Cipi.', t, .9, 7.8, { hl: 'Next:', size: 29 });
+      caption('Next: pull requests, a Composer registry, deploys with Cipi.', t, .9, 7.8, { hl: 'Next:', size: 30 });
     } },
     { d: 6.8, draw(t) {
       const cols = [['on your server', () => house(250, 260, 1.4, { p: P(t, .2, .7), roof: C.lime }), 'the code never leaves it'], ['hashed tokens', () => key(640, 250, 1.2, { p: P(t, .6, 1.1), fill: C.lime }), 'and a role on every request'], ['open source', () => doc(970, 160, 130, 170, { p: P(t, 1.0, 1.5), title: 'open', lines: 6 }), 'no seat, no price per user']];
@@ -89,4 +97,4 @@ boot({
     } },
     { d: 5.6, draw(t) { endCard(t, 'Your code. On your server.', 'open source · self-hosted · for PHP teams', { size: 58, ul: 'On your server.' }); } },
   ],
-}, [S('project'), S('file'), S('commit')]);
+}, [S('project'), S('file'), S('commit'), S('pipeline-run')]);

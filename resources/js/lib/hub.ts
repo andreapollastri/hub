@@ -13,7 +13,12 @@ export const urls = {
     blob: (project: string, repository: string, ref: string, path: string) => `${repo(project, repository)}/blob/${at(ref, path)}`,
     edit: (project: string, repository: string, ref: string, path: string) => `${repo(project, repository)}/edit/${at(ref, path)}`,
     archive: (project: string, repository: string, ref: string) => `${repo(project, repository)}/archive/${encodePath(ref)}.zip`,
+    pipelines: (project: string, repository: string) => `${repo(project, repository)}/pipelines`,
+    pipeline: (project: string, repository: string, run: number) => `${repo(project, repository)}/pipelines/${run}`,
+    pipelineLog: (project: string, repository: string, run: number, step: number) => `${repo(project, repository)}/pipelines/${run}/steps/${step}`,
+    secrets: (project: string) => `/projects/${project}/secrets`,
     tokens: () => '/settings/tokens',
+    docs: (page: string) => `https://hub.web.ap.it/docs/${page}/`,
 };
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -42,6 +47,23 @@ export function timeAgo(unix: number | null | undefined): string {
     }
 
     return 'just now';
+}
+
+/** "42 s", "3 min 05 s", "1 h 12 min". */
+export function formatDuration(seconds: number | null | undefined): string {
+    if (seconds === null || seconds === undefined) {
+        return '';
+    }
+
+    if (seconds < 60) {
+        return `${seconds} s`;
+    }
+
+    if (seconds < 3600) {
+        return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s`;
+    }
+
+    return `${Math.floor(seconds / 3600)} h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')} min`;
 }
 
 /** "1 repository", "2 repositories". */

@@ -64,12 +64,13 @@ home page, give it a page in the docs, and remove its line from the roadmap.
 
 The pictures are Hub's real screens, 1440×900 at 2×, as PNGs in `.shots/` (not committed), taken from a demo
 installation served as `https://hub.example.com`: four people of an imaginary company, five projects, and a
-`shop-api` repository with three weeks of history on four branches.
+`shop-api` repository with three weeks of history on four branches, seven pipeline runs and the secrets of its
+project. The demo has no Docker: its runs are written by the seed as they would have ended.
 
 ```bash
 export DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories
 php tools/docs-site/demo/seed.php                                   # an empty database, then the demo data
-APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
+HUB_PIPELINES=true APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
 cd tools/docs-site && node shots.mjs --chrome=/path/to/chrome       # needs port 443 on this machine
 node media.mjs && php build.php
 ```
