@@ -2,7 +2,8 @@
 
 /**
  * The demo installation the screenshots of the site are taken from: four people of an imaginary company, five
- * projects, and a shop-api repository with three weeks of history on four branches.
+ * projects, and a shop-api repository with three weeks of history on four branches, its pipeline runs and the
+ * secrets of its project.
  *
  *   DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories \
  *       php tools/docs-site/demo/seed.php
@@ -12,11 +13,16 @@
 
 declare(strict_types=1);
 
+use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
 use App\Models\AccessToken;
+use App\Models\PipelineRun;
 use App\Models\Project;
+use App\Models\Secret;
 use App\Models\User;
 use App\Services\Git\GitRepository;
+use App\Services\Pipelines\PipelineConfig;
+use App\Services\Pipelines\PipelineRunner;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -257,6 +263,106 @@ $project('Operations', 'other', 'Runbooks and the scripts that keep the servers 
 ], [
     'runbooks' => ['What to do when the pager rings', $small('acme/runbooks', 'Runbooks of the operations team.', $marco, $marco, 6 * 1440), 6 * 1440],
 ]);
+
+// ------------------------------------------------------------------ pipelines of shop-api, and the secrets of its project
+
+// The runs are written as they would have ended, with what their steps would have printed: the demo has no Docker.
+$shop = Project::where('slug', 'acme-shop')->firstOrFail();
+$api = $shop->repositories()->where('slug', 'shop-api')->firstOrFail();
+
+foreach ([['GATEWAY_KEY', $marco, 12], ['SENTRY_DSN', $marco, 12], ['PACKAGIST_TOKEN', $andrea, 3]] as [$name, $who, $daysAgo]) {
+    $secret = new Secret(['name' => $name, 'value' => 'demo-'.bin2hex(random_bytes(12))]);
+    $secret->updated_by = $who->id;
+    $shop->secrets()->save($secret);
+    $secret->timestamps = false;
+    $secret->forceFill(['created_at' => now()->subDays($daysAgo), 'updated_at' => now()->subDays($daysAgo)])->save();
+}
+
+$config = PipelineConfig::parse(<<<'YAML'
+    php: 8.4
+    services: [mariadb]
+    secrets: [GATEWAY_KEY]
+
+    stages:
+      build:
+        - composer
+      test:
+        - phpunit
+      quality:
+        - pint
+      security:
+        - composer-audit
+    YAML);
+
+$logs = [
+    PipelineRunner::SETUP => "Starting mariadb (mariadb:11)\nWorkspace ready: the files of commit {commit}, without the Git history\nContainer ready: hub-runner:php8.4, with mariadb\n",
+    'composer' => "Installing dependencies from lock file (including require-dev)\nVerifying lock file contents can be installed on current platform.\nPackage operations: 112 installs, 0 updates, 0 removals\nGenerating optimized autoload files\n> Illuminate\\Foundation\\ComposerScripts::postAutoloadDump\n> @php artisan package:discover --ansi\n\n   INFO  Discovering packages.\n\n  acme/invoice-pdf ...................................................... DONE\n  laravel/tinker ........................................................ DONE\n  nesbot/carbon ......................................................... DONE\n\n86 packages you are using are looking for funding.\n",
+    'phpunit' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n...............                                                   15 / 15 (100%)\n\nTime: 00:02.318, Memory: 38.50 MB\n\nOK (15 tests, 47 assertions)\n",
+    'pint' => "\n  .......................\n\n  ──────────────────────────────────────────────────────────────────── Laravel\n    PASS   ................................................... 23 files\n",
+    'pint:failed' => "\n  ......................⨯\n\n  ──────────────────────────────────────────────────────────────────── Laravel\n    FAIL   ................................... 23 files, 1 style issue\n  ⨯ tests/Feature/PartialRefundTest.php      no_unused_imports, ordered_imports\n",
+    'composer-audit' => "No security vulnerability advisories found.\n",
+];
+
+/** One run of the pipeline: where it ended ('passed', a stage that failed, 'canceled' in a stage) and how long each stage took. */
+$run = static function (string $ref, User $who, string $trigger, int $minutesAgo, string $end, array $seconds) use ($api, $config, $logs): void {
+    $git = $api->git();
+    $commit = (string) $git->resolveCommit($ref);
+    $last = $git->lastCommit($commit);
+    [$outcome, $at] = array_pad(explode(' ', $end), 2, null);
+
+    $run = PipelineRun::start($api, $who, [
+        'trigger' => $trigger, 'ref' => $ref, 'ref_type' => 'branch', 'commit_sha' => $commit,
+        'commit_subject' => $last['subject'], 'commit_author' => $last['author_name'], 'config' => $config->toArray(),
+        'status' => PipelineStatus::from($outcome),
+    ]);
+    $clock = now()->subMinutes($minutesAgo);
+    $started = $clock->copy();
+    $state = PipelineStatus::Passed;
+    $position = 0;
+
+    foreach ($config->stages as $stage => $steps) {
+        $job = $run->jobs()->create(['position' => $position++, 'stage' => $stage, 'php' => '8.4', 'status' => PipelineStatus::Pending]);
+        $ends = $at === $stage;
+        $jobStarted = $clock->copy();
+        $took = $seconds[$stage] ?? 5;
+
+        foreach ([['name' => PipelineRunner::SETUP, 'command' => ''], ...$steps] as $index => $step) {
+            $row = $job->steps()->create(['position' => $index, 'name' => $step['name'], 'command' => $step['command'], 'status' => PipelineStatus::Pending]);
+
+            if ($state !== PipelineStatus::Passed) {
+                $row->forceFill(['status' => $state === PipelineStatus::Canceled ? PipelineStatus::Canceled : PipelineStatus::Skipped])->save();
+
+                continue;
+            }
+
+            $setup = $index === 0;
+            $status = $ends && ! $setup ? PipelineStatus::from($outcome) : PipelineStatus::Passed;
+            $spent = $setup ? 3 : max(1, $took - 3);
+            $log = str_replace('{commit}', substr($commit, 0, 7), $logs[$step['name'].($status === PipelineStatus::Failed ? ':failed' : '')] ?? '');
+            $row->forceFill([
+                'status' => $status, 'exit_code' => match ($status) { PipelineStatus::Passed => 0, PipelineStatus::Failed => 1, default => null },
+                'log' => $status === PipelineStatus::Canceled ? "Canceled.\n" : $log,
+                'started_at' => $clock->copy(), 'finished_at' => $clock->addSeconds($spent)->copy(),
+            ])->save();
+            $state = $status;
+        }
+
+        $job->forceFill($jobStarted->equalTo($clock)
+            ? ['status' => $state === PipelineStatus::Canceled ? PipelineStatus::Canceled : PipelineStatus::Skipped]
+            : ['status' => $state, 'started_at' => $jobStarted, 'finished_at' => $clock->copy()])->save();
+    }
+
+    $run->timestamps = false;
+    $run->forceFill(['created_at' => $started, 'updated_at' => $clock, 'started_at' => $started, 'finished_at' => $clock->copy(), 'heartbeat_at' => $clock->copy()])->save();
+};
+
+$run('main', $marco, 'push', 20 * 1440 - 5, 'passed', ['build' => 41, 'test' => 9, 'quality' => 6, 'security' => 5]);
+$run('main', $marco, 'push', 2 * 1440, 'passed', ['build' => 38, 'test' => 11, 'quality' => 6, 'security' => 5]);
+$run('main', $andrea, 'manual', 2 * 1440 - 30, 'canceled test', ['build' => 37, 'test' => 14]);
+$run('main', $sara, 'push', 189, 'passed', ['build' => 39, 'test' => 12, 'quality' => 6, 'security' => 5]);
+$run('develop', $marco, 'push', 74, 'passed', ['build' => 36, 'test' => 12, 'quality' => 7, 'security' => 5]);
+$run('feature/partial-refunds', $sara, 'push', 39, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
+$run('hotfix/vat-rounding', $andrea, 'push', 25, 'passed', ['build' => 38, 'test' => 12, 'quality' => 6, 'security' => 5]);
 
 // ------------------------------------------------------------------ access tokens of the person who signs in
 

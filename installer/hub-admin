@@ -9,6 +9,10 @@
 #   hub-admin password EMAIL     set a new password for an account, and sign it out everywhere
 #   hub-admin certificate        ask Let's Encrypt for the certificate (again, once the DNS is right)
 #   hub-admin configure          write the nginx and PHP-FPM configuration again, and reload them
+#   hub-admin pipelines enable   install Docker, start the runner and turn pipelines on
+#   hub-admin pipelines disable  stop the runner and turn pipelines off (Docker and the images stay)
+#   hub-admin pipelines build [PHP…]  build the image of a PHP version now, not at its first pipeline
+#   hub-admin pipelines status   the runner, Docker and the images
 #   hub-admin artisan ...        run php artisan as the Hub user
 #   hub-admin status             what is installed, and whether it answers
 #   hub-admin uninstall          remove Hub from this server (asks first; --keep-data, --purge, --yes)
@@ -40,6 +44,7 @@ NEXT_DIR=$HUB_HOME/next
 CACHE_DIR=/var/cache/hub
 ACME_ROOT=/var/www/hub-acme
 BUILT_FILE=/etc/hub/built
+RUNNER_UNIT=/etc/systemd/system/hub-runner.service
 LOG=/var/log/hub-admin.log
 PHASE=""
 
@@ -62,6 +67,17 @@ as_hub() {
         "${PASS_ENV[@]}" "$@"
 }
 artisan() { as_hub php "$APP_DIR/artisan" "$@"; }
+# The same, with the right to talk to Docker: only what builds the images of the pipelines needs it.
+as_runner() {
+    runuser -u hub -G docker -- env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        HOME="$DATA_DIR" LANG=C.UTF-8 TERM="${TERM:-dumb}" DOCKER_CONFIG="$CACHE_DIR/docker" "${PASS_ENV[@]}" "$@"
+}
+set_env() { # set_env KEY VALUE — in the .env of the application
+    local f="$APP_DIR/.env" k=$1 v=$2
+    { grep -v -E "^#? *${k}=" "$f" || true; printf '%s=%s\n' "$k" "$v"; } > "$f.new"
+    cat "$f.new" > "$f"; rm -f "$f.new"
+}
+pipelines_enabled() { grep -q -E '^HUB_PIPELINES=true$' "$APP_DIR/.env" 2>/dev/null; }
 # systemctl, without the lock of this run: a service must not keep it
 svc() { systemctl "$@" 9>&-; }
 php_version() { php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;'; }
@@ -403,6 +419,12 @@ cmd_update() {
     run artisan optimize
     # the configuration of nginx and PHP-FPM of this version; PHP-FPM is reloaded, so it forgets the old code
     cmd_configure
+    # the runner of the pipelines runs the old code until it is started again; a run that is
+    # going at this moment is stopped and marked as failed, to be run again
+    if [ -f "$RUNNER_UNIT" ]; then
+        write_runner_unit
+        if pipelines_enabled; then svc restart hub-runner || warn "the runner of the pipelines did not start again:  journalctl -u hub-runner -n 50"; fi
+    fi
     run artisan up
     printf '%s\n' "$target" >"$BUILT_FILE"
     PHASE=""
@@ -442,6 +464,11 @@ cmd_status() {
     printf '%-14s %s\n' "Registration" "$([ "$registration" = true ] && echo 'open to anyone' || echo 'closed')"
     printf '%-14s %s\n' "nginx" "$(systemctl is-active nginx 2>/dev/null || true)"
     printf '%-14s %s\n' "php$php-fpm" "$(systemctl is-active "php$php-fpm" 2>/dev/null || true)"
+    if pipelines_enabled; then
+        printf '%-14s %s\n' "Pipelines" "on, the runner is $(systemctl is-active hub-runner 2>/dev/null || true)"
+    else
+        printf '%-14s %s\n' "Pipelines" "off (hub-admin pipelines enable  turns them on)"
+    fi
     printf '%-14s %s\n' "Repositories" "$(du -sh "$DATA_DIR/repositories" 2>/dev/null | cut -f1)"
     # shellcheck disable=SC2012
     newest=$(ls -1t "$BACKUP_DIR"/hub-*.tar.gz 2>/dev/null | head -n1 || true)
@@ -451,6 +478,85 @@ cmd_status() {
     else
         printf '%-14s %s\n' "Backups" "none yet: one is made every night, or now with  hub-admin backup"
     fi
+}
+
+# --------------------------------------------------------------- pipelines ---
+
+write_runner_unit() {
+    render "$APP_DIR/installer/templates/hub-runner.service.tpl" "$RUNNER_UNIT" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR" CACHE_DIR="$CACHE_DIR"
+    chmod 644 "$RUNNER_UNIT"
+    svc daemon-reload
+}
+
+# The application reads its settings once and keeps them: after a change of .env it must read them again.
+reload_settings() {
+    run artisan optimize
+    svc reload-or-restart "php$(php_version)-fpm"
+}
+
+cmd_pipelines() {
+    local action=${1:-status} images
+    if [ $# -gt 0 ]; then shift; fi
+
+    case "$action" in
+        enable)
+            log_header "pipelines enable"
+            say "Pipelines"
+            note "A pipeline runs the code of a repository. Each job runs in a Docker container with no"
+            note "access to this server, and only the runner may talk to Docker. Still: whoever can push"
+            note "to a repository can run programs on this machine, inside those containers."
+            if ! command -v docker >/dev/null 2>&1; then
+                note "Installing Docker"
+                run env DEBIAN_FRONTEND=noninteractive apt-get update
+                run env DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io
+                # the newer way of building images, where the distribution has it
+                env DEBIAN_FRONTEND=noninteractive apt-get install -y docker-buildx >>"$LOG" 2>&1 || true
+            fi
+            getent group docker >/dev/null || die "Docker is installed but there is no docker group: the runner cannot reach it"
+            svc enable --now docker >>"$LOG" 2>&1 || true
+            docker version --format '{{.Server.Version}}' >>"$LOG" 2>&1 || die "Docker does not answer (systemctl status docker)"
+            install -d -o hub -g hub -m 750 "$CACHE_DIR" "$CACHE_DIR/docker"
+
+            set_env HUB_PIPELINES true
+            reload_settings
+            write_runner_unit
+            svc enable hub-runner >>"$LOG" 2>&1
+            svc restart hub-runner || die "the runner did not start:  journalctl -u hub-runner -n 50"
+            note "✓ Pipelines are on, and the runner is $(systemctl is-active hub-runner 2>/dev/null || true)"
+
+            if [ "${HUB_SKIP_IMAGE:-}" != 1 ]; then
+                note "Building the image the jobs run in. This takes a few minutes, once."
+                if ! run as_runner php "$APP_DIR/artisan" hub:runner-image; then
+                    warn "The image could not be built now. Hub tries again at the first pipeline, and says why in its log."
+                fi
+            fi
+            note "Next: add a .hub.yml to a repository and push. The docs: https://hub.web.ap.it/docs/pipelines/"
+            ;;
+        disable)
+            log_header "pipelines disable"
+            set_env HUB_PIPELINES false
+            reload_settings
+            if [ -f "$RUNNER_UNIT" ]; then svc disable --now hub-runner >>"$LOG" 2>&1 || true; fi
+            run artisan hub:pipelines-reap --all || true
+            note "✓ Pipelines are off. Docker, the images and the runs of the past stay where they are."
+            ;;
+        build)
+            command -v docker >/dev/null 2>&1 || die "Docker is not installed:  hub-admin pipelines enable"
+            as_runner php "$APP_DIR/artisan" hub:runner-image "$@"
+            ;;
+        status)
+            if pipelines_enabled; then printf '%-14s %s\n' "Pipelines" "on"; else printf '%-14s %s\n' "Pipelines" "off"; fi
+            printf '%-14s %s\n' "Runner" "$(systemctl is-active hub-runner 2>/dev/null || true)"
+            if command -v docker >/dev/null 2>&1; then
+                printf '%-14s %s\n' "Docker" "$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'installed, but it does not answer')"
+                images=$(docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | grep '^hub-runner:' | sort | tr '\n' ' ' || true)
+                printf '%-14s %s\n' "Images" "${images:-none yet: the first pipeline builds the one it needs}"
+            else
+                printf '%-14s %s\n' "Docker" "not installed"
+            fi
+            ;;
+        *) die "usage: hub-admin pipelines enable | disable | build [PHP…] | status" ;;
+    esac
 }
 
 cmd_uninstall() {
@@ -471,6 +577,7 @@ case "${1:-help}" in
     password)    [ -n "${2:-}" ] || die "usage: hub-admin password EMAIL"; artisan hub:reset-password "$2" ;;
     certificate) cmd_certificate ;;
     configure)   cmd_configure; report_health ;;
+    pipelines)   shift; cmd_pipelines "$@" ;;
     artisan)     shift; artisan "$@" ;;
     status)      cmd_status ;;
     uninstall)   shift; cmd_uninstall "$@" ;;

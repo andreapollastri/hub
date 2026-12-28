@@ -32,6 +32,7 @@ The installer leaves one command to look after Hub.
 | `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
 | `sudo hub-admin certificate` | Asks Let's Encrypt for the certificate, once the DNS is right |
 | `sudo hub-admin configure` | Writes the nginx and PHP-FPM configuration again and reloads them |
+| `sudo hub-admin pipelines enable` | Installs Docker, starts the runner and turns [pipelines](#pipelines) on. `disable` turns them off, `build` builds an image, `status` says how they are |
 | `sudo hub-admin artisan …` | Runs `php artisan` as the Hub user, with the settings of `.env` and nothing of your shell |
 | `sudo hub-admin status` | What is installed, whether it answers, until when the certificate is good |
 | `sudo hub-admin uninstall` | Removes Hub from the server, after a last backup |
@@ -50,7 +51,7 @@ The new version is built aside, in `/opt/hub/next`, while the one that is instal
 
 If that last step fails, Hub stays in maintenance mode and says so: `sudo hub-admin status` shows it, the reason is in `/var/log/hub-admin.log`, and the backup made at the start of the update is in `/var/backups/hub`.
 
-The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version.
+The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version, and starts the runner of the pipelines again with the new code. A pipeline that is running at that moment is stopped and marked as failed: run it again.
 
 ## Backups
 
@@ -67,6 +68,27 @@ sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 ```
 
 It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
+
+## Pipelines
+
+Pipelines are off after the installation. They run the code of your repositories, so turning them on is a decision: [Security](security.md#pipelines) says what it means.
+
+```sh
+sudo hub-admin pipelines enable
+```
+
+It installs Docker if the server does not have it, turns pipelines on, starts the runner (the `hub-runner` service) and builds the image the jobs run in, which takes a few minutes. After that, a push that brings a `.hub.yml` runs: [Pipelines](pipelines.md) has the format.
+
+| Command | What it does |
+| --- | --- |
+| `sudo hub-admin pipelines status` | Whether they are on, the runner, Docker, the images that are built |
+| `sudo hub-admin pipelines build 8.3` | Builds the image of a PHP version now, instead of at its first pipeline |
+| `sudo hub-admin pipelines disable` | Stops the runner and turns pipelines off. Docker, the images and the runs of the past stay |
+| `journalctl -u hub-runner -n 50` | What the runner has been doing |
+
+A job gets 2 GB of memory and 2 processors, and one run goes at a time. On a small server, lower `HUB_PIPELINES_MEMORY` and `HUB_PIPELINES_CPUS`, or give the server more: a job that runs out of memory is killed, and its step fails.
+
+The runs and their logs are in the database, so they are in the backups, and so are the secrets, encrypted with the `APP_KEY` of `.env`. A restore on another server needs that key to read them. What Docker holds (images, caches) is not backed up: it is built again when needed.
 
 ## Who can register
 
@@ -141,6 +163,7 @@ php artisan optimize
 
 - The user that runs PHP owns `storage/` and the directory of the repositories, which you point `HUB_REPOSITORIES_PATH` at when it is outside the application
 - A mailer in `.env`, for password resets
+- For pipelines: Docker, `HUB_PIPELINES=true`, and a process that runs `php artisan queue:work --queue=pipelines --tries=1 --timeout=0` as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: `installer/templates/hub-runner.service.tpl` shows how.
 
 ### The web server: nginx
 

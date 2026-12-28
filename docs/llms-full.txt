@@ -6,12 +6,12 @@ Source: https://hub.web.ap.it/
 
 URL: https://hub.web.ap.it/
 
-Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads and a web editor. Pull requests, pipelines, a Composer registry and deploys with Cipi are on the roadmap.
+Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, and pipelines for PHP that run in Docker on your server. Pull requests, a Composer registry and deploys with Cipi are on the roadmap.
 
-PreviewProjects, Git over HTTPS, code browser and web editor work today
+PreviewProjects, Git over HTTPS, code browser, web editor and pipelines work today
  Your code.On your server.
 
- Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser and a web editor today. Pull requests, pipelines, a Composer registry and zero-downtime deploys with Cipi are on the way.
+ Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser, a web editor and pipelines for PHP today. Pull requests, a Composer registry and zero-downtime deploys with Cipi are on the way.
 
  Install Hub
  Watch it work
@@ -57,7 +57,7 @@ Keep it where you can see it.
 WatchHub, in a minute
 A hand-drawn explainer, then the real screens and a real terminal at work. Pick one, sound on.
 
-What is Hub? Your code on somebody else's servers, at a price per seat. Then one Laravel app on your own: projects, roles, standard Git, a code browser and a web editor.
+What is Hub? Your code on somebody else's servers, at a price per seat. Then one Laravel app on your own: projects, roles, standard Git, a code browser, a web editor and pipelines for PHP.
 
  01 — Projects
  Repositories and people, kept together
@@ -127,7 +127,22 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  The web editor
 
- 05 — The interface
+ 05 — Pipelines
+ Every push tested, on your own server
+
+ Put a .hub.yml in the repository: stages of ready-made steps for PHP, in a format of Hub's own. Every push runs them, each job in a fresh Docker container that is thrown away afterwards, and the page of the run shows every step with what it printed.
+
+ Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan, or a command of your own
+
+ MariaDB, MySQL, PostgreSQL and Redis beside the job, ready for a Laravel application
+
+ Secrets per project, encrypted and hidden in the logs
+
+ Off until you turn them on: one command installs Docker and the runner
+
+ Pipelines
+
+ 06 — The interface
  Quiet screens, built with shadcn/ui
 
  One short sidebar, the breadcrumb of where you are, and the code. Light or dark.
@@ -140,6 +155,8 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  The web editor: the file, its changes, and the commit form under it.
 
+ A run that failed: the stage, the step, its exit code and what it printed.
+
  A new access token, shown once, and the ones that exist with their last use.
 
  Light, dark, or the system’s.
@@ -151,9 +168,7 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  Planned. Coloured diffs, review, and the notes of the checks next to the lines they are about.
 
- Planned. Tests, static analysis and code style on every push, for PHP only, with masked secrets.
-
- Planned. Zero-downtime releases on your own servers, with gates, approvals and a way back.
+ Planned. Zero-downtime releases on your own servers as the last stage of a pipeline, with gates, approvals and a way back.
 
  Planned. Your private packages served to Composer from your server, with a mirror of the public ones.
 
@@ -216,15 +231,15 @@ Nothing exotic to keep alive: PHP, Git, and two things to back up.
 
 Works withMade to sit next to
 the tools you host yourself
-Hub speaks standard Git today. The connectors to the rest of the family are designed, and labelled here for what they are.
+Hub speaks standard Git, and its pipelines run Checkpoint. The other connectors to the family are designed, and labelled here for what they are.
 
  Any Git client
 Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.
 Git over HTTPS Cipi
 Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.
 The design of the integration Checkpoint
-Planned: every push scanned for known vulnerabilities, secrets left in the code and risky patterns, and a gate that can stop a release.
-On the roadmap
+Today: the checkpoint step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub's own, with the findings of every repository over time.
+The steps of a pipeline
 
  And also
  What running it needs
@@ -274,13 +289,13 @@ One command on a fresh Ubuntu server, as root. It asks for the domain and the fi
 Is Hub free?
 Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.
 How is it different from Gitea, Forgejo or GitLab?
-They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: Composer packages, PHP pipelines and deploys with Cipi. Those parts are planned, not built.
+They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pipelines made for PHP, which it has, and Composer packages and deploys with Cipi, which are planned and not built.
 Where is my code stored?
 In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: how it works.
 How do people sign in to Git?
 With a personal access token as the password, over HTTPS. A token is shown once, stored as a SHA-256 hash, can expire and can be revoked. Git over SSH with keys is next on the roadmap. Git over HTTPS.
 Will my GitHub Actions workflows run on it?
-No, by design. Hub has no pipelines yet, and the ones that are planned are for PHP only, with their own format.
+No, by design. Hub has pipelines of its own, for PHP only: a .hub.yml file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. Pipelines has the format.
 Can I keep my open-source projects on GitHub?
 Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.
 What do I back up?
@@ -317,10 +332,12 @@ Access tokensPersonal tokens, shown once, stored as a hash, with an optional exp
 Code browserBranches, directories with the last commit of every entry, files with syntax highlighting.Code browser and ZIP downloads
 ZIP downloadsAny branch, tag or commit as an archive.Code browser and ZIP downloads
 Web editorEdit a text file in the browser and commit to the current branch or to a new one.Web editor
+PipelinesA .hub.yml in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container.Pipelines
+SecretsValues the pipelines of a project need, stored encrypted and never shown again.Secrets
 
 What is not built yet
 
-Git over SSH, pull requests, pipelines, deployments through Cipi, the Composer registry, security scans, GitHub sync, webhooks, the public API, the audit log, backups and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
+Git over SSH, pull requests, deployments through Cipi, the Composer registry, security scans of Hub's own, GitHub sync, webhooks, the public API, the audit log, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
 
 ---
 
@@ -344,6 +361,10 @@ Where repositories live
 
 Each repository is a bare Git repository under storage/app/repositories, or under the directory named in HUB_REPOSITORIES_PATH. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, and the hashes of the access tokens.
 
+Pipelines
+
+A push that brings a .hub.yml puts a run in a queue. A runner, a process of its own beside the web application, takes the runs one at a time: for each job it starts a Docker container, copies the files of the commit into it, and runs the steps of the file one after the other, saving what they print as they go. The page of the run asks for the news every two seconds. Pipelines has the format of the file and everything else.
+
 Commits from the browser
 
 The web editor makes a commit without a working copy. It stores the new file as a Git object, builds the tree and the commit, and moves the branch only if the branch still points at the commit the editor was opened on. If somebody pushed in the meantime, the branch is left alone and the editor says so.
@@ -360,6 +381,7 @@ A server running Ubuntu 24.04 or 26.04, amd64 or arm64, with 1 GB of memory or m
 Or, to set it up yourself: PHP 8.2 or newer with the extensions Laravel asks for, Git 2.28 or newer with git http-backend (on Debian and Ubuntu it is part of the git package), Composer, and Node 20 or newer to build the interface
 A database. SQLite is the default and needs no setup. The migrations use nothing specific to SQLite, but the other databases Laravel supports have not been tested yet.
 HTTPS in production: an access token travels with every Git request
+For pipelines, which are optional: Docker, and room for it. Count 2 GB of memory and 2 processors for the job that is running, on top of what Hub itself uses.
 
 ---
 
@@ -660,11 +682,184 @@ Interactive. The real screens, in motion: pause, step through them, or open them
 
 ---
 
+# Pipelines
+
+URL: https://hub.web.ap.it/docs/pipelines/
+
+A .hub.yml in the repository, and every push runs its stages, each job in a fresh Docker container.
+
+A repository with a .hub.yml file at its root gets a pipeline on every push. Its stages run one after the other, each job in a fresh Docker container on your server, and the page of the run shows every step with what it printed.
+
+ Pipelines are off until the server is ready for them. They run the code of your repositories, so they need Docker and a runner: sudo hub-admin pipelines enable sets up both. Production has the details, and Security says what that means for the server.
+
+A first file
+
+YAML
+php: 8.4
+
+stages:
+ build:
+ - composer
+ - npm: build
+ test:
+ - pest
+ quality:
+ - phpstan: { level: 8 }
+ - pint
+
+Commit it as .hub.yml at the root of the repository and push. The pipeline installs the dependencies, builds the front end, runs the tests, and checks the code: three stages, one after the other, and the first that fails stops the rest.
+
+The format is Hub's own, and it is made for PHP: a stage is a list of steps, and a step is a name Hub knows, with a few options. It is not compatible with the workflow files of other platforms, on purpose.
+
+The file
+
+KeyWhat it isExample
+phpThe PHP version of the jobs, or a list of versions: every stage then runs once per version. Without it, 8.4.php: [8.3, 8.4]
+servicesWhat runs beside every job: mariadb, mysql, postgres, redis. One database at most.services: [mariadb, redis]
+secretsThe secrets of the project the steps get as environment variablessecrets: [STRIPE_KEY]
+envVariables of your own, for every stepenv: { APP_ENV: testing }
+stagesThe stages, in the order they run. Each one is a list of steps. The names are yours.see above
+deployRead and checked, and not run yet: see what is not there yet
+
+A file with a mistake does not fail in silence: the push still gets a run, already failed, that lists every problem found in the file.
+
+Steps
+
+StepWhat it runs, and its options
+composercomposer install, without questions or progress bars. dev: false leaves out the development packages; scripts: false skips the Composer scripts.
+npmnpm ci, then the scripts of package.json you name: npm: build, or npm: [lint, build].
+pestvendor/bin/pest. parallel: true runs the tests in parallel; min_coverage: 80 fails under that percentage of coverage.
+phpunitvendor/bin/phpunit. testsuite: Unit runs one suite.
+phpstanvendor/bin/phpstan analyse. level: 8 sets the level (0 to 10, or max); memory: 2G gives it more memory.
+pintvendor/bin/pint --test: fails if the code style is off, and changes nothing.
+composer-auditcomposer audit: fails on a known vulnerability in a dependency. dev: false leaves out the development packages.
+checkpointphp artisan checkpoint:scan, the scan of Checkpoint: the project must require it. fail_on: warning fails on warnings too; only and skip take a list of checks.
+runA command of your own: run: php artisan about. It can have a name of its own, as below.
+
+Options go between braces: - pest: { parallel: true, min_coverage: 80 }. A run step with a name is written the same way, and its command can take several lines with YAML's |: it stops at the first line that fails.
+
+YAML
+stages:
+ test:
+ - run:
+ name: Migrate and seed
+ command: |
+ cp .env.ci .env
+ php artisan migrate --seed
+ - pest
+
+How a run goes
+
+Stages run in the order of the file. Each stage is one job per PHP version: with php: [8.3, 8.4] and three stages, six jobs.
+A job is a fresh container from the image of its PHP version, with the services beside it. Its steps run one after the other in that container.
+A step that fails ends its job, and a stage with a failed job ends the run: the stages after it are skipped. The other PHP versions of the same stage still run, so you see whether it fails everywhere.
+The workspace is shared between the stages of a run on the same PHP version: what build leaves (vendor/, node_modules/, a compiled front end) is there for test. It is removed when the run ends.
+The workspace holds the files of the commit, without the Git history: there is no .git directory in it.
+The caches of Composer and npm are kept from run to run, one set per project.
+
+A run is queued, then running, then passed, failed or canceled. One run goes at a time; the others wait their turn.
+
+What a step finds
+
+VariableValue
+CI, HUBtrue
+HUB_RUNThe number of the run
+HUB_COMMITThe full id of the commit
+HUB_REF, HUB_REF_TYPEThe branch or tag (main, v1.2.0), and branch or tag
+HUB_STAGE, HUB_PHPThe stage and the PHP version of the job
+HUB_REPOSITORYproject/repository
+
+Plus the variables of the services, your env, and the secrets the file lists. Nothing of Hub's own environment reaches a step: not its key, not its database.
+
+Limits
+
+A step has 30 minutes, and its log stops at 1 MB (the end is what is kept on the page; the whole log can be downloaded). A job has 2 GB of memory and 2 processors. All four can be changed in the settings.
+
+What starts a run
+
+A push, for every branch and tag it creates or moves (10 runs per push at most)
+A commit from the web editor
+Run pipeline, on the Pipelines page of the repository: pick a branch
+Re-run, on the page of a run: the same commit again, with the secrets of now
+
+A commit whose message contains [skip ci] starts nothing when it is pushed. A commit without a .hub.yml starts nothing either.
+
+Everybody in the project sees the runs and their logs. Developers, maintainers and owners can start, cancel and re-run them: the same people who can push.
+
+When a step fails, the page opens on it:
+
+Services
+
+ServiceImageWhere the job finds it
+mariadbmariadb:11DB_CONNECTION=mariadb, DB_HOST=mariadb, DB_PORT=3306, DB_DATABASE=hub, DB_USERNAME=hub, DB_PASSWORD=hub
+mysqlmysql:8.4The same, with DB_CONNECTION=mysql and DB_HOST=mysql
+postgrespostgres:17-alpineDB_CONNECTION=pgsql, DB_HOST=postgres, DB_PORT=5432, and the same database, user and password
+redisredis:7-alpineREDIS_HOST=redis, REDIS_PORT=6379
+
+A service starts empty before the job and is thrown away after it. Its data is kept in memory, so it is fast and nothing is left on disk. The variables are the ones a Laravel application reads, so the tests find the database without a line of configuration; your env can override any of them.
+
+Secrets
+
+A secret is a value the pipelines of a project need and its repositories must not contain: an API key, a licence, a password.
+
+Project › Secrets, for owners and maintainers. A secret has a name, in capital letters (STRIPE_KEY), and a value. The value is stored encrypted with the key of the application and is never shown again, there or anywhere else: it can be replaced or deleted.
+
+A pipeline gets the secrets its file lists, as environment variables:
+
+YAML
+secrets: [STRIPE_KEY]
+
+stages:
+ test:
+ - pest
+
+A secret the project does not have stops the run before it starts, and the run says which one is missing.
+
+The value of a secret is replaced with •••••• in the logs. That is a courtesy, not a wall: whoever can push to a repository of the project can write a step that uses a secret, and can make it leave the job. Give a secret the narrowest rights it can have, and a test key where a test key will do.
+
+The image
+
+A job runs in hub-runner:php<version>, an image Hub builds on your server from runner/Dockerfile: the PHP version with the extensions Laravel applications use (bcmath, exif, gd, intl, pcntl, pcov, pdo_mysql, pdo_pgsql, pdo_sqlite, redis, sockets, zip), Composer, Node 22 with npm, and Git. Steps run as an ordinary user, not as root.
+
+The image of a version is built the first time a pipeline asks for it, which takes a few minutes, once. To build it beforehand:
+
+Terminal
+sudo hub-admin pipelines build 8.3 8.4
+
+For what your projects need beyond that (another extension, a system package), change runner/Dockerfile and build again, or set HUB_PIPELINES_IMAGE to an image of your own.
+
+Settings
+
+In .env, followed by sudo hub-admin artisan optimize and sudo systemctl restart hub-runner:
+
+SettingDefaultWhat it is
+HUB_PIPELINESfalseWhether pipelines run. hub-admin pipelines enable sets it.
+HUB_PIPELINES_PHP_VERSIONS8.2,8.3,8.4,8.5The versions a .hub.yml may ask for
+HUB_PIPELINES_DEFAULT_PHP8.4The version of a file that names none
+HUB_PIPELINES_IMAGEhub-runner:php%sThe image of a job; %s is the PHP version. An image that is not Hub's own is pulled, not built.
+HUB_PIPELINES_MEMORY, HUB_PIPELINES_CPUS2g, 2The memory and the processors of a job
+HUB_PIPELINES_STEP_TIMEOUT1800The seconds a step may take
+HUB_PIPELINES_MAX_LOG_BYTES1048576The most a step may write to its log
+HUB_PIPELINES_EXECUTORdockerlocal runs the steps on the machine itself, with nothing in between. It is for working on Hub, and it is refused in production.
+
+What is not there yet
+
+Deployments. The deploy: section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: deploying with Cipi is designed, not built. The page of a run says so.
+Checks on pull requests, because there are no pull requests yet
+Scheduled runs (a nightly scan)
+Artifacts to download from a run, and test results shown outside the log
+More than one run at a time: the runner takes them in order
+Runners on other machines: the jobs run on the server Hub is on. Size it for them.
+
+The roadmap says what comes next.
+
+---
+
 # Configuration
 
 URL: https://hub.web.ap.it/docs/configuration/
 
-The three settings of Hub in .env.
+The settings of Hub in .env.
 
 Everything is in .env. Besides the settings of every Laravel application (APP_URL, the database, the mailer for password resets), Hub reads:
 
@@ -673,6 +868,7 @@ HUB_REPOSITORIES_PATHstorage/app/repositoriesWhere the bare repositories live. T
 HUB_REGISTRATIONtrueWhether whoever reaches the sign-in page can create an account. The installer sets it to false unless you ask for it; accounts are then made with hub-admin user, or php artisan hub:make-user.
 HUB_GIT_BINARYgitThe Git to run, when the one on the PATH is not the one you want
 HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in bytes
+HUB_PIPELINESfalseWhether pipelines run. hub-admin pipelines enable sets it, with Docker and the runner. The other settings of pipelines are with them.
 
 Set APP_URL to the public HTTPS address of the installation, and APP_ENV=production with APP_DEBUG=false on a server.
 
@@ -682,7 +878,7 @@ Set APP_URL to the public HTTPS address of the installation, and APP_ENV=product
 
 URL: https://hub.web.ap.it/docs/production/
 
-The web server, large pushes, the directory of the repositories, backups, and who can register.
+The web server, large pushes, the directory of the repositories, backups, pipelines, and who can register.
 
 Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu server the installer sets it up; this page says what it put where, how to look after it, and what to do if you would rather set it up by hand.
 
@@ -714,6 +910,7 @@ sudo hub-admin userCreates an account: asks for a name, an e-mail and a password
 sudo hub-admin password EMAILSets a new password and signs the account out everywhere
 sudo hub-admin certificateAsks Let's Encrypt for the certificate, once the DNS is right
 sudo hub-admin configureWrites the nginx and PHP-FPM configuration again and reloads them
+sudo hub-admin pipelines enableInstalls Docker, starts the runner and turns pipelines on. disable turns them off, build builds an image, status says how they are
 sudo hub-admin artisan …Runs php artisan as the Hub user, with the settings of .env and nothing of your shell
 sudo hub-admin statusWhat is installed, whether it answers, until when the certificate is good
 sudo hub-admin uninstallRemoves Hub from the server, after a last backup
@@ -731,7 +928,7 @@ The new version is built aside, in /opt/hub/next, while the one that is installe
 
 If that last step fails, Hub stays in maintenance mode and says so: sudo hub-admin status shows it, the reason is in /var/log/hub-admin.log, and the backup made at the start of the update is in /var/backups/hub.
 
-The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version.
+The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version, and starts the runner of the pipelines again with the new code. A pipeline that is running at that moment is stopped and marked as failed: run it again.
 
 Backups
 
@@ -747,6 +944,25 @@ Terminal
 sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 
 It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
+
+Pipelines
+
+Pipelines are off after the installation. They run the code of your repositories, so turning them on is a decision: Security says what it means.
+
+Terminal
+sudo hub-admin pipelines enable
+
+It installs Docker if the server does not have it, turns pipelines on, starts the runner (the hub-runner service) and builds the image the jobs run in, which takes a few minutes. After that, a push that brings a .hub.yml runs: Pipelines has the format.
+
+CommandWhat it does
+sudo hub-admin pipelines statusWhether they are on, the runner, Docker, the images that are built
+sudo hub-admin pipelines build 8.3Builds the image of a PHP version now, instead of at its first pipeline
+sudo hub-admin pipelines disableStops the runner and turns pipelines off. Docker, the images and the runs of the past stay
+journalctl -u hub-runner -n 50What the runner has been doing
+
+A job gets 2 GB of memory and 2 processors, and one run goes at a time. On a small server, lower HUB_PIPELINES_MEMORY and HUB_PIPELINES_CPUS, or give the server more: a job that runs out of memory is killed, and its step fails.
+
+The runs and their logs are in the database, so they are in the backups, and so are the secrets, encrypted with the APP_KEY of .env. A restore on another server needs that key to read them. What Docker holds (images, caches) is not backed up: it is built again when needed.
 
 Who can register
 
@@ -813,6 +1029,7 @@ php artisan optimize
 
 The user that runs PHP owns storage/ and the directory of the repositories, which you point HUB_REPOSITORIES_PATH at when it is outside the application
 A mailer in .env, for password resets
+For pipelines: Docker, HUB_PIPELINES=true, and a process that runs php artisan queue:work --queue=pipelines --tries=1 --timeout=0 as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: installer/templates/hub-runner.service.tpl shows how.
 
 The web server: nginx
 
@@ -927,6 +1144,18 @@ The web editor
 
 A commit from the browser moves its branch only if the branch still points at the commit the editor was opened on. A push that arrived in the meantime is never overwritten. The commit carries the name and the email address of the account that made it.
 
+Pipelines
+
+A pipeline runs the code of a repository on your server. That is what it is for, and it is the part of Hub to think about before turning it on: pipelines are off until you run hub-admin pipelines enable.
+
+Who can run code. Whoever can push to a repository can start a pipeline with any command in it: developers, maintainers and owners. Reporters cannot.
+Where it runs. Each job runs in a Docker container that is thrown away when the job ends. Nothing of the server is mounted in it, no directory and never the Docker socket; it has no Linux capabilities and cannot gain privileges; its memory, processors and number of processes are limited; and it runs as an ordinary user, not as root.
+What a job can reach. The network: it needs it for Composer and npm. So a job can also reach whatever the server itself can reach, such as a database that listens on every address without a password. A container is a strong fence, not a second machine: on a server that holds other things you care about, weigh it.
+Who talks to Docker. Only the runner, a service of its own. The web application, the part of Hub that faces the internet, does not have the right to.
+What a job knows. The files of the commit, the variables listed in Pipelines, and the secrets its file asks for. Nothing of Hub's own environment: not its key, not its database.
+Secrets. Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
+Logs. Everybody in the project can read them. What a step prints, the project sees.
+
 Personal data and the GDPR
 
 Hub is software you run: you are the controller of the data in it, and Hub adds no vendor of its own. The data goes to nobody but the server you chose. What it holds about a person:
@@ -937,6 +1166,7 @@ Sessions, with IP address and browserThe databaseThey expire, or the person sign
 Access tokens: name, hash, last useThe databaseRevoked, or the account is deleted
 Membership and role in each projectThe databaseThe account is deleted
 Name and email address in commitsThe repositoriesFor as long as the history exists
+Who started a pipeline, and the author of its commitThe databaseThe repository is deleted
 
 A person deletes their own account under Settings › Profile. Their memberships and tokens go with it. Their commits stay as they are, as in every Git history.
 
@@ -948,7 +1178,8 @@ Registration is open unless you close it. The installer closes it (accounts are 
 No second factor, no passkeys, no single sign-on.
 Tokens are not scoped. A token can do with Git everything its owner can.
 No protected branches. A developer can push or commit to any branch, main included, and can force-push.
-No audit log. Hub does not record who read or changed what, beyond the Git history itself.
+No audit log. Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret: only the last change is kept.
+Pipelines share the server with Hub. There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 No screen for members. Roles are given from the command line: see Projects and roles.
 
 Reporting a vulnerability
@@ -971,6 +1202,13 @@ npx eslint resources/js
 
 The tests create their repositories in a temporary directory and never touch storage/app/repositories. The Git transport is tested through git http-backend itself, so the server that runs them needs Git.
 
+Pipelines are tested by running them: small .hub.yml files, with their steps as real commands in a temporary directory. The tests of the Docker executor need Docker and pull two small images, so they run only when asked:
+
+Terminal
+HUB_TEST_DOCKER=1 php artisan test --group=docker
+
+To try pipelines on your computer without Docker, set HUB_PIPELINES=true and HUB_PIPELINES_EXECUTOR=local in .env and start php artisan queue:work --queue=pipelines. The steps then run on your machine, as you: use it on repositories you trust.
+
 ---
 
 # Roadmap
@@ -990,8 +1228,10 @@ Git over HTTPS with personal access tokens, hashed and with an expiration
 Code browser with syntax highlighting and the last commit of every entry
 ZIP downloads of any branch, tag or commit
 Web editor with commits to the current branch or to a new one
+Pipelines from a .hub.yml in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
+Secrets for pipelines, per project, encrypted and hidden in the logs
 
-All of it is covered by tests, the Git transport included.
+All of it is covered by tests, the Git transport and the pipelines included.
 
 Next: the rest of the core
 
@@ -999,6 +1239,7 @@ Git over SSH, with keys
 Members: invitations, a screen for roles, and registration that can be closed
 Renaming and deleting projects and repositories
 Protected branches
+For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
 
 Planned
 
@@ -1006,15 +1247,11 @@ What follows is designed, not built. The pictures come from the design preview, 
 
 Pull requests
 
-Coloured diffs, review and approval, and the notes of the checks next to the lines they are about.
-
-Pipelines
-
-Pipelines for PHP only, with their own format: no compatibility with the workflow files of other platforms, on purpose. Tests, static analysis and code style on every push, with secrets that never appear in a log.
+Coloured diffs, review and approval, and the results of the pipeline of the branch, with the notes of the checks next to the lines they are about.
 
 Deployments through Cipi
 
-Zero-downtime releases on your own servers. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes the design.
+Zero-downtime releases on your own servers, as the last stage of a pipeline: the deploy: section of .hub.yml, which is read and checked today and deploys nothing yet. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes the design.
 
 A private Composer registry
 
@@ -1086,7 +1323,11 @@ app/Http/Controllers/Repository*.phpThe code browser, ZIP downloads and the web 
 app/Models, app/EnumsProjects, repositories, the roles of members, access tokens
 routes/web.php, routes/git.phpThe routes of the browser and the routes of Git
 resources/js/pagesThe Inertia pages (React, shadcn/ui components)
-config/hub.phpThe storage path, the Git binary and the size limits
+config/hub.phpThe storage path, the Git binary, the size limits, and the settings of pipelines
+app/Services/Pipelines/PipelineConfig.phpThe .hub.yml format: every key, every step and the command it becomes
+app/Services/Pipelines/PipelineRunner.php, PipelineTrigger.phpWhat runs a pipeline, and what starts one
+app/Services/Pipelines/Executors/Where the commands run: Docker containers, or the machine itself for development
+runner/DockerfileThe image a pipeline job runs in
 prototype/The design preview: a navigable, single-file mock of the whole platform with sample data
 tools/docs-site/, docs/The documentation site: its sources, and what Netlify publishes
 website/The hub.ap.it website: a static page, published by Netlify as it is. Not part of the application

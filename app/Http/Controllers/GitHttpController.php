@@ -6,6 +6,7 @@ use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Pipelines\PipelineTrigger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -97,6 +98,9 @@ class GitHttpController extends Controller
             'REMOTE_ADDR' => (string) $request->ip(),
         ]);
 
+        // Where every branch and tag is before a push, to see afterwards which ones it moved.
+        $before = $pushed && PipelineTrigger::enabled() ? $repository->git()->refs() : null;
+
         $process->setInput($request->getContent(true));
         $process->setTimeout(3600);
         $process->start();
@@ -140,7 +144,7 @@ class GitHttpController extends Controller
 
         $body = substr($buffer, $split[0] + $split[1]);
 
-        return response()->stream(function () use ($output, $body, $repository, $pushed) {
+        return response()->stream(function () use ($output, $body, $repository, $pushed, $before, $user) {
             echo $body;
 
             while ($output->valid()) {
@@ -157,6 +161,11 @@ class GitHttpController extends Controller
             if ($pushed) {
                 $head = $repository->git()->ensureHead();
                 $repository->forceFill(['pushed_at' => now(), 'default_branch' => $head ?? $repository->default_branch])->save();
+
+                if ($before !== null) {
+                    // The push is done and answered: a pipeline that cannot start must not turn it into an error.
+                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $repository->git()->refs()));
+                }
             }
         }, $status, $headers);
     }

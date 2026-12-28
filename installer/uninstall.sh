@@ -18,7 +18,8 @@
 #   --yes         do not ask (also HUB_ASSUME_YES=1)
 #
 # What it leaves in every case: the packages the installer added (nginx, PHP, Git, Node,
-# certbot…), because other things on the server may use them; the swap file; the firewall rules.
+# certbot…, and Docker if pipelines were turned on), because other things on the server may use
+# them; the swap file; the firewall rules.
 #
 set -Eeuo pipefail
 umask 022
@@ -141,6 +142,22 @@ for pool in /etc/php/*/fpm/pool.d/hub.conf; do
     systemctl reload-or-restart "php$version-fpm" 2>/dev/null || true
 done
 note "the PHP-FPM pool"
+
+# the runner of the pipelines, and what they left in Docker. Docker itself stays, like the other packages
+if [ -f /etc/systemd/system/hub-runner.service ]; then
+    systemctl disable --now hub-runner >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/hub-runner.service
+    systemctl daemon-reload 2>/dev/null || true
+    note "the runner of the pipelines"
+fi
+if command -v docker >/dev/null 2>&1 && docker version >/dev/null 2>&1; then
+    docker ps --all --quiet --filter label=hub.run 2>/dev/null | xargs -r docker rm --force --volumes >/dev/null 2>&1 || true
+    docker network ls --quiet --filter label=hub.run 2>/dev/null | xargs -r docker network rm >/dev/null 2>&1 || true
+    docker volume ls --quiet --filter label=hub.run 2>/dev/null | xargs -r docker volume rm >/dev/null 2>&1 || true
+    docker volume ls --quiet --filter label=hub.cache 2>/dev/null | xargs -r docker volume rm >/dev/null 2>&1 || true
+    docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | grep '^hub-runner:' | xargs -r docker image rm >/dev/null 2>&1 || true
+    note "the containers, caches and images of the pipelines"
+fi
 
 if [ "$HAS_CERT" = 1 ] && command -v certbot >/dev/null 2>&1; then
     if certbot delete --cert-name "$DOMAIN" --non-interactive >/dev/null 2>&1; then

@@ -11,7 +11,7 @@ import { plural, timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
 import { type Abilities, type Member, type ProjectInfo, type RepositorySummary } from '@/types/hub';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { GitBranch, Plus } from 'lucide-react';
+import { GitBranch, KeyRound, Plus } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 interface Props {
@@ -49,61 +49,69 @@ export default function ProjectShow({ project, repositories, members, can }: Pro
                         {project.description && <p className="text-muted-foreground text-sm">{project.description}</p>}
                     </div>
                     {can.manage && (
-                        <Dialog>
-                            <DialogTrigger asChild>
-                                <Button>
-                                    <Plus />
-                                    New repository
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <form onSubmit={submit} className="grid gap-4">
-                                    <DialogHeader>
-                                        <DialogTitle>New repository</DialogTitle>
-                                        <DialogDescription>Every member of {project.name} gets access according to their role.</DialogDescription>
-                                    </DialogHeader>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="repository-name">Name</Label>
-                                        <Input
-                                            id="repository-name"
-                                            value={form.data.name}
-                                            onChange={(e) => form.setData('name', e.target.value)}
-                                            placeholder="shop-api"
-                                            className="font-mono"
-                                            required
-                                            autoFocus
-                                        />
-                                        <p className="text-muted-foreground text-xs">Lowercase letters, digits, dots, dashes and underscores.</p>
-                                        <InputError message={errors.slug ?? errors.name} />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="repository-description">Description</Label>
-                                        <Input
-                                            id="repository-description"
-                                            value={form.data.description}
-                                            onChange={(e) => form.setData('description', e.target.value)}
-                                            placeholder="What lives in this repository"
-                                        />
-                                        <InputError message={errors.description} />
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Checkbox
-                                            id="repository-readme"
-                                            checked={form.data.readme}
-                                            onCheckedChange={(checked) => form.setData('readme', checked === true)}
-                                        />
-                                        <Label htmlFor="repository-readme" className="font-normal">
-                                            Start with a README, so the repository can be cloned right away
-                                        </Label>
-                                    </div>
-                                    <DialogFooter>
-                                        <Button type="submit" disabled={form.processing}>
-                                            Create repository
-                                        </Button>
-                                    </DialogFooter>
-                                </form>
-                            </DialogContent>
-                        </Dialog>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button variant="outline" asChild>
+                                <Link href={urls.secrets(project.slug)}>
+                                    <KeyRound />
+                                    Secrets
+                                </Link>
+                            </Button>
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button>
+                                        <Plus />
+                                        New repository
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <form onSubmit={submit} className="grid gap-4">
+                                        <DialogHeader>
+                                            <DialogTitle>New repository</DialogTitle>
+                                            <DialogDescription>Every member of {project.name} gets access according to their role.</DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="repository-name">Name</Label>
+                                            <Input
+                                                id="repository-name"
+                                                value={form.data.name}
+                                                onChange={(e) => form.setData('name', e.target.value)}
+                                                placeholder="shop-api"
+                                                className="font-mono"
+                                                required
+                                                autoFocus
+                                            />
+                                            <p className="text-muted-foreground text-xs">Lowercase letters, digits, dots, dashes and underscores.</p>
+                                            <InputError message={errors.slug ?? errors.name} />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="repository-description">Description</Label>
+                                            <Input
+                                                id="repository-description"
+                                                value={form.data.description}
+                                                onChange={(e) => form.setData('description', e.target.value)}
+                                                placeholder="What lives in this repository"
+                                            />
+                                            <InputError message={errors.description} />
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Checkbox
+                                                id="repository-readme"
+                                                checked={form.data.readme}
+                                                onCheckedChange={(checked) => form.setData('readme', checked === true)}
+                                            />
+                                            <Label htmlFor="repository-readme" className="font-normal">
+                                                Start with a README, so the repository can be cloned right away
+                                            </Label>
+                                        </div>
+                                        <DialogFooter>
+                                            <Button type="submit" disabled={form.processing}>
+                                                Create repository
+                                            </Button>
+                                        </DialogFooter>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
                     )}
                 </div>
 

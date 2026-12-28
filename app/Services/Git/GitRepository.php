@@ -51,6 +51,30 @@ final class GitRepository
     }
 
     /**
+     * Every branch and tag with the commit it points to, keyed by full ref
+     * name ("refs/heads/main", "refs/tags/v1.2.0"). An annotated tag gives
+     * the commit it marks, not the tag object.
+     *
+     * @return array<string, string>
+     */
+    public function refs(): array
+    {
+        $format = '%(if)%(*objectname)%(then)%(*objectname)%(else)%(objectname)%(end) %(objecttype) %(*objecttype) %(refname)';
+        $refs = [];
+
+        foreach (array_filter(explode("\n", $this->tryRun(['for-each-ref', '--format='.$format, 'refs/heads', 'refs/tags']) ?? '')) as $line) {
+            $parts = explode(' ', $line, 4);
+
+            // A tag may point to a tree or a blob: only commits can be run.
+            if (count($parts) === 4 && ($parts[1] === 'commit' || $parts[2] === 'commit')) {
+                $refs[$parts[3]] = $parts[0];
+            }
+        }
+
+        return $refs;
+    }
+
+    /**
      * A repository without any branch has no commits to show.
      */
     public function isEmpty(): bool

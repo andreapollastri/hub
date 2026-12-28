@@ -82,3 +82,58 @@ export interface AccessTokenInfo {
     expires_at: number | null;
     expired: boolean;
 }
+
+export type PipelineStatus = 'queued' | 'pending' | 'running' | 'passed' | 'failed' | 'canceled' | 'skipped';
+
+export interface PipelineRunSummary {
+    number: number;
+    status: PipelineStatus;
+    canceling: boolean;
+    trigger: string;
+    ref: string;
+    ref_type: 'branch' | 'tag';
+    commit: { sha: string; short: string; subject: string | null; author: string | null };
+    by: string | null;
+    created_at: number;
+    duration: number | null;
+    /** The .hub.yml could not be read: the run failed before it started. */
+    invalid: boolean;
+}
+
+export interface PipelineStep {
+    id: number;
+    name: string;
+    command: string;
+    /** The first step of every job, where Hub gets the container ready. */
+    setup: boolean;
+    status: PipelineStatus;
+    exit_code: number | null;
+    duration: number | null;
+}
+
+export interface PipelineJob {
+    id: number;
+    stage: string;
+    php: string;
+    status: PipelineStatus;
+    duration: number | null;
+    steps: PipelineStep[];
+}
+
+export interface PipelineRunDetail extends PipelineRunSummary {
+    error: string | null;
+    services: string[];
+    secrets: string[];
+    /** Environments of the deploy section: read, and not deployed yet. */
+    deploy: string[];
+    /** Queued for a while: the runner may not be running. */
+    stalled: boolean;
+    jobs: PipelineJob[];
+}
+
+export interface SecretInfo {
+    id: number;
+    name: string;
+    updated_at: number;
+    updated_by: string | null;
+}

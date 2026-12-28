@@ -7,7 +7,7 @@ import { copyText, timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
 import { type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
 import { Link, router } from '@inertiajs/react';
-import { Check, Copy, Download, GitBranch } from 'lucide-react';
+import { Check, Code, Copy, Download, GitBranch, Workflow } from 'lucide-react';
 import { Fragment, useState, type ReactNode } from 'react';
 
 /** Top-bar breadcrumbs for every page inside a repository. */
@@ -36,6 +36,29 @@ export function RepositoryTitle({ project, repository, children }: { project: Pr
             </div>
             <div className="flex flex-wrap items-center gap-2">{children}</div>
         </div>
+    );
+}
+
+/** From the code of a repository to its pipelines, and back. */
+export function PipelinesButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
+    return (
+        <Button variant="outline" asChild>
+            <Link href={urls.pipelines(project.slug, repository.slug)}>
+                <Workflow />
+                Pipelines
+            </Link>
+        </Button>
+    );
+}
+
+export function CodeButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
+    return (
+        <Button variant="outline" asChild>
+            <Link href={urls.repository(project.slug, repository.slug)}>
+                <Code />
+                Code
+            </Link>
+        </Button>
     );
 }
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\Git\GitRepository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Repository extends Model
@@ -12,7 +13,7 @@ class Repository extends Model
     /**
      * Slugs that would collide with routes under a project.
      */
-    public const RESERVED_SLUGS = ['repositories', 'members', 'settings', 'new'];
+    public const RESERVED_SLUGS = ['repositories', 'members', 'settings', 'secrets', 'new'];
 
     protected $fillable = ['name', 'slug', 'description', 'default_branch'];
 
@@ -41,6 +42,14 @@ class Repository extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * @return HasMany<PipelineRun, $this>
+     */
+    public function pipelineRuns(): HasMany
+    {
+        return $this->hasMany(PipelineRun::class);
     }
 
     /**

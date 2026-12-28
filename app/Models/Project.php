@@ -47,6 +47,14 @@ class Project extends Model
     }
 
     /**
+     * @return HasMany<Secret, $this>
+     */
+    public function secrets(): HasMany
+    {
+        return $this->hasMany(Secret::class);
+    }
+
+    /**
      * The role a user holds in this project, or null when they are not a member.
      */
     public function roleOf(?User $user): ?ProjectRole

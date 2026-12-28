@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser and a web editor. Next: pull requests, pipelines, a Composer registry and zero-downtime deployments to [Cipi](https://cipi.sh) servers.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser, a web editor, and pipelines that run in Docker on your server. Next: pull requests, a Composer registry and zero-downtime deployments to [Cipi](https://cipi.sh) servers.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -19,12 +19,14 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Code browser** | Branches, directories with the last commit of every entry, files with syntax highlighting. | [Code browser and ZIP downloads](#code-browser-and-zip-downloads) |
 | **ZIP downloads** | Any branch, tag or commit as an archive. | [Code browser and ZIP downloads](#zip-downloads) |
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
+| **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
+| **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
 ### What is not built yet
 
-Git over SSH, pull requests, pipelines, deployments through Cipi, the Composer registry, security scans, GitHub sync, webhooks, the public API, the audit log, backups and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Git over SSH, pull requests, deployments through Cipi, the Composer registry, security scans of Hub's own, GitHub sync, webhooks, the public API, the audit log, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -42,6 +44,10 @@ The interface is a Laravel application with Inertia and React, built from shadcn
 
 Each repository is a bare Git repository under `storage/app/repositories`, or under the directory named in `HUB_REPOSITORIES_PATH`. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, and the hashes of the access tokens.
 
+### Pipelines
+
+A push that brings a `.hub.yml` puts a run in a queue. A runner, a process of its own beside the web application, takes the runs one at a time: for each job it starts a Docker container, copies the files of the commit into it, and runs the steps of the file one after the other, saving what they print as they go. The page of the run asks for the news every two seconds. [Pipelines](docs/pipelines.md) has the format of the file and everything else.
+
 ### Commits from the browser
 
 The web editor makes a commit without a working copy. It stores the new file as a Git object, builds the tree and the commit, and moves the branch only if the branch still points at the commit the editor was opened on. If somebody pushed in the meantime, the branch is left alone and the editor says so.
@@ -52,6 +58,7 @@ The web editor makes a commit without a working copy. It stores the new file as 
 - Or, to set it up yourself: PHP 8.2 or newer with the extensions Laravel asks for, Git 2.28 or newer with `git http-backend` (on Debian and Ubuntu it is part of the `git` package), Composer, and Node 20 or newer to build the interface
 - A database. SQLite is the default and needs no setup. The migrations use nothing specific to SQLite, but the other databases Laravel supports have not been tested yet.
 - HTTPS in production: an access token travels with every Git request
+- For [pipelines](docs/pipelines.md), which are optional: Docker, and room for it. Count 2 GB of memory and 2 processors for the job that is running, on top of what Hub itself uses.
 
 ## Installation
 
@@ -274,6 +281,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_REGISTRATION` | `true` | Whether whoever reaches the sign-in page can create an account. The installer sets it to `false` unless you ask for it; accounts are then made with `hub-admin user`, or `php artisan hub:make-user`. |
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
+| `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it, with Docker and the runner. The [other settings of pipelines](docs/pipelines.md#settings) are with them. |
 
 Set `APP_URL` to the public HTTPS address of the installation, and `APP_ENV=production` with `APP_DEBUG=false` on a server.
 
@@ -288,6 +296,14 @@ npx eslint resources/js
 
 The tests create their repositories in a temporary directory and never touch `storage/app/repositories`. The Git transport is tested through `git http-backend` itself, so the server that runs them needs Git.
 
+Pipelines are tested by running them: small `.hub.yml` files, with their steps as real commands in a temporary directory. The tests of the Docker executor need Docker and pull two small images, so they run only when asked:
+
+```sh
+HUB_TEST_DOCKER=1 php artisan test --group=docker
+```
+
+To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `HUB_PIPELINES_EXECUTOR=local` in `.env` and start `php artisan queue:work --queue=pipelines`. The steps then run on your machine, as you: use it on repositories you trust.
+
 ## Where things live
 
 | Path | Contents |
@@ -298,7 +314,11 @@ The tests create their repositories in a temporary directory and never touch `st
 | `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens |
 | `routes/web.php`, `routes/git.php` | The routes of the browser and the routes of Git |
 | `resources/js/pages` | The Inertia pages (React, shadcn/ui components) |
-| `config/hub.php` | The storage path, the Git binary and the size limits |
+| `config/hub.php` | The storage path, the Git binary, the size limits, and the settings of pipelines |
+| `app/Services/Pipelines/PipelineConfig.php` | The `.hub.yml` format: every key, every step and the command it becomes |
+| `app/Services/Pipelines/PipelineRunner.php`, `PipelineTrigger.php` | What runs a pipeline, and what starts one |
+| `app/Services/Pipelines/Executors/` | Where the commands run: Docker containers, or the machine itself for development |
+| `runner/Dockerfile` | The image a pipeline job runs in |
 | `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |
 | `website/` | The hub.ap.it website: a static page, published by Netlify as it is. Not part of the application |

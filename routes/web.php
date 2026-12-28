@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\RepositoryFileController;
+use App\Http\Controllers\SecretController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => to_route('projects.index'))->name('home');
@@ -15,6 +17,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::post('projects/{project}/repositories', [RepositoryController::class, 'store'])->name('repositories.store');
 
+    // "secrets" is a reserved repository name, so these never hide a repository.
+    Route::get('projects/{project}/secrets', [SecretController::class, 'index'])->name('secrets.index');
+    Route::post('projects/{project}/secrets', [SecretController::class, 'store'])->name('secrets.store');
+    Route::delete('projects/{project}/secrets/{secret}', [SecretController::class, 'destroy'])->whereNumber('secret')->name('secrets.destroy');
+
     // Paths below carry a revision followed by a file path, for example
     // "tree/feature/login/app/Models". Both parts may contain slashes.
     Route::scopeBindings()->prefix('projects/{project}/{repository}')->group(function () {
@@ -24,6 +31,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('archive/{ref}.zip', [RepositoryController::class, 'archive'])->where('ref', '.*')->name('repositories.archive');
         Route::get('edit/{path}', [RepositoryFileController::class, 'edit'])->where('path', '.*')->name('repositories.edit');
         Route::put('edit/{path}', [RepositoryFileController::class, 'update'])->where('path', '.*')->name('repositories.update');
+
+        Route::get('pipelines', [PipelineController::class, 'index'])->name('pipelines.index');
+        Route::post('pipelines', [PipelineController::class, 'store'])->name('pipelines.store');
+        Route::get('pipelines/{number}', [PipelineController::class, 'show'])->whereNumber('number')->name('pipelines.show');
+        Route::get('pipelines/{number}/steps/{step}', [PipelineController::class, 'log'])->whereNumber(['number', 'step'])->name('pipelines.log');
+        Route::post('pipelines/{number}/cancel', [PipelineController::class, 'cancel'])->whereNumber('number')->name('pipelines.cancel');
+        Route::post('pipelines/{number}/rerun', [PipelineController::class, 'rerun'])->whereNumber('number')->name('pipelines.rerun');
     });
 });
 
