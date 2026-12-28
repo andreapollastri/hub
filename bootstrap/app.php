@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\AuthenticateApiToken;
+use App\Http\Middleware\CurrentAddress;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\KnowThePerson;
 use App\Http\Middleware\RequireTwoFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -33,9 +35,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle:api',
         ]);
 
+        $middleware->api(append: CurrentAddress::class);
+
         $middleware->web(append: [
+            KnowThePerson::class,
             HandleInertiaRequests::class,
             RequireTwoFactor::class,
+            CurrentAddress::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })

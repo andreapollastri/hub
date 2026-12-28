@@ -1003,7 +1003,11 @@ cmd_status() {
         3) answer="in maintenance mode" ;;
         *) answer="does not answer" ;;
     esac
-    registration=$(grep -E '^HUB_REGISTRATION=' "$APP_DIR/.env" 2>/dev/null | cut -d= -f2 || true)
+    # It can be changed from the browser, so Hub knows better than .env
+    registration=$(artisan hub:registration 2>/dev/null | tail -n 1 || true)
+    if [ "$registration" != open ] && [ "$registration" != closed ]; then
+        registration=$(grep -qE '^HUB_REGISTRATION=true' "$APP_DIR/.env" 2>/dev/null && echo open || echo closed)
+    fi
     if [ -n "$built" ]; then
         printf '%-14s %s\n' "Hub" "$(label_of "$built")"
     else
@@ -1018,7 +1022,7 @@ cmd_status() {
     else
         printf '%-14s %s\n' "Certificate" "MISSING: Hub answers nobody until  hub-admin certificate  succeeds"
     fi
-    printf '%-14s %s\n' "Registration" "$([ "$registration" = true ] && echo 'open to anyone' || echo 'closed')"
+    printf '%-14s %s\n' "Registration" "$([ "$registration" = open ] && echo 'open to anyone' || echo 'closed')"
     printf '%-14s %s\n' "nginx" "$(systemctl is-active nginx 2>/dev/null || true)"
     printf '%-14s %s\n' "php$php-fpm" "$(systemctl is-active "php$php-fpm" 2>/dev/null || true)"
     if pipelines_enabled; then

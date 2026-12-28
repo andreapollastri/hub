@@ -63,7 +63,7 @@ class AccessToken extends Model
 
         $token = self::where('token_hash', hash('sha256', $plain))->first();
 
-        if ($token === null || ($token->expires_at !== null && $token->expires_at->isPast())) {
+        if ($token === null || ($token->expires_at !== null && $token->expires_at->isPast()) || $token->user->isSuspended()) {
             return null;
         }
 
@@ -78,6 +78,7 @@ class AccessToken extends Model
     {
         if ($this->last_used_at === null || $this->last_used_at->lt(now()->subMinute())) {
             $this->forceFill(['last_used_at' => now()])->save();
+            $this->user->touchLastActive();
         }
     }
 }

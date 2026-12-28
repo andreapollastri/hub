@@ -1,10 +1,11 @@
+import { SectionTabs } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
-import { type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
+import { type Abilities, type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
 import { Link, router } from '@inertiajs/react';
-import { Code, Download, GitBranch, Webhook, Workflow } from 'lucide-react';
+import { Download, GitBranch } from 'lucide-react';
 import { Fragment, type ReactNode } from 'react';
 
 /** Top-bar breadcrumbs for every page inside a repository. */
@@ -16,58 +17,53 @@ export function repositoryBreadcrumbs(project: ProjectInfo, repository: Reposito
     ];
 }
 
-export function RepositoryTitle({ project, repository, children }: { project: ProjectInfo; repository: RepositoryInfo; children?: ReactNode }) {
+/** The name of a repository, and its pages. Without a tab, only the name. */
+export function RepositoryTitle({
+    project,
+    repository,
+    can,
+    tab,
+    children,
+}: {
+    project: ProjectInfo;
+    repository: RepositoryInfo;
+    can: Abilities;
+    tab: string;
+    children?: ReactNode;
+}) {
     return (
-        <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight">
-                    <Link href={urls.project(project.slug)} className="text-muted-foreground font-normal hover:underline">
-                        {project.name}
-                    </Link>
-                    <span className="text-muted-foreground font-normal"> / </span>
-                    <Link href={urls.repository(project.slug, repository.slug)} className="hover:underline">
+        <>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        <Link
+                            href={can.read ? urls.project(project.slug) : urls.projectSettings(project.slug)}
+                            className="text-muted-foreground font-normal hover:underline"
+                        >
+                            {project.name}
+                        </Link>
+                        <span className="text-muted-foreground font-normal"> / </span>
                         {repository.name}
-                    </Link>
-                </h1>
-                {repository.description && <p className="text-muted-foreground text-sm">{repository.description}</p>}
+                    </h1>
+                    {repository.description && <p className="text-muted-foreground text-sm">{repository.description}</p>}
+                </div>
+                {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
             </div>
-            <div className="flex flex-wrap items-center gap-2">{children}</div>
-        </div>
-    );
-}
-
-/** From the code of a repository to its pipelines, and back. */
-export function PipelinesButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
-    return (
-        <Button variant="outline" asChild>
-            <Link href={urls.pipelines(project.slug, repository.slug)}>
-                <Workflow />
-                Pipelines
-            </Link>
-        </Button>
-    );
-}
-
-/** Deploy tokens and webhooks, for whoever manages the repository. */
-export function IntegrationsButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
-    return (
-        <Button variant="outline" asChild>
-            <Link href={urls.integrations(project.slug, repository.slug)}>
-                <Webhook />
-                Integrations
-            </Link>
-        </Button>
-    );
-}
-
-export function CodeButton({ project, repository }: { project: ProjectInfo; repository: RepositoryInfo }) {
-    return (
-        <Button variant="outline" asChild>
-            <Link href={urls.repository(project.slug, repository.slug)}>
-                <Code />
-                Code
-            </Link>
-        </Button>
+            <SectionTabs
+                label={`Pages of ${repository.name}`}
+                current={tab}
+                tabs={[
+                    ...(can.read
+                        ? [
+                              { title: 'Code', url: urls.repository(project.slug, repository.slug) },
+                              { title: 'Pipelines', url: urls.pipelines(project.slug, repository.slug) },
+                          ]
+                        : []),
+                    ...(can.manage ? [{ title: 'Integrations', url: urls.integrations(project.slug, repository.slug) }] : []),
+                    ...(can.manage || can.own ? [{ title: 'Settings', url: urls.repositorySettings(project.slug, repository.slug) }] : []),
+                ]}
+            />
+        </>
     );
 }
 

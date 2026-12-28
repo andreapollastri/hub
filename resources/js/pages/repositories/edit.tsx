@@ -22,7 +22,7 @@ interface Props extends RepositoryPageProps {
     suggested_branch: string;
 }
 
-export default function RepositoryEdit({ project, repository, revision, path, base, content, suggested_branch }: Props) {
+export default function RepositoryEdit({ project, repository, can, revision, path, base, content, suggested_branch }: Props) {
     const name = path.split('/').pop()!;
 
     const form = useForm<{ content: string; message: string; target: 'current' | 'new'; branch: string; base: string }>({
@@ -49,7 +49,7 @@ export default function RepositoryEdit({ project, repository, revision, path, ba
         >
             <Head title={`Edit ${name} · ${repository.name}`} />
             <form onSubmit={submit} className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository} />
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Code" />
 
                 <Card className="overflow-hidden">
                     <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">

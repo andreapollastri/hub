@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PeopleController;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Services\Audit\AuditLog;
+use App\Services\People\Accounts;
+use App\Services\People\Memberships;
+use App\Services\People\PersonalData;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -23,6 +28,7 @@ class ProfileController extends Controller
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'only_owner_of' => array_map(fn ($project) => $project->name, app(Memberships::class)->onlyOwnerOf($request->user())),
         ]);
     }
 
@@ -48,21 +54,28 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
+    /** Everything Hub knows about the person, in one file. */
+    public function export(Request $request, PersonalData $data, AuditLog $audit): StreamedResponse
+    {
+        $audit->record(AuditAction::DataExported, $request->user());
+
+        return PeopleController::file($request->user(), $data);
+    }
+
     /**
      * Delete the user's account.
      */
-    public function destroy(Request $request, AuditLog $audit): RedirectResponse
+    public function destroy(Request $request, Accounts $accounts): RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
         ]);
 
         $user = $request->user();
-        $audit->record(AuditAction::AccountDeleted, $user, subject: $user->email);
+        // It can refuse: a project needs an owner, and the server an administrator
+        $accounts->delete($user, $user);
 
-        Auth::logout();
-
-        $user->delete();
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

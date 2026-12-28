@@ -1,11 +1,11 @@
 import { AuditEvents, Pager } from '@/components/audit-events';
+import { projectBreadcrumbs, ProjectTitle } from '@/components/project';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { urls } from '@/lib/hub';
-import { type BreadcrumbItem } from '@/types';
-import { type AuditEventInfo, type Option, type ProjectInfo } from '@/types/hub';
+import { type Abilities, type AuditEventInfo, type Option, type ProjectInfo } from '@/types/hub';
 import { Head, router } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 
@@ -16,6 +16,7 @@ interface Filters {
 
 interface Props {
     project: ProjectInfo;
+    can: Abilities;
     events: AuditEventInfo[];
     previous: string | null;
     next: string | null;
@@ -58,29 +59,21 @@ interface FilterProps {
     onChange: (value: string) => void;
 }
 
-export default function ProjectAudit({ project, events, previous, next, filters, actions, people, days }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Projects', href: urls.projects() },
-        { title: project.name, href: urls.project(project.slug) },
-        { title: 'Security log', href: urls.audit(project.slug) },
-    ];
-
+export default function ProjectAudit({ project, can, events, previous, next, filters, actions, people, days }: Props) {
     const chosen = (changes: Partial<Filters> = {}) => Object.fromEntries(Object.entries({ ...filters, ...changes }).filter(([, value]) => value));
     const filter = (changes: Partial<Filters>) => router.get(urls.audit(project.slug), chosen(changes), { preserveState: true });
     const query = new URLSearchParams(chosen()).toString();
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout breadcrumbs={projectBreadcrumbs(project, { title: 'Security log', href: urls.audit(project.slug) })}>
             <Head title={`Security log · ${project.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Security log</h1>
-                    <p className="text-muted-foreground max-w-3xl text-sm">
-                        Who read and changed what is in {project.name}, and where they came from. Only its owners see this page
-                        {days > 0 ? `, and Hub keeps the lines for ${days} days` : ''}. Clones and fetches have one line an hour for each person and
-                        repository.
-                    </p>
-                </div>
+                <ProjectTitle project={project} can={can} tab="Security log" />
+                <p className="text-muted-foreground max-w-3xl text-sm">
+                    Who read and changed what is in {project.name}, and where they came from. Only its owners see this page
+                    {days > 0 ? `, and Hub keeps the lines for ${days} days` : ''}. Clones and fetches have one line an hour for each person and
+                    repository.
+                </p>
 
                 <div className="flex flex-wrap items-end gap-4">
                     <Filter

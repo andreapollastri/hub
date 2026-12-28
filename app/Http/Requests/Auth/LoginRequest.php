@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Enums\AuditAction;
+use App\Http\Middleware\KnowThePerson;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use Illuminate\Auth\Events\Lockout;
@@ -61,6 +62,12 @@ class LoginRequest extends FormRequest
 
         /** @var User $user */
         $user = Auth::getLastAttempted();
+
+        // Only to whoever knows the password: the others learn nothing about the account
+        if ($user->isSuspended()) {
+            throw ValidationException::withMessages(['email' => KnowThePerson::MESSAGE]);
+        }
+
         Auth::getProvider()->rehashPasswordIfRequired($user, $credentials);
 
         return $user;

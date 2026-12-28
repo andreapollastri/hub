@@ -26,4 +26,20 @@ abstract class Controller
 
         return $role;
     }
+
+    /**
+     * Whether the signed-in user looks after a project: its members, its
+     * name, its rules. Its owners do, and the administrators of the server,
+     * who are not members for that and do not read its code.
+     */
+    protected function ownsProject(Request $request, Project $project): ?ProjectRole
+    {
+        $role = $project->roleOf($request->user());
+
+        if ($role !== ProjectRole::Owner && ! $request->user()->isAdmin()) {
+            abort($role === null ? 404 : 403);
+        }
+
+        return $role;
+    }
 }

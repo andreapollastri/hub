@@ -52,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             'has_ssh_keys' => fn () => (bool) $request->user()?->sshKeys()->exists(),
             // A mark beside Backups, for the administrators: a backup that fails is found out before it is needed.
             'backups_in_trouble' => fn () => (bool) $request->user()?->isAdmin() && BackupDestination::inTrouble()->exists(),
+            // A link that was just made, for an invitation or a password: shown once too
+            'secret_link' => fn () => $request->hasSession() ? $request->session()->get('secret_link') : null,
             // An access token that was just made: shown once, on the page it was asked from.
             'new_token' => fn () => $request->hasSession() ? $request->session()->get('new_token') : null,
         ]);

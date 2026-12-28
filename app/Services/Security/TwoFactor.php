@@ -96,7 +96,8 @@ final class TwoFactor
         return $codes;
     }
 
-    public function disable(User $user): void
+    /** By the person, or by an administrator for somebody who lost the phone and the codes. */
+    public function disable(User $user, ?User $by = null): void
     {
         $was = $user->hasTwoFactor();
 
@@ -108,7 +109,7 @@ final class TwoFactor
         ])->save();
 
         if ($was) {
-            $this->audit->record(AuditAction::TwoFactorDisabled, $user);
+            $this->audit->record(AuditAction::TwoFactorDisabled, $by ?? $user, subject: $by === null ? null : $user->name, person: $user);
         }
     }
 

@@ -6,6 +6,14 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 
 ## Unreleased
 
+### People, projects and repositories
+
+- **[People](docs/people.md)**, a page for administrators: everybody with the projects they reach, a table where roles are given and taken, invitations, who can come in. An account can be suspended, deleted with a successor for its projects, or helped back in with a link.
+- **Members** on the page of a project: add, change a role, remove, leave. A project always keeps an owner.
+- **[Renaming, moving and deleting](README.md#renaming-moving-deleting)** repositories and projects. Old addresses go on working for clones, links and the API.
+- **Personal data**: a file with everything Hub knows about a person, and erasure from the security log.
+- The pages of a project and of a repository have tabs.
+
 ### Packages
 
 - **A waiting time for each package.** A new release still waits three days, or what the rules say; on the page of a mirrored package an administrator can now give it its own number of days, or [no waiting at all](docs/mirror.md#a-package-that-waits-more-less-or-not-at-all). The rules list the packages that have one.

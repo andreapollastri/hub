@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\People\PeopleSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,7 @@ class AuthenticatedSessionController extends Controller
     {
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
-            'canRegister' => (bool) config('hub.registration'),
+            'canRegister' => PeopleSettings::current()->registration,
             'status' => $request->session()->get('status'),
         ]);
     }

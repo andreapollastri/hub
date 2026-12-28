@@ -282,7 +282,8 @@ final class PipelineRunner
         $this->lastCancelCheck = microtime(true);
         PipelineRun::whereKey($run->id)->update(['heartbeat_at' => now()]);
 
-        return $this->canceled = PipelineRun::whereKey($run->id)->whereNotNull('cancel_requested_at')->exists();
+        // A run that is not there any more went away with its repository
+        return $this->canceled = PipelineRun::whereKey($run->id)->whereNull('cancel_requested_at')->doesntExist();
     }
 
     /**

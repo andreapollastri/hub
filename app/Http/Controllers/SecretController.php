@@ -20,10 +20,9 @@ class SecretController extends Controller
 {
     public function index(Request $request, Project $project): Response
     {
-        $this->projectRole($request, $project, 'manage');
+        $role = $this->projectRole($request, $project, 'manage');
 
-        return Inertia::render('projects/secrets', [
-            'project' => ['name' => $project->name, 'slug' => $project->slug],
+        return Inertia::render('projects/secrets', ProjectController::shared($project, $role) + [
             'file' => (string) config('hub.pipelines.file'),
             'secrets' => $project->secrets()->with('updatedBy:id,name')->orderBy('name')->get()->map(fn (Secret $secret) => [
                 'id' => $secret->id,

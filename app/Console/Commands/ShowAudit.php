@@ -37,11 +37,11 @@ class ShowAudit extends Command
             ->orderBy('id');
 
         foreach ($events->lazy(500) as $event) {
-            $where = implode('/', array_filter([$event->project?->slug, $event->repository?->slug]));
+            $where = implode('/', array_filter([$event->project?->slug, $event->repository?->slug])) ?: $event->about;
 
             $this->output->writeln($this->option('json')
                 ? (string) json_encode([
-                    'time' => $event->created_at->toIso8601String(), 'action' => $event->action->value, 'person' => $event->user?->email ?? $event->actor, 'on' => $where ?: null,
+                    'time' => $event->created_at->toIso8601String(), 'action' => $event->action->value, 'person' => $event->user?->email ?? $event->actor, 'on' => $where,
                     'subject' => $event->subject, 'details' => $event->details, 'door' => $event->door, 'ip' => $event->ip, 'agent' => $event->agent,
                 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
                 : implode('  ', array_filter([

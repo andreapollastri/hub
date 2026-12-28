@@ -33,6 +33,23 @@ class Project extends Model
         return 'slug';
     }
 
+    /** Under its name, or under one it had. */
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        return $field === null ? FormerAddress::findProject((string) $value) : parent::resolveRouteBinding($value, $field);
+    }
+
+    /**
+     * A repository under a project of a route. It may have been renamed, or
+     * be in another project by now: App\Http\Middleware\CurrentAddress looks.
+     */
+    public function resolveChildRouteBinding($childType, $value, $field): ?Model
+    {
+        return $childType === 'repository'
+            ? FormerAddress::findRepository((string) (request()->route()?->originalParameter('project') ?? $this->slug), (string) $value)
+            : parent::resolveChildRouteBinding($childType, $value, $field);
+    }
+
     /**
      * @return BelongsToMany<User, $this>
      */
@@ -47,6 +64,22 @@ class Project extends Model
     public function repositories(): HasMany
     {
         return $this->hasMany(Repository::class);
+    }
+
+    /**
+     * @return BelongsToMany<Invitation, $this>
+     */
+    public function invitations(): BelongsToMany
+    {
+        return $this->belongsToMany(Invitation::class)->withPivot('role');
+    }
+
+    /**
+     * @return HasMany<Package, $this>
+     */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(Package::class);
     }
 
     /**
@@ -93,6 +126,7 @@ class Project extends Model
     public static function start(User $owner, array $data): self
     {
         $project = self::create($data + ['slug' => self::uniqueSlug($data['name'])]);
+        FormerAddress::forget($project->slug);
         $project->members()->attach($owner, ['role' => ProjectRole::Owner->value]);
         app(AuditLog::class)->record(AuditAction::ProjectCreated, $owner, $project);
 
@@ -106,7 +140,7 @@ class Project extends Model
 
         if ($before !== $role) {
             app(AuditLog::class)->record($before === null ? AuditAction::MemberAdded : AuditAction::MemberRoleChanged, auth()->user(), $this,
-                $user->name.': '.($before === null ? '' : $before->value.' → ').$role->value);
+                $user->name.': '.($before === null ? '' : $before->value.' → ').$role->value, person: $user);
         }
     }
 

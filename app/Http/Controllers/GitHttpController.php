@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AccessToken;
 use App\Models\DeployToken;
-use App\Models\Project;
+use App\Models\FormerAddress;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
@@ -53,8 +53,8 @@ class GitHttpController extends Controller
                 401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
 
-        $project = Project::where('slug', $projectSlug)->first();
-        $repository = $project?->repositories()->where('slug', substr($repositorySlug, 0, -4))->first();
+        $repository = FormerAddress::findRepository($projectSlug, substr($repositorySlug, 0, -4));
+        $project = $repository?->project;
 
         if ($credential instanceof DeployToken) {
             if ($repository === null || $credential->repository_id !== $repository->id) {

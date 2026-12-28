@@ -80,6 +80,14 @@ class Repository extends Model
     }
 
     /**
+     * @return HasMany<Package, $this>
+     */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(Package::class);
+    }
+
+    /**
      * "acme-shop/shop-api": how the API and the webhooks name a repository.
      */
     public function fullName(): string

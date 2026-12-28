@@ -43,6 +43,7 @@ export interface Member {
     name: string;
     email: string;
     role: string;
+    me: boolean;
 }
 
 export interface Commit {
@@ -65,8 +66,29 @@ export interface TreeEntry {
 }
 
 export interface Abilities {
+    /** A member. An administrator who is not one looks after the project and does not read it. */
+    read: boolean;
     write: boolean;
     manage: boolean;
+    /** An owner of the project, or an administrator of the server. */
+    own: boolean;
+}
+
+export interface Membership {
+    slug: string;
+    name: string;
+    role: string;
+}
+
+export interface PersonSummary {
+    id: number;
+    name: string;
+    email: string;
+    admin: boolean;
+    suspended_at: number | null;
+    last_active_at: number | null;
+    two_factor: boolean;
+    passkeys: boolean;
 }
 
 /** Props shared by every repository page. */
@@ -111,6 +133,8 @@ export interface AuditEventInfo {
     actor: string | null;
     project: { name: string; slug: string } | null;
     repository: string | null;
+    /** "project/repository" as it was called then: all that is left of what was deleted. */
+    about: string | null;
     subject: string | null;
     door: string;
     ip: string | null;

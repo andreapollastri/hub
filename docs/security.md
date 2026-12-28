@@ -63,25 +63,29 @@ There is no single sign-on yet.
 
 ## Permissions
 
-Every request, from the browser, from Git and from the API alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+Every request, from the browser, from Git and from the API alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak. A project that was renamed answers at its old address only to whoever may see it.
+
+**Administrators of the server** look after every project (its members, its name, its end) and read the code of the ones they are members of. The software keeps to that and shows the owners when an administrator adds themselves; whoever has root on the server can read everything on it, as on every server.
+
+A link for an [invitation](people.md#invitations) or a new password opens an account to whoever has it. Hub keeps its hash, shows it once, and lets it work once and for a limited time.
 
 ## The security log
 
 Hub writes down who did what, when, from which address and through which door: the browser, the API, Git over HTTPS, Git over SSH, or the server.
 
-- **Accounts**: sign-ins and the way they were made, the ones that failed, passwords, the second factor, passkeys, tokens, SSH keys, who was made an administrator.
-- **Projects**: members and their roles, new repositories, secrets, webhooks, private packages published and removed. The [package registry](packages.md) also keeps a history of its own, with every refusal and every decision.
+- **Accounts**: sign-ins and the way they were made, the ones that failed, passwords, the second factor, passkeys, tokens, SSH keys, who was invited, suspended, deleted or made an administrator.
+- **Projects**: members and their roles, repositories and projects that are new, renamed, moved or deleted, secrets, webhooks, private packages published and removed. The [package registry](packages.md) also keeps a history of its own, with every refusal and every decision.
 - **Code**: pushes with the commits they moved, clones and fetches (one line an hour for each person, repository and door), downloads. A push that took commits away, a force-push or a deleted branch, is told apart: the old commit is in its line, so it can be found again.
 
 ![The security log of a project: a push, a force-push told apart, a download, each with the person, the door and the address](img/shots/audit-1080.webp)
 
 | Who | Sees | Where |
 | --- | --- | --- |
-| Everybody | What was done with their own account | **Settings › Activity** |
+| Everybody | What was done with their own account, by them or by an administrator | **Settings › Activity** |
 | The owners of a project | What happened in it | **Security log** on the page of the project, also as a CSV file |
 | Whoever looks after the server | Everything | `sudo hub-admin audit`, with `--person`, `--project`, `--action`, `--days`, and `--json` for another program |
 
-A line never holds a secret: a token, a key or a secret is there with its name, a webhook with its host. Nothing in Hub changes a line or deletes one by hand. Lines go away by themselves after a year, or after the days in `HUB_AUDIT_DAYS`. Whoever has root on the server can change the database, so for a log that must stand against them, send the lines of `hub-admin audit --json` somewhere else.
+A line never holds a secret: a token, a key or a secret is there with its name, a webhook with its host. Nothing in Hub deletes a line by hand, and only a [request of erasure](people.md#requests-about-personal-data) changes one: it takes the name out. Lines go away by themselves after a year, or after the days in `HUB_AUDIT_DAYS`. Whoever has root on the server can change the database, so for a log that must stand against them, send the lines of `hub-admin audit --json` somewhere else.
 
 ## The API
 
@@ -140,6 +144,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | The security log: name, action, IP address, browser | The database | A year, or `HUB_AUDIT_DAYS` |
 | Who added a webhook or a deploy token | The database | It is deleted, or the account is |
 | Membership and role in each project | The database | The account is deleted |
+| An invitation: email address, projects, who made it | The database | It is accepted or withdrawn |
 | Name and email address in commits | The repositories | For as long as the history exists |
 | Who started a pipeline, and the author of its commit | The database | The repository is deleted |
 
@@ -147,7 +152,7 @@ With a [backup to another place](backups.md#to-s3-or-sftp), an encrypted copy of
 
 A person deletes their own account under **Settings › Profile**. Their memberships, tokens and keys go with it. Their commits stay as they are, as in every Git history, and so do their lines in the security log, with their name, until they are old enough: that is what a log is for. Choose the days with that in mind.
 
-Exports for access requests and erasure are on the [roadmap](roadmap.md). They do not exist yet.
+For a request of access, **Settings › Profile** and the page of a person under **People** download everything in one file. For a request of erasure, an administrator deletes the account and takes the name out of the security log in one step: [People](people.md#requests-about-personal-data). The encrypted backups keep a copy until they are old enough to go.
 
 ## Updates
 
@@ -165,14 +170,13 @@ A [backup on S3 or SFTP](backups.md#to-s3-or-sftp) is encrypted on this server, 
 
 ## Known gaps
 
-- **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
+- **Registration is open unless you close it.** The installer closes it (people then come in with an [invitation](people.md#invitations)) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [who can come in](people.md#who-can-come-in).
 - **No single sign-on.**
 - **Access tokens are not limited to a repository.** An access token has a level, and within it reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository, and do not read packages.
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
 - **Reading is only partly in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.
 - **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
-- **No screen for members.** Roles are given from the command line: see [Projects and roles](../README.md#adding-people).
 
 ## Reporting a vulnerability
 

@@ -33,8 +33,9 @@ final class AuditLog
 
     /**
      * @param  array<string, mixed>  $details
+     * @param  User|null  $person  whose account it is about
      */
-    public function record(AuditAction $action, ?User $user = null, Project|Repository|null $on = null, ?string $subject = null, array $details = [], ?string $actor = null): void
+    public function record(AuditAction $action, ?User $user = null, Project|Repository|null $on = null, ?string $subject = null, array $details = [], ?string $actor = null, ?User $person = null): void
     {
         [$door, $ip, $agent] = $this->from();
 
@@ -45,6 +46,9 @@ final class AuditLog
             'actor' => $user?->name ?? $actor ?? ($door === 'server' ? 'Server' : null),
             'project_id' => $on instanceof Repository ? $on->project_id : $on?->id,
             'repository_id' => $on instanceof Repository ? $on->id : null,
+            'about' => $on === null ? null : Str::limit($on instanceof Repository ? $on->fullName() : $on->slug, 250, ''),
+            // Somebody else's account: they find the line among their own
+            'person_id' => $person === null || $person->is($user) ? null : $person->id,
             'subject' => $subject === null ? null : Str::limit($subject, 250, ''),
             'details' => $details === [] ? null : $details,
             'door' => $door,

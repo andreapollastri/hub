@@ -13,7 +13,7 @@ class ActivityController extends Controller
 {
     public function __invoke(Request $request): Response
     {
-        $events = AuditEvent::where('user_id', $request->user()->id)->with(['project:id,name,slug', 'repository:id,slug'])->latest('id')->simplePaginate(50);
+        $events = AuditEvent::where(fn ($query) => $query->where('user_id', $request->user()->id)->orWhere('person_id', $request->user()->id))->with(['project:id,name,slug', 'repository:id,slug'])->latest('id')->simplePaginate(50);
 
         return Inertia::render('settings/activity', [
             'events' => collect($events->items())->map->present(),

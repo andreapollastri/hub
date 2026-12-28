@@ -34,6 +34,8 @@ export interface SharedData {
     backups_in_trouble: boolean;
     /** An access token that was just made: only this page can show it. */
     new_token: string | null;
+    /** A link for an invitation or a new password, just made. */
+    secret_link: { title: string; until: string | null; link: string | null; mailed: boolean } | null;
     [key: string]: unknown;
 }
 

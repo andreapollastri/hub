@@ -192,6 +192,12 @@ final class GitRepository
         return $pick;
     }
 
+    /** Make a branch that exists the one a clone checks out. */
+    public function setHead(string $branch): void
+    {
+        $this->run(['symbolic-ref', 'HEAD', 'refs/heads/'.$branch]);
+    }
+
     public static function isValidBranchName(string $name): bool
     {
         if ($name === '' || $name[0] === '-' || strlen($name) > 200 || ! self::isSafeRevision($name)) {

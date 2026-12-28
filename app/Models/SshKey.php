@@ -31,7 +31,7 @@ class SshKey extends Model
 
     public static function findByKey(string $type, string $data): ?self
     {
-        return self::where('fingerprint', PublicKey::fingerprintOf($data))->where('type', $type)->first();
+        return self::where('fingerprint', PublicKey::fingerprintOf($data))->where('type', $type)->whereRelation('user', 'suspended_at', null)->first();
     }
 
     /**
@@ -50,6 +50,7 @@ class SshKey extends Model
     {
         if ($this->last_used_at === null || $this->last_used_at->lt(now()->subMinute())) {
             $this->forceFill(['last_used_at' => now()])->save();
+            $this->user->touchLastActive();
         }
     }
 }

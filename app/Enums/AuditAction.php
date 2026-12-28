@@ -20,6 +20,13 @@ enum AuditAction: string
     case AccountDeleted = 'account.deleted';
     case AdminGranted = 'account.admin_granted';
     case AdminRevoked = 'account.admin_revoked';
+    case AccountSuspended = 'account.suspended';
+    case AccountResumed = 'account.resumed';
+    case PasswordLinkMade = 'account.password_link_made';
+    case DoorsClosed = 'account.doors_closed';
+    case DataExported = 'account.data_exported';
+    case Invited = 'member.invited';
+    case InvitationWithdrawn = 'member.invitation_withdrawn';
     case TwoFactorEnabled = 'two_factor.enabled';
     case TwoFactorDisabled = 'two_factor.disabled';
     case RecoveryCodesRenewed = 'two_factor.recovery_codes_renewed';
@@ -32,9 +39,15 @@ enum AuditAction: string
     case SshKeyRemoved = 'ssh_key.removed';
 
     case ProjectCreated = 'project.created';
+    case ProjectChanged = 'project.changed';
+    case ProjectDeleted = 'project.deleted';
     case MemberAdded = 'member.added';
     case MemberRoleChanged = 'member.role_changed';
+    case MemberRemoved = 'member.removed';
     case RepositoryCreated = 'repository.created';
+    case RepositoryChanged = 'repository.changed';
+    case RepositoryMoved = 'repository.moved';
+    case RepositoryDeleted = 'repository.deleted';
     case RepositoryRestored = 'repository.restored';
     case SecretSet = 'secret.set';
     case SecretDeleted = 'secret.deleted';
@@ -50,6 +63,7 @@ enum AuditAction: string
     case Fetched = 'code.fetched';
     case Downloaded = 'code.downloaded';
 
+    case PeopleRulesChanged = 'server.people_changed';
     case BackupStarted = 'server.backup_started';
     case BackupsChanged = 'server.backups_changed';
     case RecoverySheetRead = 'server.recovery_sheet_read';
@@ -71,6 +85,13 @@ enum AuditAction: string
             self::AccountDeleted => 'Account deleted',
             self::AdminGranted => 'Made an administrator',
             self::AdminRevoked => 'No longer an administrator',
+            self::AccountSuspended => 'Account suspended',
+            self::AccountResumed => 'Account back in use',
+            self::PasswordLinkMade => 'Link for a new password made',
+            self::DoorsClosed => 'Signed out, tokens and keys deleted',
+            self::DataExported => 'Personal data exported',
+            self::Invited => 'Invited',
+            self::InvitationWithdrawn => 'Invitation withdrawn',
             self::TwoFactorEnabled => 'Two-factor authentication turned on',
             self::TwoFactorDisabled => 'Two-factor authentication turned off',
             self::RecoveryCodesRenewed => 'New recovery codes',
@@ -82,9 +103,15 @@ enum AuditAction: string
             self::SshKeyAdded => 'SSH key added',
             self::SshKeyRemoved => 'SSH key removed',
             self::ProjectCreated => 'Project created',
+            self::ProjectChanged => 'Project changed',
+            self::ProjectDeleted => 'Project deleted',
             self::MemberAdded => 'Member added',
             self::MemberRoleChanged => 'Role changed',
+            self::MemberRemoved => 'Member removed',
             self::RepositoryCreated => 'Repository created',
+            self::RepositoryChanged => 'Repository changed',
+            self::RepositoryMoved => 'Repository moved',
+            self::RepositoryDeleted => 'Repository deleted',
             self::RepositoryRestored => 'Repository restored from a backup',
             self::SecretSet => 'Secret set',
             self::SecretDeleted => 'Secret deleted',
@@ -99,6 +126,7 @@ enum AuditAction: string
             self::ForcePushed => 'Force-pushed or deleted',
             self::Fetched => 'Cloned or fetched',
             self::Downloaded => 'Downloaded as a ZIP',
+            self::PeopleRulesChanged => 'Who can come in changed',
             self::BackupStarted => 'Backup started',
             self::BackupsChanged => 'Backups changed',
             self::RecoverySheetRead => 'Recovery sheet downloaded',
@@ -112,6 +140,7 @@ enum AuditAction: string
     {
         return in_array($this, [
             self::SignInFailed, self::SignInBlocked, self::TwoFactorDisabled, self::RecoveryCodeUsed, self::PasswordReset, self::ForcePushed, self::RecoverySheetRead,
+            self::ProjectDeleted, self::RepositoryDeleted, self::PasswordLinkMade,
         ], true);
     }
 

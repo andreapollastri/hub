@@ -111,11 +111,11 @@ With registration closed, you make the accounts:
 sudo hub-admin user
 ```
 
-and then add each person to their projects. There is no screen for it yet: [Adding people](../README.md#adding-people) shows how. To open or close registration later, set `HUB_REGISTRATION=true` or `false` in `/opt/hub/app/.env` and run `sudo hub-admin artisan optimize`. Until invitations exist, keep a Hub that is open on a private network or behind a VPN.
+or, from the browser, [invite them](people.md#invitations) and give them their projects at the same time. **People › Who can come in** opens and closes registration later, and so does `sudo hub-admin artisan hub:registration open` (or `closed`). From then on that choice counts, and not `HUB_REGISTRATION` in `.env`. Keep a Hub that is open on a private network or behind a VPN.
 
 ## Mail
 
-Hub sends mail for password resets, and to administrators when a [backup](backups.md) fails. The installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in `/opt/hub/app/.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`), then run `sudo hub-admin artisan optimize`. Until then, `sudo hub-admin password EMAIL` sets a new password from the server. It also signs that account out everywhere; its access tokens and SSH keys keep working, so revoke them if they may be known to someone else, and it still asks for the second factor if there is one.
+Hub sends mail for password resets and [invitations](people.md#invitations), and to administrators when a [backup](backups.md) fails. The installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in `/opt/hub/app/.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`), then run `sudo hub-admin artisan optimize`. Until then, `sudo hub-admin password EMAIL` sets a new password from the server. It also signs that account out everywhere; its access tokens and SSH keys keep working, so revoke them if they may be known to someone else, and it still asks for the second factor if there is one.
 
 ## HTTPS
 

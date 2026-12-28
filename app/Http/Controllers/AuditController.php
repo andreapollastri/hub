@@ -8,6 +8,7 @@ use App\Models\AuditEvent;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,8 +25,7 @@ class AuditController extends Controller
         [$query, $filters] = $this->query($request, $project);
         $events = $query->simplePaginate(50)->withQueryString();
 
-        return Inertia::render('projects/audit', [
-            'project' => ['name' => $project->name, 'slug' => $project->slug],
+        return Inertia::render('projects/audit', ProjectController::shared($project, $project->roleOf($request->user())) + [
             'events' => collect($events->items())->map->present(),
             'previous' => $events->previousPageUrl(),
             'next' => $events->nextPageUrl(),
@@ -47,7 +47,7 @@ class AuditController extends Controller
 
             foreach ($query->lazy(500) as $event) {
                 fputcsv($out, array_map(self::cell(...), [
-                    $event->created_at->toIso8601String(), $event->action->value, $event->actor, $event->repository?->slug, $event->subject, $event->door, $event->ip, $event->agent,
+                    $event->created_at->toIso8601String(), $event->action->value, $event->actor, $event->repository->slug ?? Str::after((string) $event->about, '/'), $event->subject, $event->door, $event->ip, $event->agent,
                 ]), escape: '');
             }
 

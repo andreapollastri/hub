@@ -40,6 +40,8 @@ class User extends Authenticatable implements PasskeyUser
         'two_factor_recovery_codes',
         'two_factor_confirmed_at',
         'two_factor_last_used',
+        'suspended_at',
+        'last_active_at',
     ];
 
     /**
@@ -56,6 +58,8 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_recovery_codes' => 'array',
             'two_factor_confirmed_at' => 'datetime',
             'is_admin' => 'boolean',
+            'suspended_at' => 'datetime',
+            'last_active_at' => 'datetime',
         ];
     }
 
@@ -78,6 +82,20 @@ class User extends Authenticatable implements PasskeyUser
     public function isAdmin(): bool
     {
         return (bool) $this->is_admin;
+    }
+
+    /** An account that stays, and opens nothing: no page, no token, no key. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /** Remember that the person was here, every five minutes at most. */
+    public function touchLastActive(): void
+    {
+        if ($this->last_active_at === null || $this->last_active_at->lt(now()->subMinutes(5))) {
+            self::withoutTimestamps(fn () => $this->forceFill(['last_active_at' => now()])->saveQuietly());
+        }
     }
 
     /**

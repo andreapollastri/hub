@@ -55,7 +55,8 @@ export function AuditEvents({ events, withPeople = false }: { events: AuditEvent
                         {timeAgo(event.at)}
                     </time>
                     <p className="text-muted-foreground min-w-0 text-xs break-words sm:col-span-2">
-                        {event.project && (
+                        {event.about && (!event.project || (!event.repository && event.about.includes('/'))) && <>{event.about} · </>}
+                        {event.project && (event.repository || !event.about?.includes('/')) && (
                             <>
                                 <Link
                                     href={event.repository ? urls.repository(event.project.slug, event.repository) : urls.project(event.project.slug)}

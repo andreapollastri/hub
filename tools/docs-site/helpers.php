@@ -10,7 +10,7 @@ function nav_sections(): array
         'Code' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/'],
         'Automation' => ['/docs/pipelines/', '/docs/webhooks/', '/docs/api/', '/docs/cipi/'],
         'Packages' => ['/docs/packages/', '/docs/mirror/'],
-        'Your server' => ['/docs/production/', '/docs/updates/', '/docs/backups/', '/docs/configuration/', '/docs/security/'],
+        'Your server' => ['/docs/production/', '/docs/people/', '/docs/updates/', '/docs/backups/', '/docs/configuration/', '/docs/security/'],
         'Project' => ['/docs/changelog/', '/docs/roadmap/', '/docs/testing/', '/docs/code-map/'],
     ];
 }

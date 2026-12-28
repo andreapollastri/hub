@@ -16,7 +16,7 @@ import { useState, type FormEventHandler } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Projects', href: urls.projects() }];
 
-export default function ProjectsIndex({ projects, stacks }: { projects: ProjectSummary[]; stacks: Option[] }) {
+export default function ProjectsIndex({ projects, stacks, may_create }: { projects: ProjectSummary[]; stacks: Option[]; may_create: boolean }) {
     const [filter, setFilter] = useState('');
     const form = useForm({ name: '', description: '', stack: stacks[0]?.value ?? 'laravel' });
 
@@ -29,7 +29,7 @@ export default function ProjectsIndex({ projects, stacks }: { projects: ProjectS
         `${project.name} ${project.description ?? ''} ${project.stack}`.toLowerCase().includes(filter.trim().toLowerCase()),
     );
 
-    const newProject = (
+    const newProject = may_create && (
         <Dialog>
             <DialogTrigger asChild>
                 <Button>

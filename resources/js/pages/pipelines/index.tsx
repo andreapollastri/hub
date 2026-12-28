@@ -1,7 +1,7 @@
 import { CodeBlock } from '@/components/code-block';
 import InputError from '@/components/input-error';
 import { isActive, StatusBadge } from '@/components/pipeline';
-import { CodeButton, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -63,8 +63,7 @@ export default function PipelinesIndex({ project, repository, can, enabled, file
         >
             <Head title={`Pipelines · ${repository.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository}>
-                    <CodeButton project={project} repository={repository} />
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Pipelines">
                     {enabled && can.write && branches.length > 0 && (
                         <Dialog>
                             <DialogTrigger asChild>

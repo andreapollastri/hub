@@ -1,5 +1,5 @@
 import { isActive, StatusBadge, StatusIcon } from '@/components/pipeline';
-import { CodeButton, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,9 +62,7 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
         >
             <Head title={`Pipeline #${run.number} · ${repository.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository}>
-                    <CodeButton project={project} repository={repository} />
-                </RepositoryTitle>
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Pipelines" />
 
                 <Card>
                     <CardHeader>

@@ -3,18 +3,29 @@
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\IntegrationController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PackageRulesController;
+use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectSettingsController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\RepositoryFileController;
+use App\Http\Controllers\RepositorySettingsController;
 use App\Http\Controllers\SecretController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Middleware\RequireAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => to_route('projects.index'))->name('home');
+
+// For whoever has an account and for whoever is about to have one.
+Route::middleware('throttle:30,1,invitations')->group(function () {
+    Route::get('invitation/{token}', [InvitationController::class, 'show'])->name('invitations.show');
+    Route::post('invitation/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', fn () => to_route('projects.index'))->name('dashboard');
@@ -27,6 +38,21 @@ Route::middleware(['auth'])->group(function () {
     // No repository is called "-", so what is under it never hides one.
     Route::get('projects/{project}/-/audit', [AuditController::class, 'index'])->name('audit.index');
     Route::get('projects/{project}/-/audit.csv', [AuditController::class, 'export'])->name('audit.export');
+
+    // Who gets in, and what the project is: for its owners.
+    Route::delete('projects/{project}/-/membership', [MemberController::class, 'leave'])->name('members.leave');
+    Route::middleware('password.confirm')->group(function () {
+        Route::get('projects/{project}/-/members', [MemberController::class, 'index'])->name('members.index');
+        Route::post('projects/{project}/-/members', [MemberController::class, 'store'])->name('members.store');
+        Route::put('projects/{project}/-/members/{user}', [MemberController::class, 'update'])->withoutScopedBindings()->name('members.update');
+        Route::delete('projects/{project}/-/members/{user}', [MemberController::class, 'destroy'])->withoutScopedBindings()->name('members.destroy');
+        Route::post('projects/{project}/-/invitations/{invitation}', [MemberController::class, 'renewInvitation'])->whereNumber('invitation')->name('members.invitations.renew');
+        Route::delete('projects/{project}/-/invitations/{invitation}', [MemberController::class, 'withdrawInvitation'])->whereNumber('invitation')->name('members.invitations.withdraw');
+
+        Route::get('projects/{project}/-/settings', [ProjectSettingsController::class, 'edit'])->name('projects.settings');
+        Route::put('projects/{project}/-/settings', [ProjectSettingsController::class, 'update'])->name('projects.update');
+        Route::delete('projects/{project}/-/settings', [ProjectSettingsController::class, 'destroy'])->name('projects.destroy');
+    });
 
     // "secrets" is a reserved repository name, so these never hide a repository.
     Route::get('projects/{project}/secrets', [SecretController::class, 'index'])->name('secrets.index');
@@ -44,6 +70,24 @@ Route::middleware(['auth'])->group(function () {
             Route::post('updates/check', [UpdateController::class, 'check'])->name('updates.check');
             Route::put('updates/channel', [UpdateController::class, 'channel'])->name('updates.channel');
             Route::put('updates/automatic', [UpdateController::class, 'automatic'])->name('updates.automatic');
+
+            Route::get('people', [PeopleController::class, 'index'])->name('people.index');
+            Route::put('people/settings', [PeopleController::class, 'settings'])->name('people.settings');
+            Route::post('people/invitations', [PeopleController::class, 'invite'])->name('people.invite');
+            Route::post('people/invitations/{invitation}', [PeopleController::class, 'renewInvitation'])->whereNumber('invitation')->name('people.invitations.renew');
+            Route::delete('people/invitations/{invitation}', [PeopleController::class, 'withdrawInvitation'])->whereNumber('invitation')->name('people.invitations.withdraw');
+            Route::prefix('people/{user}')->whereNumber('user')->name('people.')->group(function () {
+                Route::get('/', [PeopleController::class, 'show'])->name('show');
+                Route::put('/', [PeopleController::class, 'update'])->name('update');
+                Route::delete('/', [PeopleController::class, 'destroy'])->name('destroy');
+                Route::put('admin', [PeopleController::class, 'admin'])->name('admin');
+                Route::put('suspended', [PeopleController::class, 'suspended'])->name('suspended');
+                Route::post('password-link', [PeopleController::class, 'passwordLink'])->name('password-link');
+                Route::delete('doors', [PeopleController::class, 'closeDoors'])->name('doors');
+                Route::delete('two-factor', [PeopleController::class, 'turnOffTwoFactor'])->name('two-factor');
+                Route::get('export', [PeopleController::class, 'export'])->name('export');
+                Route::put('projects/{project}', [PeopleController::class, 'membership'])->withoutScopedBindings()->name('membership');
+            });
 
             Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
             Route::post('backups', [BackupController::class, 'start'])->name('backups.start');
@@ -82,6 +126,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('archive/{ref}.zip', [RepositoryController::class, 'archive'])->where('ref', '.*')->name('repositories.archive');
         Route::get('edit/{path}', [RepositoryFileController::class, 'edit'])->where('path', '.*')->name('repositories.edit');
         Route::put('edit/{path}', [RepositoryFileController::class, 'update'])->where('path', '.*')->name('repositories.update');
+
+        Route::middleware('password.confirm')->group(function () {
+            Route::get('settings', [RepositorySettingsController::class, 'edit'])->name('repositories.settings');
+            Route::put('settings', [RepositorySettingsController::class, 'update'])->name('repositories.settings.update');
+            Route::post('settings/move', [RepositorySettingsController::class, 'move'])->name('repositories.move');
+            Route::delete('settings', [RepositorySettingsController::class, 'destroy'])->name('repositories.destroy');
+        });
 
         Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
         Route::post('integrations/deploy-tokens', [IntegrationController::class, 'storeDeployToken'])->name('integrations.deploy-tokens.store');

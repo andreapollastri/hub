@@ -1,6 +1,6 @@
 import { CopyButton } from '@/components/copy-button';
 import InputError from '@/components/input-error';
-import { CodeButton, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ interface Props extends RepositoryPageProps {
     new_deploy_token: string | null;
 }
 
-export default function RepositoryIntegrations({ project, repository, deploy_tokens, webhooks, new_deploy_token }: Props) {
+export default function RepositoryIntegrations({ project, repository, can, deploy_tokens, webhooks, new_deploy_token }: Props) {
     const base = urls.integrations(project.slug, repository.slug);
     const breadcrumbs = [...repositoryBreadcrumbs(project, repository), { title: 'Integrations', href: base }];
 
@@ -28,9 +28,7 @@ export default function RepositoryIntegrations({ project, repository, deploy_tok
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={`Integrations · ${repository.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <RepositoryTitle project={project} repository={repository}>
-                    <CodeButton project={project} repository={repository} />
-                </RepositoryTitle>
+                <RepositoryTitle project={project} repository={repository} can={can} tab="Integrations" />
 
                 <Webhooks base={base} webhooks={webhooks} />
                 <DeployTokens base={base} tokens={deploy_tokens} created={new_deploy_token} />

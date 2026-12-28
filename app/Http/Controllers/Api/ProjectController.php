@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
+use App\Services\People\PeopleSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -20,6 +21,7 @@ class ProjectController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        abort_unless(PeopleSettings::current()->mayCreateProjects($request->user()), 403, 'On this Hub an administrator creates the projects.');
         $project = Project::start($request->user(), $request->validate(Project::rules()));
 
         return $this->resource($request, $project)->response()->setStatusCode(201);

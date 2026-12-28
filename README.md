@@ -19,6 +19,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
+| **People** | Invitations, a table of who reaches which project, and accounts that can be suspended, helped back in or deleted, for administrators. | [People](docs/people.md) |
 | **Two-factor and passkeys** | A code after the password, or a fingerprint in place of both. A Hub can ask everybody for one. | [Security](docs/security.md#the-second-factor) |
 | **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
@@ -155,7 +156,7 @@ composer run setup
 php artisan serve
 ```
 
-Open the address it prints and register. On your own computer registration is open; the installer closes it on a server. Every account is equal: there are no administrators yet, only roles inside projects.
+Open the address it prints and register. On your own computer registration is open; the installer closes it on a server. The first account is an [administrator](docs/people.md#administrators).
 
 For development, `composer run dev` starts the PHP server, the queue worker, the log viewer and Vite together.
 
@@ -193,17 +194,24 @@ A project keeps repositories and people together: one project per product, clien
 
 A role means the same thing everywhere: the browser, Git over HTTPS and SSH, the API and the web editor ask the same question. Someone who is not a member of a project cannot tell that it exists: its pages and its repositories answer *not found*, never *forbidden*.
 
-Owners can do one thing more than maintainers: read the [security log](docs/security.md#the-security-log) of the project. The settings still to come (members, protected branches, deployments) will belong to them too.
+What belongs to the project itself is for its **owners**: the members, the [security log](docs/security.md#the-security-log), the name, the end. An [administrator of the server](docs/people.md#administrators) looks after all of that too, without being a member and without reading the code.
 
 ### Adding people
 
-There is no screen for members yet. Until there is one, add a person who already has an account from the server. On a server made by the installer, write `sudo hub-admin artisan` where this says `php artisan`; to make the account first, `sudo hub-admin user`.
+**Members**, on the page of the project. Write an email address and choose a role:
 
-```sh
-php artisan tinker --execute="App\Models\Project::firstWhere('slug', 'acme-shop')->addMember(App\Models\User::firstWhere('email', 'sara@example.com'), App\Enums\ProjectRole::Developer);"
-```
+- whoever has an account on this Hub is in at once;
+- for anybody else Hub makes an [invitation](docs/people.md#invitations): a link to choose a password, which opens the project as soon as the account exists.
 
-The roles are `Owner`, `Maintainer`, `Developer` and `Reporter`. The same command with another role changes the role of someone who is already a member.
+A role changes from the same page and counts from the next request. **Remove** takes somebody out, and with **Leave** a person goes away by themselves. A project always keeps an owner: the last one can neither leave nor become something else until there is another.
+
+To see and change every person and every project in one table, administrators have [People](docs/people.md).
+
+### Renaming and deleting
+
+**Settings**, on the page of the project, changes its name, its description, its stack and its address, the first part of the address of every repository in it. The old address goes on working for clones, links and webhooks, until another project takes the name.
+
+Deleting a project takes everything in it from the server: repositories, pipelines, secrets, webhooks, private packages. Hub asks for the name in writing. What the [backups](docs/backups.md) hold stays there, and a repository can come back from them.
 
 ### Stacks
 
@@ -235,9 +243,18 @@ New repositories start on `main`. If the first push brings other branches instea
 | Gets its dependencies through Hub | From the [mirror](docs/mirror.md) of Packagist and npm, which checks them first |
 | Tells other servers that it changed, and lets them read it | [Webhooks and deploy tokens](docs/webhooks.md), under **Integrations** |
 
-### What is missing
+### Renaming, moving, deleting
 
-Renaming, moving and deleting a repository or a project are not in the interface yet.
+**Settings**, on the page of the repository:
+
+| What | Who | What happens |
+| --- | --- | --- |
+| Description, default branch | Owners and maintainers | The default branch is what a clone checks out |
+| Name | Owners | The address changes with it. The old one goes on working for clones, links, webhooks and the API, until another repository takes the name |
+| Project | Owners, towards a project where they are owner or maintainer | The people and the secrets of the new project count from then on. Webhooks, deploy tokens, pipelines and packages go with it, and the old address goes on working for whoever is in the new project |
+| Delete | Owners | Branches, tags and history leave the server, with the pipelines, the webhooks and the deploy tokens |
+
+The name of a deleted private package stays reserved in the [rules of the registry](docs/mirror.md#the-rules), so nobody can publish one with that name on Packagist or npm and have it installed in your projects.
 
 ## Access tokens
 

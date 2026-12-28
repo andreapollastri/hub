@@ -1,5 +1,6 @@
 import { CodeBlock } from '@/components/code-block';
 import InputError from '@/components/input-error';
+import { projectBreadcrumbs, ProjectTitle } from '@/components/project';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,25 +8,19 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { timeAgo, urls } from '@/lib/hub';
-import { type BreadcrumbItem } from '@/types';
-import { type ProjectInfo, type SecretInfo } from '@/types/hub';
+import { type Abilities, type ProjectInfo, type SecretInfo } from '@/types/hub';
 import { Head, router, useForm } from '@inertiajs/react';
 import { KeyRound } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 interface Props {
     project: ProjectInfo;
+    can: Abilities;
     file: string;
     secrets: SecretInfo[];
 }
 
-export default function ProjectSecrets({ project, file, secrets }: Props) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Projects', href: urls.projects() },
-        { title: project.name, href: urls.project(project.slug) },
-        { title: 'Secrets', href: urls.secrets(project.slug) },
-    ];
-
+export default function ProjectSecrets({ project, can, file, secrets }: Props) {
     const form = useForm({ name: '', value: '' });
     const replacing = secrets.some((secret) => secret.name === form.data.name);
 
@@ -41,15 +36,13 @@ export default function ProjectSecrets({ project, file, secrets }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout breadcrumbs={projectBreadcrumbs(project, { title: 'Secrets', href: urls.secrets(project.slug) })}>
             <Head title={`Secrets · ${project.name}`} />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Secrets</h1>
-                    <p className="text-muted-foreground text-sm">
-                        Values the pipelines of {project.name} need and the repositories must not contain: an API key, a licence, a password.
-                    </p>
-                </div>
+                <ProjectTitle project={project} can={can} tab="Secrets" />
+                <p className="text-muted-foreground text-sm">
+                    Values the pipelines of {project.name} need and the repositories must not contain: an API key, a licence, a password.
+                </p>
 
                 <div className="grid items-start gap-4 lg:grid-cols-3">
                     <Card className="lg:col-span-2">

@@ -176,7 +176,7 @@ class RepositoryController extends Controller
      *
      * @return array<string, mixed>
      */
-    public static function shared(Project $project, Repository $repository, ProjectRole $role): array
+    public static function shared(Project $project, Repository $repository, ?ProjectRole $role): array
     {
         return [
             'project' => ['name' => $project->name, 'slug' => $project->slug],
@@ -188,7 +188,7 @@ class RepositoryController extends Controller
                 'clone_url' => $repository->setRelation('project', $project)->cloneUrl(),
                 'ssh_url' => SshAccess::cloneUrl($repository),
             ],
-            'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
+            'can' => ProjectController::abilities($role),
         ];
     }
 }

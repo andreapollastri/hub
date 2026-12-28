@@ -7,6 +7,8 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Accounts**: registration, sign-in, password reset, profile, light and dark
 - **Two-factor authentication** with recovery codes, **passkeys**, and the list of the browsers one is signed in with
 - **Projects** with four roles: owner, maintainer, developer, reporter
+- **[People](people.md)**: invitations, a table of who reaches what, accounts suspended or deleted, registration opened and closed from the browser, and everything about a person in one file
+- Projects and repositories **renamed, moved and deleted**, with the old addresses still working
 - **Repositories** created from the browser, stored as bare Git repositories on your server
 - **Git over HTTPS** with personal access tokens: hashed, with an expiration, and with a level (read only, Git, Git and API)
 - **Git over SSH** with keys
@@ -29,8 +31,6 @@ All of it is covered by tests, the Git transport, the pipelines and the registry
 
 ## Next: the rest of the core
 
-- Members: invitations, a screen for roles, and registration that can be closed
-- Renaming and deleting projects and repositories
 - Protected branches
 - For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
 - For packages: a token of its own for every pipeline run and every server, tokens for some packages only, versions that wait for their pipeline to pass
