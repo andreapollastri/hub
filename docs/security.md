@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure, and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure; a server's [nightly look](production.md#updating) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
 
 ## Accounts
 
@@ -145,6 +145,10 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 A person deletes their own account under **Settings › Profile**. Their memberships, tokens and keys go with it. Their commits stay as they are, as in every Git history, and so do their lines in the security log, with their name, until they are old enough: that is what a log is for. Choose the days with that in mind.
 
 Exports for access requests and erasure are on the [roadmap](roadmap.md). They do not exist yet.
+
+## Updates
+
+An administrator can start an update of Hub from the browser, and an update runs as root. The web server can ask root for seven commands and no other, and root takes what it installs from its own copy of the repository of Hub: [what the page can ask of the server](production.md#what-the-page-can-ask-of-the-server). The page asks for the password again, and every update started there and every change of its settings is in the security log. What you trust is the repository of Hub on GitHub: turn automatic updates off if you want to read a release before it runs.
 
 ## Known gaps
 

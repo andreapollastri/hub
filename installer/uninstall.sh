@@ -118,7 +118,7 @@ fi
 # ---------------------------------------------------------------- remove -----
 
 say "Removing Hub"
-rm -f /etc/cron.d/hub /etc/logrotate.d/hub
+rm -f /etc/cron.d/hub /etc/logrotate.d/hub /etc/sudoers.d/hub-web
 
 # the web server: the site, and the default one of nginx if the installer took it away
 rm -f /etc/nginx/sites-enabled/hub /etc/nginx/sites-available/hub /etc/nginx/sites-available/hub.previous \
@@ -178,7 +178,7 @@ if [ "$HAS_CERT" = 1 ] && command -v certbot >/dev/null 2>&1; then
 fi
 rm -rf /var/www/hub-acme
 
-rm -rf "$APP_HOME" /var/cache/hub /etc/hub /run/hub-admin.lock
+rm -rf "$APP_HOME" /var/cache/hub /var/lib/hub-update /etc/hub /run/hub-admin.lock
 rm -f /usr/local/bin/hub-admin /usr/local/bin/hub-admin.new
 rm -f /var/log/hub-install.log* /var/log/hub-admin.log* /var/log/hub-update.log* /var/log/hub-backup.log* /var/log/hub-packages.log*
 note "the application, hub-admin, the settings and the logs"

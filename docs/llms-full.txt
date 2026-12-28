@@ -449,7 +449,7 @@ Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node
 
 If Let's Encrypt gives no certificate, because the domain does not point to the server yet, the installation still completes, but Hub answers nobody: a password or a token must not travel over plain HTTP. Fix the DNS and run sudo hub-admin certificate.
 
-Run the same command again later and it updates Hub instead. Every question can be answered beforehand, for a server nobody sits at:
+Hub then updates itself every night. Run the same command again later and it updates Hub at once. Every question can be answered beforehand, for a server nobody sits at:
 
 Terminal
 wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/main/installer/install.sh \
@@ -459,7 +459,9 @@ wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/main/
 The installer leaves a command to look after Hub, hub-admin:
 
 CommandWhat it does
-sudo hub-admin updateBacks up, builds the newest Hub aside, then switches to it and migrates the database
+sudo hub-admin updateInstalls the newest Hub now, or puts the previous one back if it does not work
+sudo hub-admin update channel betaFollows the main branch instead of the releases (stable)
+sudo hub-admin update auto offNo update by itself every night (on)
 sudo hub-admin backupThe database and the repositories, in one archive in /var/backups/hub
 sudo hub-admin restore FILEPuts back the database and the repositories of a backup
 sudo hub-admin userCreates an account
@@ -1475,7 +1477,7 @@ The web servernginx: the site hub, whose rules are in /etc/nginx/snippets/hub-ap
 The certificateLet's Encrypt, asked for by certbot, which renews it by itself and reloads nginx
 PHPPHP-FPM, with a pool of its own that runs as the user hub
 Caches of Composer and npm/var/cache/hub
-Logs/var/log/hub-install.log, /var/log/hub-admin.log, /var/log/hub-backup.log, /var/log/hub-packages.log, and those of nginx and PHP-FPM. Hub's own log is in /opt/hub/app/storage/logs, one file a day
+Logs/var/log/hub-install.log, /var/log/hub-admin.log, /var/log/hub-backup.log, /var/log/hub-update.log, /var/log/hub-packages.log, and those of nginx and PHP-FPM. Hub's own log is in /opt/hub/app/storage/logs, one file a day
 
 The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
 
@@ -1484,7 +1486,7 @@ hub-admin
 The installer leaves one command to look after Hub.
 
 CommandWhat it does
-sudo hub-admin updateBacks up, builds the newest Hub aside, then switches to it and migrates the database
+sudo hub-admin updateInstalls the newest Hub now, or puts the previous one back if it does not work. More below
 sudo hub-admin backupThe database, the repositories and the packages, in one archive
 sudo hub-admin restore FILEPuts back the database, the repositories and the packages of a backup
 sudo hub-admin userCreates an account: asks for a name, an e-mail and a password
@@ -1503,16 +1505,36 @@ Run php artisan through hub-admin artisan, not as root in the application direct
 
 Updating
 
-Terminal
-sudo hub-admin update
+Hub updates itself every night at 04:23, after the nightly backup, when there is something newer to install. An administrator follows it under Updates, where the same buttons start an update now. From a shell:
 
-Running the installer again does the same. Nothing updates by itself: you decide when. Hub has no releases yet, so the update fetches the newest commit of the branch it was installed from, and that is the latest state of the work.
+CommandWhat it does
+sudo hub-admin updateInstalls the newest build of the channel now
+sudo hub-admin update --forceBuilds and installs it again even when it is the one that runs, which also repairs an installation somebody changed by hand
+sudo hub-admin update checkSays what there is, and installs nothing
+sudo hub-admin update channel stable or betaChooses the builds to follow
+sudo hub-admin update auto off or onThe update of every night. Off, Hub still looks, and the page says what it found
+sudo hub-admin update statusThe last check and the last update with its log, as JSON
 
-The new version is built aside, in /opt/hub/next, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed: fix the cause and run the update again. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code and the new build in place, migrate the database and reload PHP. A clone or a push that is running at that moment is cut off and has to be repeated.
+The two channels
 
-If that last step fails, Hub stays in maintenance mode and says so: sudo hub-admin status shows it, the reason is in /var/log/hub-admin.log, and the backup made at the start of the update is in /var/backups/hub.
+stable, the default, follows the releases: the tags such as 1.2.3 or v1.2.3. A tag with something after the numbers, such as 1.3.0-rc.1, is not one of them.
+beta follows the head of the main branch: every commit, the night after it lands and before it is part of a release.
 
-The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version, and starts the runner of the pipelines again with the new code. A pipeline that is running at that moment is stopped and marked as failed: run it again.
+An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. --force does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.
+
+As long as Hub has no release, a new server on stable is installed from main and stays on that commit until there is one. A server installed before the channels existed takes main one last time with its next hub-admin update, then follows stable, with the update of every night on.
+
+What an update does
+
+It makes a backup first (the one of 03:17 will do for the update of the same night). Then the new version is built aside, in /opt/hub/next, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code in place, migrate the database, write the configuration of nginx and PHP-FPM again and reload them. A clone or a push that is running at that moment is cut off and has to be repeated. The runner of the pipelines starts again with the new code: a pipeline that is running is stopped and marked as failed, to be run again.
+
+Before Hub opens again, the new version has to answer its health check. If it does not, or if any step of the switch fails, the previous version comes back with its database as it was, and the page and hub-admin update status say what went wrong. An update cut short by a restart of the server is made good by the next one.
+
+What happens during the night is in /var/log/hub-update.log.
+
+What the page can ask of the server
+
+The web server runs as hub, which is not an administrator of the machine. /etc/sudoers.d/hub-web lets it run seven commands as root, written out word for word: the check, the update with and without --force, the two channels, and automatic updates on and off. What root then installs comes from a copy of the Hub repository that belongs to root, in /var/lib/hub-update, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.
 
 Backups
 
@@ -1724,7 +1746,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure, and the webhooks that the owners and the maintainers of a repository add.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure; a server's nightly look at the public repository of Hub, for updates, which says nothing about you; what the package registry mirrors; and the webhooks that the owners and the maintainers of a repository add.
 
 Accounts
 
@@ -1860,6 +1882,10 @@ A person deletes their own account under Settings › Profile. Their memberships
 
 Exports for access requests and erasure are on the roadmap. They do not exist yet.
 
+Updates
+
+An administrator can start an update of Hub from the browser, and an update runs as root. The web server can ask root for seven commands and no other, and root takes what it installs from its own copy of the repository of Hub: what the page can ask of the server. The page asks for the password again, and every update started there and every change of its settings is in the security log. What you trust is the repository of Hub on GitHub: turn automatic updates off if you want to read a release before it runs.
+
 Known gaps
 
 Registration is open unless you close it. The installer closes it (accounts are then made with hub-admin user) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see Production.
@@ -1896,6 +1922,8 @@ Pipelines are tested by running them: small .hub.yml files, with their steps as 
 Terminal
 HUB_TEST_DOCKER=1 php artisan test --group=docker
 
+The updater of a server is tested by tests/installer/hub-admin-update.test.sh, which php artisan test runs too: hub-admin itself, in a directory that stands in for the server, against a repository with real releases, with updates that break at every step.
+
 The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.
 
 To try pipelines on your computer without Docker, set HUB_PIPELINES=true and HUB_PIPELINES_EXECUTOR=local in .env and start php artisan queue:work --queue=pipelines. The steps then run on your machine, as you: use it on repositories you trust.
@@ -1928,6 +1956,7 @@ Deploy tokens, which read one repository, for the servers that deploy it
 An API for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
 Cipi: a server connected with a token deploys an application on every push
 A security log of accounts, projects and code, for each person, each project and the server, with a retention period
+Updates by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
 Private packages for Composer and npm: a repository with a composer.json is a Composer package, npm packages arrive with npm publish
 A mirror of Packagist and npm, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
@@ -2078,7 +2107,18 @@ app/Services/Packages/Mirrors/The mirrors of Packagist and npm: what is asked up
 app/Services/Packages/Policy.php, PolicyEngine.phpThe rules of the registry, and how they decide about a version
 app/Services/Packages/Scan/The scanner: how an archive is read, and Rules.php with everything it looks for
 app/Services/Packages/Composer/, Npm/Private packages: from a repository for Composer, from npm publish for npm
+installer/hub-admin, app/Services/Server/What looks after a server: updates, backups, certificate; and how the web pages ask for them
 prototype/The design preview: a navigable, single-file mock of the whole platform with sample data
 tools/docs-site/, docs/The documentation site: its sources, and what Netlify publishes
 
 To change the design preview, edit the parts in prototype/src/ and run sh prototype/build.sh.
+
+Releasing a version
+
+Servers on the stable channel install the newest tag of the form 1.2.3, the night after it is pushed. Write the same number in a file called VERSION at the root of the repository before you tag, because a server refuses a tag that disagrees with it:
+
+Terminal
+echo 1.2.3 > VERSION
+git add VERSION && git commit -m "Release 1.2.3"
+git tag 1.2.3
+git push origin main 1.2.3

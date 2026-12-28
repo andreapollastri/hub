@@ -17,7 +17,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The certificate | Let's Encrypt, asked for by certbot, which renews it by itself and reloads nginx |
 | PHP | PHP-FPM, with a pool of its own that runs as the user `hub` |
 | Caches of Composer and npm | `/var/cache/hub` |
-| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, `/var/log/hub-packages.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
+| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, `/var/log/hub-update.log`, `/var/log/hub-packages.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
 
 The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
 
@@ -27,7 +27,7 @@ The installer leaves one command to look after Hub.
 
 | Command | What it does |
 | --- | --- |
-| `sudo hub-admin update` | Backs up, builds the newest Hub aside, then switches to it and migrates the database |
+| `sudo hub-admin update` | Installs the newest Hub now, or puts the previous one back if it does not work. [More below](#updating) |
 | `sudo hub-admin backup` | The database, the repositories and the packages, in one archive |
 | `sudo hub-admin restore FILE` | Puts back the database, the repositories and the packages of a backup |
 | `sudo hub-admin user` | Creates an account: asks for a name, an e-mail and a password |
@@ -46,17 +46,37 @@ Run `php artisan` through `hub-admin artisan`, not as root in the application di
 
 ## Updating
 
-```sh
-sudo hub-admin update
-```
+Hub updates itself every night at 04:23, after the nightly backup, when there is something newer to install. An administrator follows it under **Updates**, where the same buttons start an update now. From a shell:
 
-Running the installer again does the same. Nothing updates by itself: you decide when. Hub has no releases yet, so the update fetches the newest commit of the branch it was installed from, and that is the latest state of the work.
+| Command | What it does |
+| --- | --- |
+| `sudo hub-admin update` | Installs the newest build of the channel now |
+| `sudo hub-admin update --force` | Builds and installs it again even when it is the one that runs, which also repairs an installation somebody changed by hand |
+| `sudo hub-admin update check` | Says what there is, and installs nothing |
+| `sudo hub-admin update channel stable` or `beta` | Chooses the builds to follow |
+| `sudo hub-admin update auto off` or `on` | The update of every night. Off, Hub still looks, and the page says what it found |
+| `sudo hub-admin update status` | The last check and the last update with its log, as JSON |
 
-The new version is built aside, in `/opt/hub/next`, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed: fix the cause and run the update again. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code and the new build in place, migrate the database and reload PHP. A clone or a push that is running at that moment is cut off and has to be repeated.
+### The two channels
 
-If that last step fails, Hub stays in maintenance mode and says so: `sudo hub-admin status` shows it, the reason is in `/var/log/hub-admin.log`, and the backup made at the start of the update is in `/var/backups/hub`.
+- **stable**, the default, follows the releases: the tags such as `1.2.3` or `v1.2.3`. A tag with something after the numbers, such as `1.3.0-rc.1`, is not one of them.
+- **beta** follows the head of the `main` branch: every commit, the night after it lands and before it is part of a release.
 
-The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version, and starts the runner of the pipelines again with the new code. A pipeline that is running at that moment is stopped and marked as failed: run it again.
+An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. `--force` does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.
+
+As long as Hub has no release, a new server on stable is installed from `main` and stays on that commit until there is one. A server installed before the channels existed takes `main` one last time with its next `hub-admin update`, then follows stable, with the update of every night on.
+
+### What an update does
+
+It makes a backup first (the one of 03:17 will do for the update of the same night). Then the new version is built aside, in `/opt/hub/next`, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code in place, migrate the database, write the configuration of nginx and PHP-FPM again and reload them. A clone or a push that is running at that moment is cut off and has to be repeated. The runner of the pipelines starts again with the new code: a pipeline that is running is stopped and marked as failed, to be run again.
+
+Before Hub opens again, the new version has to answer its health check. If it does not, or if any step of the switch fails, the previous version comes back with its database as it was, and the page and `hub-admin update status` say what went wrong. An update cut short by a restart of the server is made good by the next one.
+
+What happens during the night is in `/var/log/hub-update.log`.
+
+### What the page can ask of the server
+
+The web server runs as `hub`, which is not an administrator of the machine. `/etc/sudoers.d/hub-web` lets it run seven commands as root, written out word for word: the check, the update with and without `--force`, the two channels, and automatic updates on and off. What root then installs comes from a copy of the Hub repository that belongs to root, in `/var/lib/hub-update`, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.
 
 ## Backups
 

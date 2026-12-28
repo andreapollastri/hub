@@ -49,6 +49,9 @@ enum AuditAction: string
     case Fetched = 'code.fetched';
     case Downloaded = 'code.downloaded';
 
+    case UpdateStarted = 'server.update_started';
+    case UpdatesChanged = 'server.updates_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -91,6 +94,8 @@ enum AuditAction: string
             self::ForcePushed => 'Force-pushed or deleted',
             self::Fetched => 'Cloned or fetched',
             self::Downloaded => 'Downloaded as a ZIP',
+            self::UpdateStarted => 'Update of Hub started',
+            self::UpdatesChanged => 'Updates of Hub changed',
         };
     }
 

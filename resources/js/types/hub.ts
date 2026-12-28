@@ -294,3 +294,25 @@ export interface RegistryInfo {
     host: string;
     tokens: string;
 }
+
+/** A build of Hub: a release tag, or the commit of a branch. */
+export interface Build {
+    name: string;
+    url: string | null;
+}
+
+export interface UpdatesInfo {
+    managed: boolean;
+    channel: 'stable' | 'beta';
+    automatic: boolean;
+    nightly: string;
+    version: string | null;
+    installed: Build | null;
+    newest: Build | null;
+    available: string | null;
+    waiting: string | null;
+    checked_at: number | null;
+    running: boolean;
+    message: string | null;
+    last: { status: 'ok' | 'up-to-date' | 'failed'; message: string | null; finished_at: number | null; automatic: boolean; log: string[] } | null;
+}

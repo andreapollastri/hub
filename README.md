@@ -93,7 +93,7 @@ Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node
 
 If Let's Encrypt gives no certificate, because the domain does not point to the server yet, the installation still completes, but Hub answers nobody: a password or a token must not travel over plain HTTP. Fix the DNS and run `sudo hub-admin certificate`.
 
-Run the same command again later and it updates Hub instead. Every question can be answered beforehand, for a server nobody sits at:
+Hub then [updates itself every night](docs/production.md#updating). Run the same command again later and it updates Hub at once. Every question can be answered beforehand, for a server nobody sits at:
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/main/installer/install.sh \
@@ -105,7 +105,9 @@ The installer leaves a command to look after Hub, `hub-admin`:
 
 | Command | What it does |
 | --- | --- |
-| `sudo hub-admin update` | Backs up, builds the newest Hub aside, then switches to it and migrates the database |
+| `sudo hub-admin update` | Installs the newest Hub now, or puts the previous one back if it does not work |
+| `sudo hub-admin update channel beta` | Follows the main branch instead of the releases (`stable`) |
+| `sudo hub-admin update auto off` | No update by itself every night (`on`) |
 | `sudo hub-admin backup` | The database and the repositories, in one archive in `/var/backups/hub` |
 | `sudo hub-admin restore FILE` | Puts back the database and the repositories of a backup |
 | `sudo hub-admin user` | Creates an account |
@@ -340,6 +342,8 @@ Pipelines are tested by running them: small `.hub.yml` files, with their steps a
 HUB_TEST_DOCKER=1 php artisan test --group=docker
 ```
 
+The updater of a server is tested by `tests/installer/hub-admin-update.test.sh`, which `php artisan test` runs too: `hub-admin` itself, in a directory that stands in for the server, against a repository with real releases, with updates that break at every step.
+
 The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.
 
 To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `HUB_PIPELINES_EXECUTOR=local` in `.env` and start `php artisan queue:work --queue=pipelines`. The steps then run on your machine, as you: use it on repositories you trust.
@@ -371,7 +375,19 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Packages/Policy.php`, `PolicyEngine.php` | The rules of the registry, and how they decide about a version |
 | `app/Services/Packages/Scan/` | The scanner: how an archive is read, and `Rules.php` with everything it looks for |
 | `app/Services/Packages/Composer/`, `Npm/` | Private packages: from a repository for Composer, from `npm publish` for npm |
+| `installer/hub-admin`, `app/Services/Server/` | What looks after a server: updates, backups, certificate; and how the web pages ask for them |
 | `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |
 
 To change the design preview, edit the parts in `prototype/src/` and run `sh prototype/build.sh`.
+
+### Releasing a version
+
+Servers on the stable channel install the newest tag of the form `1.2.3`, the night after it is pushed. Write the same number in a file called `VERSION` at the root of the repository before you tag, because a server refuses a tag that disagrees with it:
+
+```sh
+echo 1.2.3 > VERSION
+git add VERSION && git commit -m "Release 1.2.3"
+git tag 1.2.3
+git push origin main 1.2.3
+```

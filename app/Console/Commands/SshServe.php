@@ -29,6 +29,11 @@ class SshServe extends Command
 
     public function handle(GitProcess $git, PushRecorder $pushes, AuditLog $audit): int
     {
+        // An update or a restore is changing the database: what a push writes there now could be lost
+        if ($this->laravel->isDownForMaintenance()) {
+            return $this->refuse('Hub is being updated. Try again in a minute.');
+        }
+
         $audit->overSsh((string) getenv('HUB_SSH_CLIENT'));
         $key = SshAccess::enabled() ? SshKey::with('user')->find($this->argument('key')) : null;
 

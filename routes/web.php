@@ -9,6 +9,8 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\RepositoryFileController;
 use App\Http\Controllers\SecretController;
+use App\Http\Controllers\UpdateController;
+use App\Http\Middleware\RequireAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => to_route('projects.index'))->name('home');
@@ -29,6 +31,19 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project}/secrets', [SecretController::class, 'index'])->name('secrets.index');
     Route::post('projects/{project}/secrets', [SecretController::class, 'store'])->name('secrets.store');
     Route::delete('projects/{project}/secrets/{secret}', [SecretController::class, 'destroy'])->whereNumber('secret')->name('secrets.destroy');
+
+    // The server itself, for administrators.
+    Route::middleware(RequireAdmin::class)->group(function () {
+        Route::get('updates/status', [UpdateController::class, 'status'])->name('updates.status');
+
+        Route::middleware('password.confirm')->group(function () {
+            Route::get('updates', [UpdateController::class, 'index'])->name('updates.index');
+            Route::post('updates', [UpdateController::class, 'start'])->name('updates.start');
+            Route::post('updates/check', [UpdateController::class, 'check'])->name('updates.check');
+            Route::put('updates/channel', [UpdateController::class, 'channel'])->name('updates.channel');
+            Route::put('updates/automatic', [UpdateController::class, 'automatic'])->name('updates.automatic');
+        });
+    });
 
     // The registry: private packages, mirrored public ones, and the rules that guard them.
     Route::get('packages', [PackageController::class, 'index'])->name('packages.index');

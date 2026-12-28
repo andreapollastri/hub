@@ -26,6 +26,7 @@ export const urls = {
     security: () => '/settings/security',
     twoFactor: () => '/settings/two-factor',
     activity: () => '/settings/activity',
+    updates: () => '/updates',
     docs: (page: string) => `https://hub.web.ap.it/docs/${page}/`,
 };
 

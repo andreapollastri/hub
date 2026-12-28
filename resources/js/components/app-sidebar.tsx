@@ -1,9 +1,9 @@
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { FolderGit2, Package } from 'lucide-react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowUpCircle, FolderGit2, Package } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -19,7 +19,18 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
+/** What belongs to the whole server: administrators only. */
+const serverNavItems: NavItem[] = [
+    {
+        title: 'Updates',
+        url: '/updates',
+        icon: ArrowUpCircle,
+    },
+];
+
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -36,6 +47,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {auth.user?.is_admin && <NavMain label="Server" items={serverNavItems} />}
             </SidebarContent>
 
             <SidebarFooter>
