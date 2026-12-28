@@ -34,6 +34,7 @@ Route::name('api.')->group(function () {
         Route::post('pipelines', [PipelineController::class, 'store'])->name('pipelines.store');
         Route::get('pipelines/{number}', [PipelineController::class, 'show'])->whereNumber('number')->name('pipelines.show');
         Route::get('pipelines/{number}/steps/{step}/log', [PipelineController::class, 'log'])->whereNumber(['number', 'step'])->name('pipelines.log');
+        Route::get('pipelines/{number}/artifacts/{artifact}', [PipelineController::class, 'artifact'])->whereNumber(['number', 'artifact'])->name('pipelines.artifact');
         Route::post('pipelines/{number}/cancel', [PipelineController::class, 'cancel'])->whereNumber('number')->name('pipelines.cancel');
         Route::post('pipelines/{number}/rerun', [PipelineController::class, 'rerun'])->whereNumber('number')->name('pipelines.rerun');
 

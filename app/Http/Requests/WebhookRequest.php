@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Webhook;
 use App\Rules\WebhookUrl;
 use Closure;
+use Illuminate\Validation\Rule;
 
 class WebhookRequest extends ManageRepositoryRequest
 {
@@ -25,6 +26,9 @@ class WebhookRequest extends ManageRepositoryRequest
             'secret' => ['required', 'string', 'min:16', 'max:255'],
             // Only the pushes to this branch. Without it, every branch and tag.
             'branch' => ['nullable', 'string', 'max:200'],
+            // The pushes alone, when nothing else is asked for.
+            'events' => ['sometimes', 'array', 'min:1'],
+            'events.*' => ['string', 'distinct', Rule::in(Webhook::EVENTS)],
         ];
     }
 }

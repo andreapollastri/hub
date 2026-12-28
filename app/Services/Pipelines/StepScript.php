@@ -25,6 +25,8 @@ final class StepScript
             $lines[] = 'export '.$name.'='.self::quote($value);
         }
 
+        // The step before may have left the directory, or taken it away
+        $lines[] = '[ -z "${HUB_REPORTS:-}" ] || mkdir -p "$HUB_REPORTS"';
         $lines[] = 'HUB_STEP='.self::quote($command);
         $lines[] = 'exec sh -ec "$HUB_STEP" </dev/null 2>&1';
 

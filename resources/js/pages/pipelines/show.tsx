@@ -1,14 +1,15 @@
+import { Note } from '@/components/notes';
 import { isActive, StatusBadge, StatusIcon } from '@/components/pipeline';
 import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { formatDuration, timeAgo, urls } from '@/lib/hub';
+import { formatBytes, formatDate, formatDuration, plural, timeAgo, urls } from '@/lib/hub';
 import { cn } from '@/lib/utils';
-import { type PipelineJob, type PipelineRunDetail, type PipelineStep, type RepositoryPageProps } from '@/types/hub';
+import { type PipelineJob, type PipelineRunDetail, type PipelineStep, type RepositoryPageProps, type TestResults } from '@/types/hub';
 import { Head, Link, router } from '@inertiajs/react';
-import { Ban, ChevronRight, Download, GitBranch, RotateCcw, Tag } from 'lucide-react';
+import { Ban, ChevronRight, Download, GitBranch, Package, RotateCcw, Tag, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface Props extends RepositoryPageProps {
@@ -113,7 +114,7 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
                             )}
                         </div>
                     </CardHeader>
-                    {(run.error || run.stalled || run.deploy.length > 0 || stages.length > 0) && (
+                    {(run.error || run.stalled || run.warnings.length > 0 || run.deploy.length > 0 || stages.length > 0) && (
                         <CardContent className="grid gap-4">
                             {run.error && (
                                 <Alert variant="destructive">
@@ -127,6 +128,12 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
                                     </AlertDescription>
                                 </Alert>
                             )}
+                            {run.warnings.map((warning) => (
+                                <p key={warning} className="text-muted-foreground flex items-start gap-2 text-sm">
+                                    <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+                                    {warning}
+                                </p>
+                            ))}
                             {run.stalled && (
                                 <Alert>
                                     <AlertTitle>Waiting for the runner</AlertTitle>
@@ -165,6 +172,39 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
                     )}
                 </Card>
 
+                {(run.tests !== null || run.notes.length > 0) && <Results run={run} project={project.slug} repository={repository.slug} />}
+
+                {run.artifacts.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Artifacts</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="divide-y">
+                                {run.artifacts.map((artifact) => (
+                                    <li key={artifact.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm first:pt-0 last:pb-0">
+                                        <Package className="text-muted-foreground size-4" aria-hidden />
+                                        <span className="font-medium">
+                                            {artifact.name}
+                                            {artifact.php && <span className="text-muted-foreground font-normal"> · PHP {artifact.php}</span>}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {formatBytes(artifact.size)}, until {formatDate(artifact.expires_at)}
+                                        </span>
+                                        <a
+                                            href={urls.pipelineArtifact(project.slug, repository.slug, run.number, artifact.id)}
+                                            className="ml-auto flex items-center gap-1.5 font-medium underline-offset-4 hover:underline"
+                                        >
+                                            <Download className="size-4" />
+                                            {artifact.file}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                )}
+
                 {run.jobs.length > 0 && (
                     <Card className="overflow-hidden">
                         <CardHeader>
@@ -190,6 +230,54 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
             </div>
         </AppLayout>
     );
+}
+
+/** How the tests went, and what the checks said about the code. */
+function Results({ run, project, repository }: { run: PipelineRunDetail; project: string; repository: string }) {
+    const [all, setAll] = useState(false);
+    const shown = all ? run.notes : run.notes.slice(0, 10);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">{run.tests ? testsTitle(run.tests) : 'What the checks say'}</CardTitle>
+                {run.tests && (
+                    <CardDescription>
+                        {plural(run.tests.total, 'test', 'tests')} in{' '}
+                        {run.tests.seconds < 10 ? `${run.tests.seconds.toFixed(1)} s` : formatDuration(Math.round(run.tests.seconds))}
+                        {run.tests.skipped > 0 && `, ${run.tests.skipped} skipped`}
+                    </CardDescription>
+                )}
+            </CardHeader>
+            {run.notes.length > 0 && (
+                <CardContent className="grid gap-4">
+                    <ul className="divide-y">
+                        {shown.map((note) => (
+                            <li key={note.id} className="py-3 first:pt-0 last:pb-0">
+                                <Note
+                                    note={note}
+                                    href={
+                                        note.path
+                                            ? urls.blob(project, repository, run.commit.sha, note.path) + (note.line ? `#L${note.line}` : '')
+                                            : undefined
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                    {shown.length < run.notes.length && (
+                        <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setAll(true)}>
+                            Show all {run.notes.length}
+                        </Button>
+                    )}
+                </CardContent>
+            )}
+        </Card>
+    );
+}
+
+function testsTitle(tests: TestResults): string {
+    return tests.failed === 0 ? 'Every test passed' : `${plural(tests.failed, 'test', 'tests')} failed`;
 }
 
 function stageStatus(jobs: PipelineJob[]): PipelineJob['status'] {
@@ -266,6 +354,13 @@ function Step({ step, url }: { step: PipelineStep; url: string }) {
                 )}
                 {step.status === 'failed' && step.exit_code !== null && (
                     <span className="text-muted-foreground shrink-0 text-xs">exit {step.exit_code}</span>
+                )}
+                {step.tests && (
+                    <span className="text-muted-foreground shrink-0 text-xs">
+                        {step.tests.failed > 0
+                            ? `${step.tests.failed} of ${step.tests.total} tests failed`
+                            : plural(step.tests.total, 'test', 'tests')}
+                    </span>
                 )}
                 <span className="text-muted-foreground ml-auto shrink-0 text-xs tabular-nums">{formatDuration(step.duration)}</span>
             </button>

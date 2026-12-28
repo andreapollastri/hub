@@ -51,7 +51,7 @@ export default function RepositoryBlob({ project, repository, can, branches, rev
                         <span>{formatBytes(file.size)}</span>
                     </div>
                     {file.content !== null ? (
-                        <CodeBlock code={file.content} language={languageFor(path)} />
+                        <CodeBlock linked code={file.content} language={languageFor(path)} />
                     ) : (
                         <p className="text-muted-foreground p-6 text-sm">
                             {file.too_large

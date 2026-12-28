@@ -83,6 +83,12 @@ final class LogBuffer
         }
     }
 
+    /** The same cleaning for a text that does not go in the log. */
+    public function hide(string $text): string
+    {
+        return $this->clean($text);
+    }
+
     public function text(): string
     {
         return $this->log;

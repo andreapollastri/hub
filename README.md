@@ -26,7 +26,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
 | **Mirror and proxy of the public registries** | Composer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct. | [Mirror and proxy](docs/mirror.md) |
-| **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
+| **Webhooks** | Hub calls an address, signed, when a branch or a tag moves, a pipeline ends or a pull request changes. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
 | **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
 | **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/backups.md) |
@@ -382,7 +382,7 @@ The command that looks after a server is tested by `tests/installer/hub-admin.te
 
 The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.
 
-To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `HUB_PIPELINES_EXECUTOR=local` in `.env` and start `php artisan queue:work --queue=pipelines`. The steps then run on your machine, as you: use it on repositories you trust.
+To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `HUB_PIPELINES_EXECUTOR=local` in `.env` and start `php artisan hub:runner`. The steps then run on your machine, as you: use it on repositories you trust.
 
 ## Where things live
 
@@ -405,7 +405,10 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `resources/js/pages` | The Inertia pages (React, shadcn/ui components) |
 | `config/hub.php` | The storage path, the Git binary, the size limits, and the settings of pipelines |
 | `app/Services/Pipelines/PipelineConfig.php` | The `.hub.yml` format: every key, every step and the command it becomes |
-| `app/Services/Pipelines/PipelineRunner.php`, `PipelineTrigger.php` | What runs a pipeline, and what starts one |
+| `app/Services/Pipelines/PipelineRunner.php`, `PipelineTrigger.php`, `Schedules.php` | What runs a pipeline, and what starts one: a push, a person, the clock |
+| `app/Services/Pipelines/Reports.php` | Test results and remarks of the checks, read from what a step leaves |
+| `app/Console/Commands/Worker.php`, `Runner.php`, `routes/console.php` | The two services of a server, and what runs by the clock |
+| `app/Events`, `app/Listeners` | What happens to pipelines and pull requests, and who hears of it |
 | `app/Services/Pipelines/Executors/` | Where the commands run: Docker containers, or the machine itself for development |
 | `runner/Dockerfile` | The image a pipeline job runs in |
 | `routes/registry.php`, `app/Http/Controllers/Registry/` | The Composer repository under `/composer` and the npm registry under `/npm` |

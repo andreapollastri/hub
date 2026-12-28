@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PullRequestStatus;
+use App\Events\PullRequestChanged;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -124,6 +125,7 @@ class PullRequest extends Model
     {
         $event = $this->events()->make(['type' => $type, 'details' => $details === [] ? null : $details]);
         $event->forceFill(['user_id' => $by?->id, 'created_at' => now()])->save();
+        rescue(fn () => PullRequestChanged::dispatch($this, $type, $by, $details));
 
         return $event;
     }

@@ -3,6 +3,7 @@
 namespace App\Services\Pipelines;
 
 use App\Models\Secret;
+use Cron\CronExpression;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -28,6 +29,10 @@ use Symfony\Component\Yaml\Yaml;
  *         - composer-audit
  *         - run: php artisan about
  *
+ *     schedule: 0 3 * * *
+ *     artifacts:
+ *       coverage: [coverage/, clover.xml]
+ *
  * The format is Hub's own. A stage is a list of steps; a step is one of the
  * names below, alone or with its options, and becomes one command. Nothing
  * of the file reaches a shell except through that table: options are checked
@@ -37,7 +42,7 @@ final class PipelineConfig
 {
     public const MAX_BYTES = 64 * 1024;
 
-    private const KEYS = ['php', 'services', 'secrets', 'env', 'stages', 'deploy'];
+    private const KEYS = ['php', 'services', 'secrets', 'env', 'stages', 'schedule', 'artifacts', 'deploy'];
 
     private const STEPS = ['composer', 'npm', 'pest', 'phpunit', 'phpstan', 'pint', 'composer-audit', 'checkpoint', 'run'];
 
@@ -50,7 +55,9 @@ final class PipelineConfig
      * @param  list<string>  $services
      * @param  list<string>  $secrets
      * @param  array<string, string>  $env
-     * @param  array<string, list<array{name: string, command: string}>>  $stages
+     * @param  array<string, list<array{name: string, command: string, report?: string}>>  $stages
+     * @param  list<array{cron: string, timezone: string, branch: string|null}>  $schedule
+     * @param  array<string, array{paths: list<string>, days: int}>  $artifacts
      * @param  array<string, array<string, mixed>>  $deploy
      */
     private function __construct(
@@ -59,6 +66,8 @@ final class PipelineConfig
         public readonly array $secrets,
         public readonly array $env,
         public readonly array $stages,
+        public readonly array $schedule,
+        public readonly array $artifacts,
         public readonly array $deploy,
     ) {}
 
@@ -95,6 +104,8 @@ final class PipelineConfig
             self::secrets($data['secrets'] ?? [], $problems),
             self::env($data['env'] ?? [], $problems),
             self::stages($data['stages'] ?? null, $problems),
+            self::schedule($data['schedule'] ?? [], $problems),
+            self::artifacts($data['artifacts'] ?? [], $problems),
             self::deploy($data['deploy'] ?? [], $problems),
         );
 
@@ -110,7 +121,7 @@ final class PipelineConfig
      */
     public static function fromArray(array $data): self
     {
-        return new self($data['php'], $data['services'], $data['secrets'], $data['env'], $data['stages'], $data['deploy'] ?? []);
+        return new self($data['php'], $data['services'], $data['secrets'], $data['env'], $data['stages'], $data['schedule'] ?? [], $data['artifacts'] ?? [], $data['deploy'] ?? []);
     }
 
     /**
@@ -124,6 +135,8 @@ final class PipelineConfig
             'secrets' => $this->secrets,
             'env' => $this->env,
             'stages' => $this->stages,
+            'schedule' => $this->schedule,
+            'artifacts' => $this->artifacts,
             'deploy' => $this->deploy,
         ];
     }
@@ -316,7 +329,7 @@ final class PipelineConfig
      * ("npm: build", "pest: { parallel: true }").
      *
      * @param  list<string>  $problems
-     * @return array{name: string, command: string}|null
+     * @return array{name: string, command: string, report?: string}|null
      */
     private static function step(mixed $step, string $where, array &$problems): ?array
     {
@@ -346,7 +359,8 @@ final class PipelineConfig
             'pest' => self::pest($options, $fail),
             'phpunit' => self::phpunit($options, $fail),
             'phpstan' => self::phpstan($options, $fail),
-            'pint' => self::plain('pint', 'vendor/bin/pint --test', $options, $fail),
+            'pint' => self::plain('pint', 'vendor/bin/pint --test', $options, $fail)
+                + ['report' => 'vendor/bin/pint --test --format=checkstyle > "$HUB_REPORTS/pint.xml"'],
             'composer-audit' => self::composerAudit($options, $fail),
             'checkpoint' => self::checkpoint($options, $fail),
             'run' => self::run($options, $fail),
@@ -404,7 +418,7 @@ final class PipelineConfig
     private static function pest(mixed $options, callable $fail): array
     {
         $options = self::options($options, ['parallel' => 'bool', 'min_coverage' => 'percent'], $fail);
-        $command = 'vendor/bin/pest';
+        $command = 'vendor/bin/pest --log-junit="$HUB_REPORTS/pest.xml"';
 
         if ($options['parallel'] ?? false) {
             $command .= ' --parallel';
@@ -424,7 +438,7 @@ final class PipelineConfig
     private static function phpunit(mixed $options, callable $fail): array
     {
         $options = self::options($options, ['testsuite' => 'word'], $fail);
-        $command = 'vendor/bin/phpunit';
+        $command = 'vendor/bin/phpunit --log-junit="$HUB_REPORTS/phpunit.xml"';
 
         if (isset($options['testsuite'])) {
             $command .= ' --testsuite='.$options['testsuite'];
@@ -435,7 +449,7 @@ final class PipelineConfig
 
     /**
      * @param  callable(string): void  $fail
-     * @return array{name: string, command: string}
+     * @return array{name: string, command: string, report: string}
      */
     private static function phpstan(mixed $options, callable $fail): array
     {
@@ -446,7 +460,8 @@ final class PipelineConfig
             $command .= ' --level='.$options['level'];
         }
 
-        return ['name' => 'phpstan', 'command' => $command];
+        // PHPStan writes one format at a time. The second time it reads its cache, and takes a moment.
+        return ['name' => 'phpstan', 'command' => $command, 'report' => $command.' --error-format=checkstyle > "$HUB_REPORTS/phpstan.xml"'];
     }
 
     /**
@@ -586,6 +601,108 @@ final class PipelineConfig
         }
 
         return $checked;
+    }
+
+    /**
+     * When the pipeline runs by itself: "0 3 * * *", or a list, each a line
+     * of cron alone or with its branch and its time zone.
+     *
+     * @param  list<string>  $problems
+     * @return list<array{cron: string, timezone: string, branch: string|null}>
+     */
+    private static function schedule(mixed $value, array &$problems): array
+    {
+        $schedule = [];
+        $items = is_array($value) && array_is_list($value) ? $value : [$value];
+
+        if (count($items) > 10) {
+            $problems[] = 'schedule: a pipeline has 10 times at most.';
+        }
+
+        foreach ($items as $item) {
+            $item = is_array($item) ? $item : ['cron' => $item];
+            $cron = is_string($item['cron'] ?? null) ? (string) preg_replace('/\s+/', ' ', trim($item['cron'])) : '';
+            $timezone = $item['timezone'] ?? (string) config('app.timezone');
+            $branch = $item['branch'] ?? null;
+
+            if (array_diff(array_keys($item), ['cron', 'branch', 'timezone']) !== []) {
+                $problems[] = 'schedule: write a line of cron, or { cron: "0 3 * * *", branch: main, timezone: Europe/Rome }.';
+            } elseif (count(explode(' ', $cron)) !== 5 || ! CronExpression::isValidExpression($cron)) {
+                $problems[] = 'schedule: '.self::show($item['cron'] ?? $value).' is not a time. Write the five fields of cron: "0 3 * * *" is every day at three.';
+            } elseif (! is_string($timezone) || ! in_array($timezone, timezone_identifiers_list(), true)) {
+                $problems[] = 'schedule: '.self::show($timezone).' is not a time zone. Write one such as Europe/Rome.';
+            } elseif ($branch !== null && (! is_string($branch) || $branch === '' || strlen($branch) > 200)) {
+                $problems[] = 'schedule: branch is the name of a branch.';
+            } elseif (self::tooOften($cron)) {
+                $problems[] = 'schedule: '.self::show($cron).' runs too often. Leave ten minutes at least between two runs.';
+            } else {
+                $schedule[] = ['cron' => $cron, 'timezone' => $timezone, 'branch' => $branch];
+            }
+        }
+
+        return $schedule;
+    }
+
+    private static function tooOften(string $cron): bool
+    {
+        $dates = (new CronExpression($cron))->getMultipleRunDates(12, '2026-01-01 00:00:00');
+
+        foreach (array_slice($dates, 1) as $i => $date) {
+            if ($date->getTimestamp() - $dates[$i]->getTimestamp() < 600) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What stays to be downloaded when the run is over: "app: dist/app.zip",
+     * a list of paths, or the paths with the days they are kept.
+     *
+     * @param  list<string>  $problems
+     * @return array<string, array{paths: list<string>, days: int}>
+     */
+    private static function artifacts(mixed $value, array &$problems): array
+    {
+        $most = (int) config('hub.pipelines.artifact_days_max');
+        $artifacts = [];
+
+        if (! is_array($value) || ($value !== [] && array_is_list($value))) {
+            $problems[] = 'artifacts: give each one a name, for example "coverage: coverage/".';
+
+            return [];
+        }
+
+        if (count($value) > 20) {
+            $problems[] = 'artifacts: a pipeline leaves 20 at most.';
+        }
+
+        foreach ($value as $name => $item) {
+            $where = 'artifacts.'.$name;
+            $item = is_array($item) && ! array_is_list($item) ? $item : ['paths' => $item];
+            $paths = is_array($item['paths'] ?? null) ? $item['paths'] : [$item['paths'] ?? null];
+            $days = $item['days'] ?? min($most, (int) config('hub.pipelines.artifact_days'));
+
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/', (string) $name) !== 1) {
+                $problems[] = 'artifacts: '.self::show($name).' cannot be the name of one. Use letters, digits, dots and dashes.';
+            } elseif (array_diff(array_keys($item), ['paths', 'days']) !== [] || $paths === [] || count($paths) > 50) {
+                $problems[] = $where.': write a path, a list of paths, or { paths: [coverage/], days: 7 }.';
+            } elseif (! is_int($days) || $days < 1 || $days > $most) {
+                $problems[] = $where.': days is a number from 1 to '.$most.'.';
+            } else {
+                // They end up in a command of the shell, which reads the * and the ?
+                $wrong = array_filter($paths, fn ($path) => ! is_string($path) || preg_match('#^[A-Za-z0-9._*?@+/-]{1,200}$#', $path) !== 1 || in_array($path[0], ['/', '-'], true) || in_array('..', explode('/', $path), true));
+
+                foreach ($wrong as $path) {
+                    $problems[] = $where.': '.self::show($path).' is not a path of the repository. It starts without a slash, and * stands for any name.';
+                }
+
+                $artifacts[(string) $name] = ['paths' => array_values($paths), 'days' => $days];
+            }
+        }
+
+        return $artifacts;
     }
 
     /**

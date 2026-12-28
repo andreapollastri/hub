@@ -3,6 +3,7 @@
 namespace App\Services\Pipelines;
 
 use App\Enums\PipelineStatus;
+use App\Events\PipelineStarted;
 use App\Jobs\RunPipeline;
 use App\Models\PipelineRun;
 use App\Models\Repository;
@@ -11,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Starts pipelines: after a push, after a commit from the web editor, or
- * when someone asks for one.
+ * Starts pipelines: after a push, after a commit from the web editor, by the
+ * clock, or when someone asks for one.
  *
  * A commit gets a pipeline when it has a .hub.yml at its root. A file that
  * cannot be read still gets a run, already failed, that says what is wrong
@@ -99,7 +100,7 @@ final class PipelineTrigger
      * message asks to skip, or when pipelines are off.
      *
      * @param  'branch'|'tag'  $refType
-     * @param  'push'|'editor'|'manual'|'rerun'  $trigger
+     * @param  'push'|'editor'|'manual'|'rerun'|'schedule'  $trigger
      */
     public function start(Repository $repository, ?User $user, string $ref, string $refType, string $commit, string $trigger): ?PipelineRun
     {
@@ -140,7 +141,7 @@ final class PipelineTrigger
                 : PipelineConfig::parse($file['content']);
         } catch (PipelineConfigException $e) {
             $run = PipelineRun::start($repository, $user, $attributes + ['status' => PipelineStatus::Failed, 'error' => $e->getMessage()]);
-            $run->forceFill(['finished_at' => now()])->save();
+            $run->finish(PipelineStatus::Failed);
 
             return $run;
         }
@@ -156,7 +157,7 @@ final class PipelineTrigger
                     $job->steps()->create(['position' => 0, 'name' => PipelineRunner::SETUP, 'command' => '', 'status' => PipelineStatus::Pending]);
 
                     foreach ($steps as $index => $step) {
-                        $job->steps()->create(['position' => $index + 1, 'name' => $step['name'], 'command' => $step['command'], 'status' => PipelineStatus::Pending]);
+                        $job->steps()->create(['position' => $index + 1, 'name' => $step['name'], 'command' => $step['command'], 'report' => $step['report'] ?? null, 'status' => PipelineStatus::Pending]);
                     }
                 }
             }
@@ -164,6 +165,7 @@ final class PipelineTrigger
             return $run;
         });
 
+        rescue(fn () => PipelineStarted::dispatch($run));
         RunPipeline::dispatch($run->id)->onQueue(self::QUEUE);
 
         return $run;

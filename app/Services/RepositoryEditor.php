@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Registry;
+use App\Services\Pipelines\Schedules;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -27,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class RepositoryEditor
 {
-    public function __construct(private readonly AuditLog $audit, private readonly Registry $registry) {}
+    public function __construct(private readonly AuditLog $audit, private readonly Registry $registry, private readonly Schedules $schedules) {}
 
     /**
      * @param  array<string, mixed>  $input  name, description, default_branch
@@ -75,6 +76,10 @@ final class RepositoryEditor
                 FormerAddress::keep($repository->project->slug, $from, $repository);
             }
         });
+
+        if (in_array('default_branch', $changed, true)) {
+            rescue(fn () => $this->schedules->read($repository));
+        }
 
         $this->audit->record(AuditAction::RepositoryChanged, $by, $repository, implode(', ', array_map(fn (string $field) => match ($field) {
             'slug' => $from.' → '.$repository->slug,

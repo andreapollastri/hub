@@ -9,10 +9,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { formatDuration, timeAgo, urls } from '@/lib/hub';
-import { type PipelineRunSummary, type RepositoryPageProps } from '@/types/hub';
+import { formatDateTime, formatDuration, timeAgo, urls } from '@/lib/hub';
+import { type PipelineRunSummary, type PipelineSchedule, type RepositoryPageProps } from '@/types/hub';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { GitBranch, Play, Tag } from 'lucide-react';
+import { CalendarClock, GitBranch, Play, Tag } from 'lucide-react';
 import { useEffect, type FormEventHandler } from 'react';
 
 interface Props extends RepositoryPageProps {
@@ -21,6 +21,7 @@ interface Props extends RepositoryPageProps {
     has_file: boolean;
     branches: string[];
     default_branch: string | null;
+    schedules: PipelineSchedule[];
     runs: PipelineRunSummary[];
 }
 
@@ -37,7 +38,7 @@ stages:
     - pint
 `;
 
-export default function PipelinesIndex({ project, repository, can, enabled, file, has_file, branches, default_branch, runs }: Props) {
+export default function PipelinesIndex({ project, repository, can, enabled, file, has_file, branches, default_branch, schedules, runs }: Props) {
     const form = useForm({ branch: default_branch ?? '' });
     const active = runs.some((run) => isActive(run.status));
 
@@ -151,6 +152,21 @@ export default function PipelinesIndex({ project, repository, can, enabled, file
                             <DocsLink />
                         </CardContent>
                     </Card>
+                )}
+
+                {enabled && schedules.length > 0 && (
+                    <ul className="text-muted-foreground grid gap-1 text-sm">
+                        {schedules.map((schedule, i) => (
+                            <li key={i} className="flex flex-wrap items-center gap-x-2">
+                                <CalendarClock className="size-4" aria-hidden />
+                                Next scheduled run of <span className="text-foreground font-mono text-[13px]">{schedule.branch}</span>
+                                <span>
+                                    {formatDateTime(schedule.next_at)} (<span className="font-mono text-[13px]">{schedule.cron}</span>,{' '}
+                                    {schedule.timezone})
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 )}
 
                 {runs.length > 0 && (

@@ -15,11 +15,12 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Code browser** with syntax highlighting and the last commit of every entry
 - **ZIP downloads** of any branch, tag or commit
 - **Web editor** with commits to the current branch or to a new one
-- **Pipelines** from a `.hub.yml` in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
+- **Pipelines** from a `.hub.yml` in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push and [by the clock](pipelines.md#by-the-clock), as many at a time as the server can take
+- **[Test results and remarks](pipelines.md#test-results-and-remarks)** of the checks on the page of the run and next to the lines of a pull request, and [artifacts](pipelines.md#artifacts) to download
 - **[Pull requests](pull-requests.md)**: coloured diffs, comments on the lines, reviews, and the merge, with the state of the pipeline
 - **[Protected branches](pull-requests.md#protected-branches)**: who pushes, who merges, approvals, a pipeline that passed, no rewriting
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
-- **Webhooks**, signed, in the format of GitHub, on every branch or tag that moves
+- **Webhooks**, signed, in the format of GitHub, for pushes, pipelines and pull requests
 - **Deploy tokens**, which read one repository, for the servers that deploy it
 - **An [API](api.md)** for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
 - **Cipi**: a server connected with a token deploys an application [on every push](cipi.md)
@@ -33,7 +34,6 @@ All of it is covered by tests, the Git transport, the pipelines and the registry
 
 ## Next: the rest of the core
 
-- For pipelines: scheduled runs, artifacts and test results outside the log, more than one run at a time
 - For packages: a token of its own for every pipeline run and every server, tokens for some packages only, versions that wait for their pipeline to pass
 
 ## Planned
@@ -56,7 +56,7 @@ Secrets left in the code and risky patterns in your own repositories, found on e
 
 #### GitHub sync, and the rest of the API
 
-A mirror towards GitHub, to keep open-source projects there while working here. Webhooks for pipelines, access tokens limited to a project, and an API for everything the interface does.
+A mirror towards GitHub, to keep open-source projects there while working here. Access tokens limited to a project, and an API for everything the interface does.
 
 #### Notifications
 

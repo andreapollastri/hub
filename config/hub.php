@@ -191,7 +191,7 @@ return [
         'executor' => env('HUB_PIPELINES_EXECUTOR', 'docker'),
         'file' => '.hub.yml',
 
-        // Where the local executor keeps its workspaces and caches.
+        // Where the runs leave their artifacts, and the local executor its workspaces.
         'path' => env('HUB_PIPELINES_PATH', storage_path('app/pipelines')),
 
         // The PHP versions a .hub.yml may ask for, and the one used when it asks for none.
@@ -204,6 +204,15 @@ return [
         'docker_binary' => env('HUB_DOCKER_BINARY', 'docker'),
         'memory' => env('HUB_PIPELINES_MEMORY', '2g'),
         'cpus' => env('HUB_PIPELINES_CPUS', '2'),
+
+        // Runs that go at the same time. Each job takes the memory and the processors above.
+        'runs' => max(1, min(20, (int) env('HUB_PIPELINES_RUNS', 1))),
+
+        // How long what a run leaves to be downloaded stays, when its file does not say, at most,
+        // and the megabytes one run can leave.
+        'artifact_days' => (int) env('HUB_PIPELINES_ARTIFACT_DAYS', 14),
+        'artifact_days_max' => (int) env('HUB_PIPELINES_ARTIFACT_DAYS_MAX', 90),
+        'artifact_mb' => (int) env('HUB_PIPELINES_ARTIFACT_MB', 500),
 
         // Seconds one step may take, and the most a step may write to its log.
         'step_timeout' => (int) env('HUB_PIPELINES_STEP_TIMEOUT', 1800),

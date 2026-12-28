@@ -68,8 +68,8 @@ class PipelineConfigTest extends TestCase
             'npm build' => 'npm ci --no-audit --no-fund && npm run build',
         ], $commands('build'));
         $this->assertSame([
-            'pest' => 'vendor/bin/pest --parallel --coverage --min=80',
-            'phpunit' => 'vendor/bin/phpunit --testsuite=Unit',
+            'pest' => 'vendor/bin/pest --log-junit="$HUB_REPORTS/pest.xml" --parallel --coverage --min=80',
+            'phpunit' => 'vendor/bin/phpunit --log-junit="$HUB_REPORTS/phpunit.xml" --testsuite=Unit',
         ], $commands('test'));
         $this->assertSame([
             'phpstan' => 'vendor/bin/phpstan analyse --no-progress --memory-limit=1G --level=8',

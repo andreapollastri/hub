@@ -5,11 +5,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, timeAgo, urls } from '@/lib/hub';
-import { type DeployTokenInfo, type RepositoryPageProps, type WebhookInfo } from '@/types/hub';
+import { type DeployTokenInfo, type RepositoryPageProps, type WebhookEvent, type WebhookInfo } from '@/types/hub';
 import { Head, router, useForm } from '@inertiajs/react';
 import { KeyRound, Webhook } from 'lucide-react';
 import { useState, type FormEventHandler } from 'react';
@@ -45,11 +46,18 @@ export default function RepositoryIntegrations({ project, repository, can, deplo
     );
 }
 
+const EVENTS: Record<WebhookEvent, string> = { push: 'Pushes', pipeline: 'Pipelines', pull_request: 'Pull requests' };
+
 /** A secret nobody has to think of: 32 random bytes, written in hexadecimal. */
 const randomSecret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] }) {
-    const form = useForm({ url: '', secret: '', branch: '' });
+    const form = useForm<{ url: string; secret: string; branch: string; events: WebhookEvent[] }>({
+        url: '',
+        secret: '',
+        branch: '',
+        events: ['push'],
+    });
     const [calling, setCalling] = useState<number | null>(null);
 
     const submit: FormEventHandler = (event) => {
@@ -91,8 +99,8 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
                                     <div className="min-w-0 flex-1 basis-60">
                                         <p className="font-mono text-[13px] font-medium break-all">{webhook.url}</p>
                                         <p className="text-muted-foreground text-xs">
-                                            {webhook.branch ? `Branch ${webhook.branch} · ` : ''}
-                                            Added {formatDate(webhook.created_at)}
+                                            {webhook.events.map((event) => EVENTS[event]).join(', ')}
+                                            {webhook.branch ? ` on ${webhook.branch}` : ''} · Added {formatDate(webhook.created_at)}
                                             {webhook.created_by ? ` by ${webhook.created_by}` : ''} ·{' '}
                                             {webhook.delivered_at ? `Last call ${timeAgo(webhook.delivered_at)}` : 'Never called'}
                                             {webhook.error ? `: ${webhook.error}` : ''}
@@ -172,6 +180,24 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
                             />
                             <InputError message={form.errors.branch} />
                         </div>
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-2 text-sm leading-none font-medium">What it hears of</legend>
+                            {(Object.keys(EVENTS) as WebhookEvent[]).map((event) => (
+                                <Label key={event} className="flex items-center gap-2 font-normal">
+                                    <Checkbox
+                                        checked={form.data.events.includes(event)}
+                                        onCheckedChange={(checked) =>
+                                            form.setData(
+                                                'events',
+                                                checked ? [...form.data.events, event] : form.data.events.filter((other) => other !== event),
+                                            )
+                                        }
+                                    />
+                                    {EVENTS[event]}
+                                </Label>
+                            ))}
+                            <InputError message={form.errors.events} />
+                        </fieldset>
                         <Button disabled={form.processing}>Add webhook</Button>
                     </form>
                 </CardContent>

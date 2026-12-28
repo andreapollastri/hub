@@ -142,6 +142,8 @@ export interface PipelineSummary {
     status: PipelineStatus;
     duration: number | null;
     commit: string;
+    /** What its tests and checks said about the code, on the page of a pull request. */
+    notes?: number;
 }
 
 export type PullStatus = 'open' | 'merged' | 'closed';
@@ -286,6 +288,42 @@ export interface PipelineRunSummary {
     invalid: boolean;
 }
 
+/** What a step said about the code: a remark of a check, or a test that failed. */
+export interface CodeNote {
+    id: number;
+    kind: 'test' | 'check';
+    level: 'error' | 'warning' | 'notice';
+    title: string | null;
+    message: string;
+    path: string | null;
+    line: number | null;
+    /** The name of the step that said it. */
+    step: string;
+}
+
+export interface TestResults {
+    total: number;
+    failed: number;
+    skipped: number;
+    seconds: number;
+}
+
+export interface PipelineArtifact {
+    id: number;
+    name: string;
+    php: string | null;
+    file: string;
+    size: number;
+    expires_at: number;
+}
+
+export interface PipelineSchedule {
+    cron: string;
+    timezone: string;
+    branch: string | null;
+    next_at: number;
+}
+
 export interface PipelineStep {
     id: number;
     name: string;
@@ -295,6 +333,7 @@ export interface PipelineStep {
     status: PipelineStatus;
     exit_code: number | null;
     duration: number | null;
+    tests: TestResults | null;
 }
 
 export interface PipelineJob {
@@ -308,6 +347,11 @@ export interface PipelineJob {
 
 export interface PipelineRunDetail extends PipelineRunSummary {
     error: string | null;
+    /** What went wrong without failing the run. */
+    warnings: string[];
+    tests: TestResults | null;
+    notes: CodeNote[];
+    artifacts: PipelineArtifact[];
     services: string[];
     secrets: string[];
     /** Environments of the deploy section: read, and not deployed yet. */
@@ -332,11 +376,14 @@ export interface DeployTokenInfo {
     last_used_at: number | null;
 }
 
+export type WebhookEvent = 'push' | 'pipeline' | 'pull_request';
+
 export interface WebhookInfo {
     id: number;
     url: string;
     /** The only branch it hears of, or null for every branch and tag. */
     branch: string | null;
+    events: WebhookEvent[];
     created_at: number;
     created_by: string | null;
     delivered_at: number | null;

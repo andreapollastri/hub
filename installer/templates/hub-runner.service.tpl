@@ -1,7 +1,7 @@
 # Managed by Hub: hub-admin writes this file again on every update.
 #
-# The runner of the pipelines: it takes the runs from the "pipelines" queue, one at a time, and
-# runs each job in a Docker container. It is the only part of Hub that may talk to Docker: the
+# The runner of the pipelines: it takes the runs from the "pipelines" queue, as many at the same time
+# as HUB_PIPELINES_RUNS says, and runs each job in a Docker container. It is the only part of Hub that may talk to Docker: the
 # group is given to this service alone, and not to the web application.
 [Unit]
 Description=Hub pipelines runner
@@ -18,8 +18,7 @@ Environment=HOME=__DATA_DIR__ LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/
 
 # A runner that starts has nothing running: what the last one left half-way is marked as failed.
 ExecStartPre=/usr/bin/php __APP_DIR__/artisan hub:pipelines-reap --all
-# It leaves by itself every hour, between two runs, and comes back with fresh memory.
-ExecStart=/usr/bin/php __APP_DIR__/artisan queue:work --queue=pipelines --tries=1 --timeout=0 --sleep=2 --max-time=3600
+ExecStart=/usr/bin/php __APP_DIR__/artisan hub:runner
 Restart=always
 RestartSec=3
 TimeoutStopSec=30

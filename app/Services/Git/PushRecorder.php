@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Services\Pipelines\Schedules;
 use App\Services\PullRequests\PullRequests;
 use App\Services\Webhooks\WebhookSender;
 
@@ -20,6 +21,7 @@ final class PushRecorder
     public function __construct(
         private readonly ComposerPackages $packages,
         private readonly PipelineTrigger $pipelines,
+        private readonly Schedules $schedules,
         private readonly WebhookSender $webhooks,
         private readonly AuditLog $audit,
     ) {}
@@ -39,6 +41,11 @@ final class PushRecorder
 
         // The push is done and answered: a pipeline or a webhook that cannot start must not turn it into an error.
         rescue(fn () => $this->packages->pushed($repository));
+
+        if (($before[$default = 'refs/heads/'.$repository->default_branch] ?? null) !== ($after[$default] ?? null)) {
+            rescue(fn () => $this->schedules->read($repository));
+        }
+
         rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after, $trigger));
         rescue(fn () => $this->webhooks->pushedAfterResponse($repository, $user, $before, $after));
     }

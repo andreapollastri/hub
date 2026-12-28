@@ -153,6 +153,13 @@ for pool in /etc/php/*/fpm/pool.d/hub.conf; do
 done
 note "the PHP-FPM pool"
 
+if [ -f /etc/systemd/system/hub-worker.service ]; then
+    systemctl disable --now hub-worker >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/hub-worker.service
+    systemctl daemon-reload 2>/dev/null || true
+    note "the worker"
+fi
+
 # the runner of the pipelines, and what they left in Docker. Docker itself stays, like the other packages
 if [ -f /etc/systemd/system/hub-runner.service ]; then
     systemctl disable --now hub-runner >/dev/null 2>&1 || true

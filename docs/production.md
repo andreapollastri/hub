@@ -10,6 +10,8 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The database (SQLite) | `/var/lib/hub/database.sqlite` |
 | The repositories | `/var/lib/hub/repositories` |
 | The packages: mirrored documents and archives, private npm packages | `/var/lib/hub/packages` |
+| What the pipelines leave to be downloaded | `/var/lib/hub/pipelines` |
+| The worker | The `hub-worker` service: webhooks, mail, and what runs by the clock. `journalctl -u hub-worker -n 50` says what it has been doing |
 | Backups | `/var/backups/hub` |
 | Git over SSH | `/etc/ssh/sshd_config.d/60-hub.conf`, `/usr/local/lib/hub`, `/etc/sudoers.d/hub-ssh` and the user `git` |
 | What `hub-admin` needs to know | `/etc/hub/hub.conf` |
@@ -93,13 +95,14 @@ It installs Docker if the server does not have it, turns pipelines on, starts th
 | Command | What it does |
 | --- | --- |
 | `sudo hub-admin pipelines status` | Whether they are on, the runner, Docker, the images that are built |
+| `sudo hub-admin pipelines runs 3` | Lets three runs go at the same time, instead of one |
 | `sudo hub-admin pipelines build 8.3` | Builds the image of a PHP version now, instead of at its first pipeline |
 | `sudo hub-admin pipelines disable` | Stops the runner and turns pipelines off. Docker, the images and the runs of the past stay |
 | `journalctl -u hub-runner -n 50` | What the runner has been doing |
 
-A job gets 2 GB of memory and 2 processors, and one run goes at a time. On a small server, lower `HUB_PIPELINES_MEMORY` and `HUB_PIPELINES_CPUS`, or give the server more: a job that runs out of memory is killed, and its step fails.
+A job gets 2 GB of memory and 2 processors, and one run goes at a time until `hub-admin pipelines runs` says otherwise: count that memory for each. On a small server, lower `HUB_PIPELINES_MEMORY` and `HUB_PIPELINES_CPUS`, or give the server more: a job that runs out of memory is killed, and its step fails.
 
-The runs and their logs are in the database, so they are in the backups, and so are the secrets, encrypted with the `APP_KEY` of `.env`. A restore on another server needs that key to read them. What Docker holds (images, caches) is not backed up: it is built again when needed.
+The runs and their logs are in the database, so they are in the backups, and so are the secrets, encrypted with the `APP_KEY` of `.env`. A restore on another server needs that key to read them. What Docker holds (images, caches) is not backed up: it is built again when needed. Neither are the [artifacts](pipelines.md#artifacts), in `/var/lib/hub/pipelines`, which go away by themselves.
 
 ## Who can register
 
@@ -175,8 +178,8 @@ php artisan optimize
 - The user that runs PHP owns `storage/` and the directory of the repositories, which you point `HUB_REPOSITORIES_PATH` at when it is outside the application
 - A mailer in `.env`, for password resets
 - For Git over SSH: OpenSSH on the server, and what `hub-admin ssh enable` writes. `installer/templates/sshd.conf.tpl` and `installer/ssh/` have the three small scripts and say what each one is for. Then `HUB_SSH=true`
-- For the webhooks of a push over SSH: `php artisan queue:work --queue=webhooks --stop-when-empty`, which the script in `installer/ssh/run` starts after each push. The ones of a push over HTTPS need nothing
-- For pipelines: Docker, `HUB_PIPELINES=true`, and a process that runs `php artisan queue:work --queue=pipelines --tries=1 --timeout=0` as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: `installer/templates/hub-runner.service.tpl` shows how.
+- The worker, `php artisan hub:worker`, kept alive by systemd or Supervisor as the user of the application: `installer/templates/hub-worker.service.tpl` is the unit. It sends webhooks and mail, and starts what runs by the clock
+- For pipelines: Docker, `HUB_PIPELINES=true`, and `php artisan hub:runner`, kept alive in the same way as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: `installer/templates/hub-runner.service.tpl` shows how.
 
 ### The web server: nginx
 

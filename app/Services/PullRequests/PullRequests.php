@@ -6,6 +6,7 @@ use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Enums\PullRequestStatus;
 use App\Enums\ReviewVerdict;
+use App\Events\PullRequestChanged;
 use App\Models\PullRequest;
 use App\Models\PullRequestComment;
 use App\Models\PullRequestReview;
@@ -189,6 +190,7 @@ final class PullRequests
         $review->user_id = $by->id;
         $review->save();
         $pull->touch();
+        rescue(fn () => PullRequestChanged::dispatch($pull, 'reviewed', $by, ['verdict' => $review->verdict->value, 'body' => $review->body]));
 
         return $review;
     }
@@ -224,6 +226,7 @@ final class PullRequests
 
         $comment->save();
         $pull->touch();
+        rescue(fn () => PullRequestChanged::dispatch($pull, 'commented', $by, $comment->only('id', 'thread_id', 'path', 'line', 'body')));
 
         return $comment;
     }

@@ -146,6 +146,9 @@ same "$(state waiting_reason)" no-release "the reason nothing newer is there"
 ls "$BOX"/var/backups/hub/hub-*.tar.gz >/dev/null 2>&1 || fail "no backup was made"
 grep -q '^23 4 \* \* \* root /usr/local/bin/hub-admin update --auto ' "$BOX/etc/cron.d/hub" || fail "the nightly update is not in cron"
 grep -q 'update start --force' "$BOX/etc/sudoers.d/hub-web" || fail "the page cannot ask for an update"
+called 'systemctl enable hub-worker' && called 'systemctl restart hub-worker' || fail "the worker was not started"
+grep -q "^ExecStart=/usr/bin/php $APP/artisan hub:worker$" "$BOX/etc/systemd/system/hub-worker.service" || fail "the unit of the worker"
+grep -q "^HUB_PIPELINES_PATH=$DATA/pipelines$" "$APP/.env" || fail "where the pipelines leave their files"
 ok "a server from before the channels takes main one last time, then follows the releases"
 
 # ------------------------------------------------------------------ stable ---

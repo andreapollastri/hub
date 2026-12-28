@@ -1,5 +1,6 @@
 import { DiffLines, DiffStat, DiffView } from '@/components/diff';
 import InputError from '@/components/input-error';
+import { Note } from '@/components/notes';
 import { isActive, StatusIcon } from '@/components/pipeline';
 import { CommentForm, PipelineLink, Prose, PullBadge, Thread } from '@/components/pull-request';
 import { CommitList, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
@@ -17,6 +18,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatDateTime, plural, timeAgo, urls } from '@/lib/hub';
 import { cn } from '@/lib/utils';
 import {
+    type CodeNote,
     type Commit,
     type Diff,
     type DiffSide,
@@ -46,6 +48,7 @@ interface Props extends RepositoryPageProps {
     diff?: Diff;
     only?: string | null;
     threads?: PullThread[];
+    notes?: CodeNote[];
 }
 
 export default function PullRequestPage(props: Props) {
@@ -231,6 +234,11 @@ function Conversation({ project, repository, can, pull, pipeline, may, timeline,
                     ) : (
                         <p className="text-muted-foreground">None for the last commit.</p>
                     )}
+                    {pipeline?.notes ? (
+                        <Link href={`${base}/changes`} className="underline-offset-4 hover:underline">
+                            {plural(pipeline.notes, 'remark about the code', 'remarks about the code')}
+                        </Link>
+                    ) : null}
                 </div>
                 <div className="grid gap-2">
                     <h3 className="font-medium">Changes</h3>
@@ -521,18 +529,31 @@ function MergeBox({
     );
 }
 
-function Changes({ pull, diff, only, threads, may, base }: Props & { base: string }) {
+function Changes({ project, repository, pull, diff, only, threads, notes, may, base }: Props & { base: string }) {
     const [picked, setPicked] = useState<{ path: string; side: DiffSide; line: number } | null>(null);
     const placed = threads!.filter((thread) => thread.line !== null);
     const lost = threads!.filter((thread) => thread.line === null);
     const open = pull.status === 'open';
+    // The checks looked at the whole repository: what they say about these lines stands next to them, the rest above
+    const inDiff = new Set(
+        diff!.files.flatMap((file) =>
+            file.hunks.flatMap((hunk) => hunk.lines.filter((line) => line[2] !== null).map((line) => `${file.path}:${line[2]}`)),
+        ),
+    );
+    const isPlaced = (note: CodeNote) => note.line !== null && inDiff.has(`${note.path}:${note.line}`);
+    const elsewhere = notes!.filter((note) => !isPlaced(note));
 
     const under = (path: string, side: DiffSide, line: number) => {
         const here = placed.filter((thread) => thread.path === path && thread.side === side && thread.line === line);
         const writing = picked !== null && picked.path === path && picked.side === side && picked.line === line;
 
-        return here.length === 0 && !writing ? null : (
+        const said = side === 'new' ? notes!.filter((note) => note.path === path && note.line === line) : [];
+
+        return here.length === 0 && said.length === 0 && !writing ? null : (
             <div className="grid gap-3">
+                {said.map((note) => (
+                    <Note key={note.id} note={note} />
+                ))}
                 {here.map((thread) => (
                     <Thread key={thread.id} thread={thread} base={base} />
                 ))}
@@ -557,6 +578,29 @@ function Changes({ pull, diff, only, threads, may, base }: Props & { base: strin
                 <p className="text-muted-foreground text-sm">{open && 'Point at a line to say something about it.'}</p>
                 {may.review && open && <ReviewDialog pull={pull} base={base} />}
             </div>
+            {elsewhere.length > 0 && (
+                <details className="rounded-lg border px-4 py-2 text-sm">
+                    <summary className="cursor-pointer font-medium">
+                        {elsewhere.length === notes!.length
+                            ? plural(elsewhere.length, 'remark of the checks', 'remarks of the checks')
+                            : plural(elsewhere.length, 'more remark of the checks', 'more remarks of the checks')}
+                    </summary>
+                    <ul className="mt-2 divide-y">
+                        {elsewhere.map((note) => (
+                            <li key={note.id} className="py-3">
+                                <Note
+                                    note={note}
+                                    href={
+                                        note.path
+                                            ? urls.blob(project.slug, repository.slug, pull.head_sha, note.path) + (note.line ? `#L${note.line}` : '')
+                                            : undefined
+                                    }
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
             <DiffView
                 diff={diff!}
                 only={only ?? null}

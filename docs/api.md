@@ -80,7 +80,7 @@ A repository says what you need to clone it and what you may do in it:
 | Request | What it does | Needs |
 | --- | --- | --- |
 | `GET …/webhooks` | The webhooks, each with the outcome of its last call | A maintainer |
-| `POST …/webhooks` | Adds one: `url`, `secret`, and `branch` to hear of one branch only | A maintainer |
+| `POST …/webhooks` | Adds one: `url`, `secret`, `branch` to hear of one branch only, and `events`, a list among `push`, `pipeline` and `pull_request` | A maintainer |
 | `POST …/webhooks/{id}/ping` | Calls it now, and says how it went | A maintainer |
 | `DELETE …/webhooks/{id}` | Removes it | A maintainer |
 | `GET …/deploy-tokens` | The deploy tokens, without their value | A maintainer |

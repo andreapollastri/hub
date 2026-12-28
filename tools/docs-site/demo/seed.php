@@ -27,6 +27,8 @@ use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageFinding;
 use App\Models\PipelineRun;
+use App\Models\PipelineSchedule;
+use App\Models\PipelineStep;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\Secret;
@@ -251,6 +253,8 @@ $shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $ma
     $git($dir, ['checkout', '-q', '-b', 'feature/partial-refunds', 'main']);
     $commit($dir, $sara, 40, 'Test several partial refunds on one order', ['tests/Feature/PartialRefundTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse App\\Models\\Order;\nuse Tests\\TestCase;\n\nclass PartialRefundTest extends TestCase\n{\n    public function test_refunds_add_up_to_the_total_and_no_further(): void\n    {\n        \$order = Order::factory()->paid(4990)->create();\n\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\", ['amount' => 3000])->assertCreated();\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\", ['amount' => 3000])->assertUnprocessable();\n    }\n}\n"]);
     $commit($dir, $sara, 38, 'Lock the order while it is refunded', ['app/Services/RefundService.php' => $refundV3]);
+    $git($dir, ['checkout', '-q', '-b', 'fix/gateway-retries', 'feature/partial-refunds']);
+    $commit($dir, $sara, 30, 'Ask the gateway again after a time-out', ['tests/Feature/RefundTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nuse App\\Models\\Order;\nuse Illuminate\\Support\\Facades\\Http;\nuse Tests\\TestCase;\n\nclass RefundTest extends TestCase\n{\n    public function test_the_gateway_is_asked_once(): void\n    {\n        Http::fakeSequence('pay.example.com/*')->pushStatus(504)->push(['id' => 're_1']);\n        \$order = Order::factory()->paid(4990)->create();\n\n        \$this->actingAsStaff()->postJson(\"/api/orders/{\$order->id}/refunds\")->assertCreated();\n\n        Http::assertSentCount(1);\n    }\n}\n"]);
     $git($dir, ['checkout', '-q', '-b', 'hotfix/vat-rounding', 'main']);
     $commit($dir, $andrea, 26, 'Round VAT half up, to the cent', ['app/Services/Vat.php' => "<?php\n\nnamespace App\\Services;\n\nclass Vat\n{\n    public static function of(int \$net, float \$rate): int\n    {\n        return (int) round(\$net * \$rate, 0, PHP_ROUND_HALF_UP);\n    }\n}\n"]);
     $git($dir, ['checkout', '-q', 'main']);
@@ -327,14 +331,15 @@ $config = PipelineConfig::parse(<<<'YAML'
 $logs = [
     PipelineRunner::SETUP => "Starting mariadb (mariadb:11)\nWorkspace ready: the files of commit {commit}, without the Git history\nContainer ready: hub-runner:php8.4, with mariadb\n",
     'composer' => "Installing dependencies from lock file (including require-dev)\nVerifying lock file contents can be installed on current platform.\nPackage operations: 112 installs, 0 updates, 0 removals\nGenerating optimized autoload files\n> Illuminate\\Foundation\\ComposerScripts::postAutoloadDump\n> @php artisan package:discover --ansi\n\n   INFO  Discovering packages.\n\n  acme/invoice-pdf ...................................................... DONE\n  laravel/tinker ........................................................ DONE\n  nesbot/carbon ......................................................... DONE\n\n86 packages you are using are looking for funding.\n",
-    'phpunit' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n...............                                                   15 / 15 (100%)\n\nTime: 00:02.318, Memory: 38.50 MB\n\nOK (15 tests, 47 assertions)\n",
+    'phpunit' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n...............S.                                                 17 / 17 (100%)\n\nTime: 00:02.318, Memory: 38.50 MB\n\nOK, but some tests were skipped!\nTests: 17, Assertions: 53, Skipped: 1.\n",
+    'phpunit:failed' => "PHPUnit 11.5.46 by Sebastian Bergmann and contributors.\n\nRuntime:       PHP 8.4.29\nConfiguration: /workspace/phpunit.xml\n\n......F.......F..S                                                18 / 18 (100%)\n\nTime: 00:02.671, Memory: 38.50 MB\n\nThere were 2 failures:\n\n1) Tests\\Feature\\PartialRefundTest::test_refunds_add_up_to_the_total_and_no_further\nExpected response status code [422] but received 201.\n\n/workspace/tests/Feature/PartialRefundTest.php:15\n\n2) Tests\\Feature\\RefundTest::test_the_gateway_is_asked_once\nFailed asserting that 2 matches expected 1.\nThe gateway was called again after a time-out.\n\n/workspace/tests/Feature/RefundTest.php:18\n\nFAILURES!\nTests: 18, Assertions: 55, Failures: 2, Skipped: 1.\n",
     'pint' => "\n  .......................\n\n  ──────────────────────────────────────────────────────────────────── Laravel\n    PASS   ................................................... 23 files\n",
     'pint:failed' => "\n  ......................⨯\n\n  ──────────────────────────────────────────────────────────────────── Laravel\n    FAIL   ................................... 23 files, 1 style issue\n  ⨯ tests/Feature/PartialRefundTest.php      no_unused_imports, ordered_imports\n",
     'composer-audit' => "No security vulnerability advisories found.\n",
 ];
 
 /** One run of the pipeline: where it ended ('passed', a stage that failed, 'canceled' in a stage) and how long each stage took. */
-$run = static function (string $ref, User $who, string $trigger, int $minutesAgo, string $end, array $seconds) use ($api, $config, $logs): void {
+$run = static function (string $ref, ?User $who, string $trigger, int $minutesAgo, string $end, array $seconds) use ($api, $config, $logs): PipelineRun {
     $git = $api->git();
     $commit = (string) $git->resolveCommit($ref);
     $last = $git->lastCommit($commit);
@@ -384,6 +389,17 @@ $run = static function (string $ref, User $who, string $trigger, int $minutesAgo
 
     $run->timestamps = false;
     $run->forceFill(['created_at' => $started, 'updated_at' => $clock, 'started_at' => $started, 'finished_at' => $clock->copy(), 'heartbeat_at' => $clock->copy()])->save();
+
+    return $run;
+};
+
+// What a failed Pint and a failed test leave next to the lines, on the pull request of the partial refunds
+$notes = static function (PipelineRun $run, string $step, array $notes, ?array $tests = null): void {
+    $row = PipelineStep::whereIn('pipeline_job_id', $run->jobs()->select('id'))->where('name', $step)->firstOrFail();
+    $row->forceFill(['tests' => $tests])->save();
+    foreach ($notes as $note) {
+        $run->notes()->create(['pipeline_step_id' => $row->id] + $note);
+    }
 };
 
 $run('main', $marco, 'push', 20 * 1440 - 5, 'passed', ['build' => 41, 'test' => 9, 'quality' => 6, 'security' => 5]);
@@ -391,7 +407,14 @@ $run('main', $marco, 'push', 2 * 1440, 'passed', ['build' => 38, 'test' => 11, '
 $run('main', $andrea, 'manual', 2 * 1440 - 30, 'canceled test', ['build' => 37, 'test' => 14]);
 $run('main', $sara, 'push', 189, 'passed', ['build' => 39, 'test' => 12, 'quality' => 6, 'security' => 5]);
 $run('develop', $marco, 'push', 74, 'passed', ['build' => 36, 'test' => 12, 'quality' => 7, 'security' => 5]);
-$run('feature/partial-refunds', $sara, 'push', 39, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
+$failed = $run('feature/partial-refunds', $sara, 'push', 37, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
+$notes($failed, 'phpunit', [], ['total' => 17, 'failed' => 0, 'skipped' => 1, 'seconds' => 2.318]);
+$notes($failed, 'pint', [['kind' => 'check', 'level' => 'warning', 'message' => 'no_unused_imports, ordered_imports', 'path' => 'tests/Feature/PartialRefundTest.php']]);
+$broken = $run('fix/gateway-retries', $sara, 'push', 29, 'failed test', ['build' => 39, 'test' => 14]);
+$notes($broken, 'phpunit', [
+    ['kind' => 'test', 'level' => 'error', 'title' => 'PartialRefundTest › test_refunds_add_up_to_the_total_and_no_further', 'message' => 'Expected response status code [422] but received 201.', 'path' => 'tests/Feature/PartialRefundTest.php', 'line' => 15],
+    ['kind' => 'test', 'level' => 'error', 'title' => 'RefundTest › test_the_gateway_is_asked_once', 'message' => "Failed asserting that 2 matches expected 1.\nThe gateway was called again after a time-out.", 'path' => 'tests/Feature/RefundTest.php', 'line' => 18],
+], ['total' => 18, 'failed' => 2, 'skipped' => 1, 'seconds' => 2.671]);
 $run('hotfix/vat-rounding', $andrea, 'push', 25, 'passed', ['build' => 38, 'test' => 12, 'quality' => 6, 'security' => 5]);
 
 // ------------------------------------------------------------------ the rules of main, and the pull requests
@@ -409,9 +432,17 @@ $at = static function (int $minutesAgo, Closure $do): mixed {
     }
 };
 
+$broken->artifacts()->createMany([
+    ['name' => 'coverage', 'php' => '8.4', 'file' => 'coverage.tar.gz', 'path' => 'demo/coverage', 'size' => 418_233, 'expires_at' => now()->addDays(14)],
+    ['name' => 'log', 'php' => '8.4', 'file' => 'laravel.log', 'path' => 'demo/log', 'size' => 9_412, 'expires_at' => now()->addDays(14)],
+]);
+$nightly = (new PipelineSchedule(['cron' => '0 3 * * *', 'timezone' => 'Europe/Rome']))->forceFill(['repository_id' => $api->id]);
+$nightly->forceFill(['next_at' => $nightly->next()])->save();
+
 $at(72, fn () => $pulls->open($api, $marco, ['title' => 'Give the gateway fifteen seconds', 'source' => 'develop', 'target' => 'main', 'draft' => true]));
 $partial = $at(37, fn () => $pulls->open($api, $sara, ['title' => 'Several partial refunds on one order', 'source' => 'feature/partial-refunds', 'target' => 'main', 'reviewers' => [$marco->id, $andrea->id],
     'description' => "The shop refunds **one item at a time**, so an order gets more refunds than one.\n\n- the sum never goes past what was paid;\n- `RefundService` locks the order, so two people cannot refund the same money twice."]));
+$at(28, fn () => $pulls->open($api, $sara, ['title' => 'Ask the gateway again after a time-out', 'source' => 'fix/gateway-retries', 'target' => 'feature/partial-refunds']));
 $vat = $at(24, fn () => $pulls->open($api, $andrea, ['title' => 'Round VAT half up, to the cent', 'source' => 'hotfix/vat-rounding', 'target' => 'main', 'reviewers' => [$marco->id], 'description' => 'What the tax office does. `0.5` goes up.']));
 $question = $at(31, fn () => $pulls->comment($partial, $marco, ['body' => 'What happens to the refund at the gateway if saving ours fails after it?', 'path' => 'app/Services/RefundService.php', 'side' => 'new', 'line' => 28]));
 $at(20, fn () => $pulls->comment($partial, $sara, ['body' => 'Good point: I pass the id of our row as the idempotency key, so asking again does not pay twice. Pushing it after lunch.', 'thread_id' => $question->id]));

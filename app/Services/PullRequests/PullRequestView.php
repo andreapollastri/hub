@@ -4,6 +4,7 @@ namespace App\Services\PullRequests;
 
 use App\Enums\ProjectRole;
 use App\Enums\ReviewVerdict;
+use App\Models\PipelineNote;
 use App\Models\PipelineRun;
 use App\Models\PullRequest;
 use App\Models\PullRequestComment;
@@ -112,6 +113,16 @@ final class PullRequestView
                 // Given before the last push
                 'stale' => $said->has($user->id) && $said->get($user->id)->commit_sha !== $this->pull->head_sha,
             ])->values()->all();
+    }
+
+    /**
+     * What the pipeline of its last commit said about the code.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function notes(): array
+    {
+        return $this->pull->pipeline()?->notes()->with('step:id,name')->get()->map(fn (PipelineNote $note) => $note->shown())->all() ?? [];
     }
 
     /** @return array<string, mixed>|null */

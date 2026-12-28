@@ -33,7 +33,8 @@ Hub calls a webhook when a branch or a tag of the repository is created, moves o
 
 - **Address**: it starts with `https://` and is on the public internet.
 - **Secret**: at least 16 characters, from the tool that receives the call or made with **Generate**. It signs every call. It is stored encrypted and never shown again.
-- **Branch**, if you like: the webhook then hears of the pushes to that branch only.
+- **Branch**, if you like: the webhook then hears of that branch only. A pull request counts for the branch it goes into.
+- **What it hears of**: pushes, pipelines, pull requests. Pushes alone, until you say otherwise.
 
 **Test** calls the address at once, with a `ping`, and the list shows what it answered. Next to every webhook is the outcome of its last call: the status, or why there was no answer.
 
@@ -43,7 +44,7 @@ A `POST` with a JSON body, one for each branch or tag that moved, ten at most fo
 
 | Header | Value |
 | --- | --- |
-| `X-GitHub-Event`, `X-Hub-Event` | `push`, or `ping` for a test |
+| `X-GitHub-Event`, `X-Hub-Event` | `push`, `pipeline`, `pull_request`, or `ping` for a test |
 | `X-Hub-Signature-256` | `sha256=` and the HMAC-SHA256 of the body, with the secret as the key |
 | `X-GitHub-Delivery`, `X-Hub-Delivery` | An identifier of the call |
 
@@ -73,6 +74,32 @@ A `POST` with a JSON body, one for each branch or tag that moved, ten at most fo
     }
 }
 ```
+
+#### Pipelines and pull requests
+
+A webhook that asked for them gets a `pipeline` when a run enters the queue (`"action": "started"`) and when it is over (`"finished"`, with the `status` it ended with):
+
+```json
+{
+    "action": "finished",
+    "pipeline": {
+        "number": 42,
+        "status": "failed",
+        "trigger": "push",
+        "ref": "main",
+        "ref_type": "branch",
+        "commit": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+        "subject": "Add a file",
+        "duration": 61,
+        "error": null,
+        "html_url": "https://hub.example.com/projects/acme-shop/shop-api/pipelines/42"
+    },
+    "repository": { "full_name": "acme-shop/shop-api", "…": "as above" },
+    "sender": { "name": "Sara Conti" }
+}
+```
+
+and a `pull_request`, with `pull_request` in the shape of GitHub (`number`, `title`, `state`, `merged`, `draft`, `head`, `base`, `html_url`) and one of these as its `action`: `opened`, `updated` (new commits), `edited`, `drafted`, `ready`, `reviewed` (with `review.state`), `commented`, `merged`, `closed`, `reopened`.
 
 For a branch that was created, `before` is forty zeros; for one that was deleted, `after` is, and `head_commit` is `null`. The body carries names and no email address.
 

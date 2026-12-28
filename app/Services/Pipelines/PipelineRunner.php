@@ -3,7 +3,9 @@
 namespace App\Services\Pipelines;
 
 use App\Enums\PipelineStatus;
+use App\Models\PipelineArtifact;
 use App\Models\PipelineJob;
+use App\Models\PipelineNote;
 use App\Models\PipelineRun;
 use App\Models\PipelineStep;
 use App\Models\Secret;
@@ -12,7 +14,9 @@ use App\Services\Pipelines\Executors\Executor;
 use App\Services\Pipelines\Executors\ExecutorException;
 use App\Services\Pipelines\Executors\JobContext;
 use App\Services\Pipelines\Executors\LocalExecutor;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -27,6 +31,9 @@ final class PipelineRunner
 {
     /** The first step of every job: its image, its services, its workspace. */
     public const SETUP = 'Set up job';
+
+    /** The most a step can leave in reports, together. */
+    private const REPORTS_BYTES = 20 * 1024 * 1024;
 
     /** A run whose runner has been silent for this many seconds is taken for dead. */
     public const SILENCE = 300;
@@ -91,6 +98,9 @@ final class PipelineRunner
                 // The other PHP versions of a stage still run; the next stage does not.
                 $failedStage = $outcome !== PipelineStatus::Passed;
             }
+
+            // Also of a run that failed: the screenshots of a broken test are worth more than the ones of a good one
+            $this->collect($run, $config, $executor);
         } catch (Throwable $e) {
             $outcome = PipelineStatus::Failed;
             $run->error = $e instanceof PipelineConfigException || $e instanceof ExecutorException
@@ -110,7 +120,7 @@ final class PipelineRunner
             }
         }
 
-        $run->forceFill(['status' => $outcome, 'finished_at' => now(), 'heartbeat_at' => now()])->save();
+        $run->finish($outcome);
     }
 
     /**
@@ -126,11 +136,8 @@ final class PipelineRunner
 
         foreach ($dead as $run) {
             $this->skipRest($run, PipelineStatus::Canceled);
-            $run->forceFill([
-                'status' => PipelineStatus::Failed,
-                'error' => 'The runner stopped while this pipeline was running. Run it again.',
-                'finished_at' => now(),
-            ])->save();
+            $run->error = 'The runner stopped while this pipeline was running. Run it again.';
+            $run->finish(PipelineStatus::Failed);
 
             try {
                 ($this->executor ??= self::executor())->finish($run);
@@ -149,7 +156,7 @@ final class PipelineRunner
     {
         $repository = $run->repository;
         $context = new JobContext($run->id, $job->id, $repository->project_id, $job->php, $repository->storagePath(), $run->commit_sha, $config->services);
-        $env = $this->environment($run, $job, $config, $secrets);
+        $env = ['HUB_REPORTS' => $executor->reportsDirectory($context)] + $this->environment($run, $job, $config, $secrets);
         $status = PipelineStatus::Passed;
 
         $job->forceFill(['status' => PipelineStatus::Running, 'started_at' => now()])->save();
@@ -192,9 +199,9 @@ final class PipelineRunner
             $executor->open($context, function (string $line) use ($log, $step, $run): void {
                 $log->write(str_ends_with($line, "\n") ? $line : $line."\n");
                 $this->save($run, $step, $log);
-            });
+            }, fn (): bool => $this->cancelRequested($run));
         } catch (ExecutorException $e) {
-            $log->note($e->getMessage());
+            $log->note($this->canceled ? 'Canceled.' : $e->getMessage());
             $status = PipelineStatus::Failed;
         }
 
@@ -245,9 +252,83 @@ final class PipelineRunner
         }
 
         $this->save($run, $step, $log, true);
-        $step->forceFill(['status' => $status, 'exit_code' => $result['exit'], 'finished_at' => now()])->save();
+        $step->forceFill(['status' => $status, 'exit_code' => $result['exit'], 'finished_at' => now()]);
+
+        if ($status !== PipelineStatus::Canceled) {
+            rescue(fn () => $this->readReports($run, $step, $context, $executor, $env, $log));
+        }
+
+        $step->save();
 
         return $status;
+    }
+
+    /**
+     * What the tools said, apart from the log: how the tests went, and the
+     * remarks that have a line of the code to stand next to.
+     *
+     * @param  array<string, string>  $env
+     */
+    private function readReports(PipelineRun $run, PipelineStep $step, JobContext $context, Executor $executor, array $env, LogBuffer $log): void
+    {
+        if ($step->status === PipelineStatus::Failed && $step->report !== null) {
+            $executor->exec($context, StepScript::build($env, $step->report), fn () => null, fn (): bool => $this->cancelRequested($run), 300);
+        }
+
+        $reports = (new Reports($executor->workspace($context)))->files($executor->reports($context, self::REPORTS_BYTES))->log($log->text());
+        $step->tests = $reports->tests;
+
+        // With several PHP versions, the same remark comes once for each: one is enough
+        $known = $run->notes()->get()->map(fn (PipelineNote $note) => implode("\n", [$note->path, $note->line, $note->title, $note->message]))->flip();
+
+        foreach ($reports->notes as $note) {
+            $note['message'] = $log->hide($note['message']);
+
+            if (! $known->has(implode("\n", [$note['path'], $note['line'], $note['title'], $note['message']]))) {
+                $run->notes()->create(['pipeline_step_id' => $step->id] + $note);
+            }
+        }
+    }
+
+    /**
+     * Keep what the file wants to be downloaded, from the workspace of every
+     * PHP version. Something that is not there is written down, and fails nothing.
+     */
+    private function collect(PipelineRun $run, PipelineConfig $config, Executor $executor): void
+    {
+        $left = (int) config('hub.pipelines.artifact_mb') * 1048576;
+        $repository = $run->repository;
+
+        foreach ($config->artifacts as $name => $artifact) {
+            foreach ($config->php as $php) {
+                $path = $run->id.'/'.Str::random(32);
+                $to = PipelineArtifact::directory().'/'.$path;
+                File::ensureDirectoryExists(dirname($to), 0750);
+                PipelineRun::whereKey($run->id)->update(['heartbeat_at' => now()]);
+
+                try {
+                    $file = $executor->collect(new JobContext($run->id, 0, $repository->project_id, $php, $repository->storagePath(), $run->commit_sha, []), $artifact['paths'], $to, $left);
+                } catch (ExecutorException $e) {
+                    $run->warn('The artifact '.$name.' was not kept. '.$e->getMessage());
+                    File::delete($to);
+
+                    continue;
+                }
+
+                if ($file === null) {
+                    $run->warn('The artifact '.$name.' was not kept: nothing matches '.implode(', ', $artifact['paths']).'.');
+                    File::delete($to);
+
+                    continue;
+                }
+
+                $left -= $size = (int) filesize($to);
+                $run->artifacts()->create([
+                    'name' => $name, 'php' => $php, 'path' => $path, 'size' => $size, 'expires_at' => now()->addDays($artifact['days']),
+                    'file' => $file === '' ? $name.'.tar.gz' : (preg_replace('/[^A-Za-z0-9._-]+/', '-', mb_strcut($file, 0, 200)) ?: $name),
+                ]);
+            }
+        }
     }
 
     /**

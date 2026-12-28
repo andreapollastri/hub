@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An address Hub calls when a branch or a tag of the repository moves. The
- * secret signs what is sent; like the secrets of a pipeline it is encrypted
+ * An address Hub calls when a branch or a tag of the repository moves, and
+ * when a pipeline or a pull request does if it asked for them. The secret signs what is sent; like the secrets of a pipeline it is encrypted
  * and never sent back.
  */
 class Webhook extends Model
@@ -17,7 +17,12 @@ class Webhook extends Model
     /** The most a repository can have. */
     public const LIMIT = 20;
 
-    protected $fillable = ['url', 'secret', 'branch'];
+    /** What it can ask to hear of. */
+    public const EVENTS = ['push', 'pipeline', 'pull_request'];
+
+    protected $fillable = ['url', 'secret', 'branch', 'events'];
+
+    protected $attributes = ['events' => '["push"]'];
 
     protected $hidden = ['secret'];
 
@@ -25,6 +30,7 @@ class Webhook extends Model
     {
         return [
             'secret' => 'encrypted',
+            'events' => 'array',
             'delivered_at' => 'datetime',
             'status' => 'integer',
         ];
@@ -71,7 +77,13 @@ class Webhook extends Model
     /** Whether a push that moved this ref ("refs/heads/main") is for it. */
     public function wants(string $ref): bool
     {
-        return $this->branch === null || $ref === 'refs/heads/'.$this->branch;
+        return $this->hears('push', str_starts_with($ref, 'refs/heads/') ? substr($ref, strlen('refs/heads/')) : null);
+    }
+
+    /** Whether it asked for this event. $branch is the one it is about, null for a tag. */
+    public function hears(string $event, ?string $branch): bool
+    {
+        return in_array($event, $this->events, true) && ($this->branch === null || $this->branch === $branch);
     }
 
     /** Where it goes, without the rest of the address: that can hold a key, and the security log holds none. */

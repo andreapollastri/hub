@@ -20,6 +20,20 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **[Protected branches](docs/pull-requests.md#protected-branches)**: who pushes and who merges, how many approvals, a pipeline that has to pass, no force-push and no deletion. Git, the web editor and the pull requests keep to them.
 - The **history** of a branch, and a page for each commit with what it changed.
 
+### Pipelines
+
+- **[By the clock](docs/pipelines.md#by-the-clock)**: `schedule: 0 3 * * *` in the `.hub.yml` of the default branch.
+- **[Test results and remarks](docs/pipelines.md#test-results-and-remarks)** outside the log: the tests that failed with their line, and what PHPStan and Pint say, on the page of the run and next to the lines of a pull request.
+- **[Artifacts](docs/pipelines.md#artifacts)**: files to download from a run, for as many days as the file says.
+- **More runs at the same time**: `sudo hub-admin pipelines runs 3`.
+- **Webhooks for pipelines and pull requests**, for the webhooks that ask for them. The ones there are keep hearing of pushes alone.
+- The lines of a file have an address: `#L12` leads to one and marks it.
+- Fixed: two processes writing to the database at the same moment could fail with "database is locked".
+
+### The server
+
+- **A worker**, `hub-worker`, does what nobody should wait for: webhooks, mail, and what runs by the clock. An update installs it. Who looks after Hub by hand runs `php artisan hub:worker` as a service: [Production](docs/production.md#by-hand).
+
 ### Packages
 
 - **A waiting time for each package.** A new release still waits three days, or what the rules say; on the page of a mirrored package an administrator can now give it its own number of days, or [no waiting at all](docs/mirror.md#a-package-that-waits-more-less-or-not-at-all). The rules list the packages that have one.

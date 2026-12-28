@@ -116,4 +116,44 @@ class PipelineDockerTest extends TestCase
         $this->assertSame(1, $step->exit_code);
         $this->assertSame("one\n", $step->log);
     }
+
+    public function test_reports_and_artifacts_come_out_of_the_containers(): void
+    {
+        $run = $this->runPipeline(<<<'YAML'
+            stages:
+              test:
+                - run:
+                    name: Tests
+                    command: |
+                      mkdir -p coverage && echo report > coverage/index.html && echo hello > app.txt
+                      printf '<testsuite><testcase name="breaks" file="/workspace/tests/A.php" line="3"><failure>Not so\n/workspace/tests/A.php:5</failure></testcase></testsuite>' > "$HUB_REPORTS/one.xml"
+                      printf '<checkstyle><file name="app/B.php"><error line="7" severity="error" message="Wrong"/></file></checkstyle>' > "$HUB_REPORTS/two words.xml"
+                      exit 1
+            artifacts:
+              app: app.txt
+              coverage: [coverage/, nothing/]
+            YAML);
+
+        $this->assertSame(PipelineStatus::Failed, $run->status);
+        $this->assertSame(['total' => 1, 'failed' => 1, 'skipped' => 0, 'seconds' => 0], $run->jobs[0]->steps[1]->tests);
+        $this->assertSame([['tests/A.php', 5, 'Not so'], ['app/B.php', 7, 'Wrong']], $run->notes->map(fn ($note) => [$note->path, $note->line, $note->message])->all());
+        $this->assertNull($run->warnings);
+        $this->assertSame(['app.txt', 'coverage.tar.gz'], $run->artifacts->pluck('file')->all());
+        $this->assertSame("hello\n", file_get_contents($run->artifacts[0]->location()));
+        exec('tar -xzOf '.escapeshellarg($run->artifacts[1]->location()).' coverage/index.html', $contents);
+        $this->assertSame(['report'], $contents);
+        $this->assertSame([], $this->leftovers($run->id));
+
+        // The caches of a project stay as long as the project does
+        $cache = 'hub-cache-'.$this->project->id;
+        PipelineRunner::executor()->prune([$this->project->id]);
+        $this->assertTrue($this->hasVolume($cache));
+        PipelineRunner::executor()->prune([]);
+        $this->assertFalse($this->hasVolume($cache));
+    }
+
+    private function hasVolume(string $name): bool
+    {
+        return (new Process(['docker', 'volume', 'inspect', $name]))->run() === 0;
+    }
 }

@@ -37,6 +37,7 @@ class IntegrationController extends Controller
                 'id' => $webhook->id,
                 'url' => $webhook->url,
                 'branch' => $webhook->branch,
+                'events' => $webhook->events,
                 'created_at' => $webhook->created_at->timestamp,
                 'created_by' => $webhook->createdBy?->name,
                 'delivered_at' => $webhook->delivered_at?->timestamp,

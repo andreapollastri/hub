@@ -26,6 +26,7 @@
 #   hub-admin ssh status         whether it is on, and whether this server is ready for it
 #   hub-admin pipelines enable   install Docker, start the runner and turn pipelines on
 #   hub-admin pipelines disable  stop the runner and turn pipelines off (Docker and the images stay)
+#   hub-admin pipelines runs N   how many go at the same time (one, until you say otherwise)
 #   hub-admin pipelines build [PHP…]  build the image of a PHP version now, not at its first pipeline
 #   hub-admin pipelines status   the runner, Docker and the images
 #   hub-admin artisan ...        run php artisan as the Hub user
@@ -66,6 +67,7 @@ CACHE_DIR=$ROOT/var/cache/hub
 ACME_ROOT=$ROOT/var/www/hub-acme
 BUILT_FILE=$ROOT/etc/hub/built
 RUNNER_UNIT=$ROOT/etc/systemd/system/hub-runner.service
+WORKER_UNIT=$ROOT/etc/systemd/system/hub-worker.service
 SSH_USER=${SSH_USER:-git}
 SSH_LIB=/usr/local/lib/hub
 SSHD_CONF=/etc/ssh/sshd_config.d/60-hub.conf
@@ -125,7 +127,7 @@ set_conf() { # set_conf KEY VALUE — in hub.conf, what hub-admin itself remembe
     chmod 644 "$CONF.tmp"
     mv -f "$CONF.tmp" "$CONF"
 }
-# What a server needs besides the code: the directory of the packages, the nightly jobs, the rotation
+# What a server needs besides the code: the directories of the packages and of the pipelines, the nightly jobs, the rotation
 # of the logs and the right to ask for an update from the browser. Written by the installer and again
 # by every update, so that a server gets what an older Hub did not have.
 ensure_server() {
@@ -133,6 +135,10 @@ ensure_server() {
     as_hub mkdir -p "$DATA_DIR/packages"
     as_hub chmod 750 "$DATA_DIR/packages"
     grep -q -E '^HUB_PACKAGES_PATH=' "$APP_DIR/.env" 2>/dev/null || set_env HUB_PACKAGES_PATH "$DATA_DIR/packages"
+    # what the pipelines leave to be downloaded
+    as_hub mkdir -p "$DATA_DIR/pipelines"
+    as_hub chmod 750 "$DATA_DIR/pipelines"
+    grep -q -E '^HUB_PIPELINES_PATH=' "$APP_DIR/.env" 2>/dev/null || set_env HUB_PIPELINES_PATH "$DATA_DIR/pipelines"
 
     cat >"$ROOT/etc/cron.d/hub" <<CRON
 # Managed by Hub: hub-admin writes this file again on every update.
@@ -724,6 +730,23 @@ start_runner() {
     svc restart hub-runner || warn "the runner of the pipelines did not start again:  journalctl -u hub-runner -n 50"
 }
 
+# and so does the worker: webhooks, mail, and what runs by the clock
+start_worker() {
+    local template
+    template="$(installer_files)/templates/hub-worker.service.tpl"
+    if [ ! -f "$template" ]; then
+        # back to a Hub from before the worker
+        if [ -f "$WORKER_UNIT" ]; then svc disable --now hub-worker >>"$LOG" 2>&1 || true; rm -f "$WORKER_UNIT"; fi
+        return 0
+    fi
+    mkdir -p "$(dirname "$WORKER_UNIT")"
+    render "$template" "$WORKER_UNIT" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR"
+    chmod 644 "$WORKER_UNIT"
+    svc daemon-reload
+    svc enable hub-worker >>"$LOG" 2>&1 || true
+    svc restart hub-worker || warn "the worker did not start, so webhooks, mail and scheduled pipelines wait:  journalctl -u hub-worker -n 50"
+}
+
 FROM=""       # the commit to go back to, once going back is possible
 MIGRATED=0
 FILES_TAKEN=0
@@ -771,6 +794,7 @@ roll_back() {
     if [ $? -eq 0 ]; then
         printf '%s\n' "$FROM" >"$BUILT_FILE"
         start_runner
+        start_worker
         rm -f "$SNAPSHOT"
         note "✓ Hub $(label_of "$FROM") is back, with its database"
         report_health
@@ -891,6 +915,7 @@ update_apply() {
     fi
     # a run that is going at this moment is stopped and marked as failed, to be run again
     if [ -f "$RUNNER_UNIT" ]; then svc stop hub-runner >>"$LOG" 2>&1 || true; fi
+    if [ -f "$WORKER_UNIT" ]; then svc stop hub-worker >>"$LOG" 2>&1 || true; fi
     if [ "$first" = 0 ] && [ -s "$BUILT_FILE" ] && [ -s "$DATA_DIR/database.sqlite" ]; then
         rm -f "$SNAPSHOT"
         # shellcheck disable=SC2016
@@ -924,6 +949,7 @@ update_apply() {
     rm -rf "$APP_DIR/vendor.old" "$APP_DIR/public/build.old" "$FILES_DIR.old"
     rm -f "$SNAPSHOT"
     start_runner
+    start_worker
     settle_channel
     say "Hub $label is running"
     report_health
@@ -1025,6 +1051,7 @@ cmd_status() {
     printf '%-14s %s\n' "Registration" "$([ "$registration" = open ] && echo 'open to anyone' || echo 'closed')"
     printf '%-14s %s\n' "nginx" "$(systemctl is-active nginx 2>/dev/null || true)"
     printf '%-14s %s\n' "php$php-fpm" "$(systemctl is-active "php$php-fpm" 2>/dev/null || true)"
+    printf '%-14s %s\n' "Worker" "$(systemctl is-active hub-worker 2>/dev/null || true)"
     if pipelines_enabled; then
         printf '%-14s %s\n' "Pipelines" "on, the runner is $(systemctl is-active hub-runner 2>/dev/null || true)"
     else
@@ -1200,6 +1227,17 @@ cmd_pipelines() {
             run artisan hub:pipelines-reap --all || true
             note "✓ Pipelines are off. Docker, the images and the runs of the past stay where they are."
             ;;
+        runs)
+            [[ "${1:-}" =~ ^([1-9]|1[0-9]|20)$ ]] || die "usage: hub-admin pipelines runs 1–20"
+            log_header "pipelines runs"
+            set_env HUB_PIPELINES_RUNS "$1"
+            reload_settings
+            if pipelines_enabled; then
+                write_runner_unit
+                svc restart hub-runner || die "the runner did not start:  journalctl -u hub-runner -n 50"
+            fi
+            note "✓ $1 at a time. What was running is marked as failed: run it again from its page."
+            ;;
         build)
             command -v docker >/dev/null 2>&1 || die "Docker is not installed:  hub-admin pipelines enable"
             as_runner php "$APP_DIR/artisan" hub:runner-image "$@"
@@ -1215,7 +1253,7 @@ cmd_pipelines() {
                 printf '%-14s %s\n' "Docker" "not installed"
             fi
             ;;
-        *) die "usage: hub-admin pipelines enable | disable | build [PHP…] | status" ;;
+        *) die "usage: hub-admin pipelines enable | disable | runs N | build [PHP…] | status" ;;
     esac
 }
 

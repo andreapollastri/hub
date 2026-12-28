@@ -98,7 +98,7 @@ class PullRequestController extends Controller
         return Inertia::render('pulls/show', RepositoryController::shared($project, $repository, $role) + [
             'tab' => $tab,
             'pull' => $view->head(),
-            'pipeline' => PullRequestView::pipeline($pull->pipeline()),
+            'pipeline' => ($run = $pull->pipeline()) === null ? null : PullRequestView::pipeline($run) + ['notes' => $run->notes()->count()],
             'may' => [
                 'edit' => $role->canManage() || ($role->canWrite() && $pull->user_id === $request->user()->id),
                 'review' => $role->canWrite() && $pull->user_id !== $request->user()->id,
@@ -109,6 +109,7 @@ class PullRequestController extends Controller
                 'diff' => Diff::between($repository->git(), $pull->base_sha, $pull->head_sha, $request->query('file')),
                 'only' => $request->query('file'),
                 'threads' => $view->threads(onLines: true),
+                'notes' => $view->notes(),
             ],
             default => [
                 'timeline' => $view->timeline(),
