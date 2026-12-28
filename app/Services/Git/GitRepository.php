@@ -78,6 +78,87 @@ final class GitRepository
     }
 
     /**
+     * Every branch and tag with the object it points to, as Git stores it: an
+     * annotated tag gives the tag. Two repositories with the same answer hold
+     * the same history.
+     *
+     * @return array<string, string>
+     */
+    public function heads(): array
+    {
+        return self::parseHeads($this->run(['for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/tags']));
+    }
+
+    /**
+     * Write every branch, every tag and their history into one file, which
+     * "git clone" opens like a repository. A push that arrives meanwhile is
+     * in it as a whole or not at all.
+     *
+     * @return array<string, string> what is in the file, as heads() gives it
+     */
+    public function bundle(string $file): array
+    {
+        $head = $this->headBranch();
+        // With HEAD in it, a clone of the file checks the default branch out
+        $with = $head !== null && in_array($head, $this->branches(), true) ? ['HEAD'] : [];
+        $this->run(['bundle', 'create', '--quiet', $file, '--branches', '--tags', ...$with], timeout: null);
+
+        return self::bundled($file);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function bundled(string $file): array
+    {
+        $process = new Process([self::binary(), 'bundle', 'list-heads', $file], null, ['LC_ALL' => 'C']);
+        $process->mustRun();
+
+        return self::parseHeads(trim($process->getOutput()));
+    }
+
+    /**
+     * Make the branches and the tags what they are in a file written by
+     * bundle(), in one step. What they are now is kept under "refs/hub/$keep",
+     * where a clone does not look and Git does not clean up.
+     */
+    public function restore(string $file, ?string $head, ?string $keep = null): void
+    {
+        if ($keep !== null && ($now = $this->heads()) !== []) {
+            $lines = array_map(fn (string $ref, string $object) => 'create refs/hub/'.$keep.'/'.substr($ref, 5).' '.$object, array_keys($now), $now);
+            $this->run(['update-ref', '--stdin'], input: implode("\n", $lines)."\n");
+        }
+
+        $this->run(['fetch', '--quiet', '--no-tags', '--prune', '--atomic', $file, '+refs/heads/*:refs/heads/*', '+refs/tags/*:refs/tags/*'], timeout: null);
+
+        if ($head !== null && in_array($head, $this->branches(), true)) {
+            $this->run(['symbolic-ref', 'HEAD', 'refs/heads/'.$head]);
+        }
+
+        $this->ensureHead();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function parseHeads(string $lines): array
+    {
+        $heads = [];
+
+        foreach (array_filter(explode("\n", $lines)) as $line) {
+            [$object, $ref] = explode(' ', $line, 2);
+
+            if (str_starts_with($ref, 'refs/heads/') || str_starts_with($ref, 'refs/tags/')) {
+                $heads[$ref] = $object;
+            }
+        }
+
+        ksort($heads);
+
+        return $heads;
+    }
+
+    /**
      * A repository without any branch has no commits to show.
      */
     public function isEmpty(): bool
@@ -449,9 +530,10 @@ final class GitRepository
      * @param  list<string>  $args
      * @param  array<string, string>  $env
      */
-    private function run(array $args, array $env = [], ?string $input = null, bool $trim = true): string
+    private function run(array $args, array $env = [], ?string $input = null, bool $trim = true, ?float $timeout = 120): string
     {
         $process = $this->process($args, $env, $input);
+        $process->setTimeout($timeout);
         $process->run();
 
         if (! $process->isSuccessful()) {

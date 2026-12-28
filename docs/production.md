@@ -17,7 +17,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The certificate | Let's Encrypt, asked for by certbot, which renews it by itself and reloads nginx |
 | PHP | PHP-FPM, with a pool of its own that runs as the user `hub` |
 | Caches of Composer and npm | `/var/cache/hub` |
-| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, `/var/log/hub-packages.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
+| Logs | `/var/log/hub-install.log`, `/var/log/hub-admin.log`, `/var/log/hub-backup.log`, `/var/log/hub-update.log`, `/var/log/hub-packages.log`, and those of nginx and PHP-FPM. Hub's own log is in `/opt/hub/app/storage/logs`, one file a day |
 
 The code is in one place and the data in another on purpose: the application directory can be thrown away and fetched again, the data cannot.
 
@@ -27,9 +27,11 @@ The installer leaves one command to look after Hub.
 
 | Command | What it does |
 | --- | --- |
-| `sudo hub-admin update` | Backs up, builds the newest Hub aside, then switches to it and migrates the database |
+| `sudo hub-admin update` | Installs the newest Hub now, or puts the previous one back if it does not work. [More below](#updating) |
 | `sudo hub-admin backup` | The database, the repositories and the packages, in one archive |
+| `sudo hub-admin backup offsite` | The same, encrypted, to the [S3 and SFTP destinations](#to-s3-or-sftp). `backup test` rehearses a restore |
 | `sudo hub-admin restore FILE` | Puts back the database, the repositories and the packages of a backup |
+| `sudo hub-admin restore offsite` | Puts back [everything](#bringing-back-everything) from S3 or SFTP, on this server or on a new one |
 | `sudo hub-admin user` | Creates an account: asks for a name, an e-mail and a password |
 | `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
 | `sudo hub-admin reset-two-factor EMAIL` | Takes the second factor and the passkeys off an account, for somebody who lost their phone and their recovery codes |
@@ -46,35 +48,119 @@ Run `php artisan` through `hub-admin artisan`, not as root in the application di
 
 ## Updating
 
-```sh
-sudo hub-admin update
-```
+Hub updates itself every night at 04:23, after the nightly backup, when there is something newer to install. An administrator follows it under **Updates**, where the same buttons start an update now. From a shell:
 
-Running the installer again does the same. Nothing updates by itself: you decide when. Hub has no releases yet, so the update fetches the newest commit of the branch it was installed from, and that is the latest state of the work.
+| Command | What it does |
+| --- | --- |
+| `sudo hub-admin update` | Installs the newest build of the channel now |
+| `sudo hub-admin update --force` | Builds and installs it again even when it is the one that runs, which also repairs an installation somebody changed by hand |
+| `sudo hub-admin update check` | Says what there is, and installs nothing |
+| `sudo hub-admin update channel stable` or `beta` | Chooses the builds to follow |
+| `sudo hub-admin update auto off` or `on` | The update of every night. Off, Hub still looks, and the page says what it found |
+| `sudo hub-admin update status` | The last check and the last update with its log, as JSON |
 
-The new version is built aside, in `/opt/hub/next`, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed: fix the cause and run the update again. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code and the new build in place, migrate the database and reload PHP. A clone or a push that is running at that moment is cut off and has to be repeated.
+### The two channels
 
-If that last step fails, Hub stays in maintenance mode and says so: `sudo hub-admin status` shows it, the reason is in `/var/log/hub-admin.log`, and the backup made at the start of the update is in `/var/backups/hub`.
+- **stable**, the default, follows the releases: the tags such as `1.2.3` or `v1.2.3`. A tag with something after the numbers, such as `1.3.0-rc.1`, is not one of them.
+- **beta** follows the head of the `main` branch: every commit, the night after it lands and before it is part of a release.
 
-The update also writes the nginx and PHP-FPM configuration again, from the templates of the new version, and starts the runner of the pipelines again with the new code. A pipeline that is running at that moment is stopped and marked as failed: run it again.
+An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. `--force` does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.
+
+As long as Hub has no release, a new server on stable is installed from `main` and stays on that commit until there is one. A server installed before the channels existed takes `main` one last time with its next `hub-admin update`, then follows stable, with the update of every night on.
+
+### What an update does
+
+It makes a backup first (the one of 03:17 will do for the update of the same night). Then the new version is built aside, in `/opt/hub/next`, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code in place, migrate the database, write the configuration of nginx and PHP-FPM again and reload them. A clone or a push that is running at that moment is cut off and has to be repeated. The runner of the pipelines starts again with the new code: a pipeline that is running is stopped and marked as failed, to be run again.
+
+Before Hub opens again, the new version has to answer its health check. If it does not, or if any step of the switch fails, the previous version comes back with its database as it was, and the page and `hub-admin update status` say what went wrong. An update cut short by a restart of the server is made good by the next one.
+
+What happens during the night is in `/var/log/hub-update.log`.
+
+### What the page can ask of the server
+
+The web server runs as `hub`, which is not an administrator of the machine. `/etc/sudoers.d/hub-web` lets it run eight commands as root, written out word for word: the check, the update with and without `--force`, the two channels, automatic updates on and off, and the start of the [backups](#to-s3-or-sftp) somebody asked for. What root then installs comes from a copy of the Hub repository that belongs to root, in `/var/lib/hub-update`, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.
 
 ## Backups
 
-Every night at 03:17 a backup is made in `/var/backups/hub`, and the last seven are kept (`BACKUP_KEEP` in `/etc/hub/hub.conf`). An archive holds a consistent copy of the database, the whole directory of the repositories and the one of the [packages](packages.md), so seven of them take seven times that space. Mirrored archives could be fetched again, and they are in the backup all the same: the copy on your server is the one that was scanned, and the public one may have changed or be gone. `sudo hub-admin backup` makes one when you want.
+Two backups are made every night at 03:17: one stays on this server, for an update or a command that went wrong, and one goes to another place, for the day this server is gone. The second starts when you add a destination under **Backups**, in the browser.
 
-They are on the same server as Hub, so they do not protect against losing the server: copy them somewhere else, with `rsync`, `rclone` or whatever you already use. Encrypted backups to S3 and SFTP, made by Hub itself, are on the [roadmap](roadmap.md).
+### On this server
 
-A push that arrives while an archive is being made can be incomplete in that copy. The nightly time is chosen for it; run a manual backup when nobody pushes.
-
-To restore one:
+An archive in `/var/backups/hub` holds a consistent copy of the database, the whole directory of the repositories and the one of the [packages](packages.md). The last seven are kept (`BACKUP_KEEP` in `/etc/hub/hub.conf`), so they take seven times that space. `sudo hub-admin backup` makes one when you want. To restore one:
 
 ```sh
 sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 ```
 
-It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
+It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub.
 
-An archive does not hold the `.env` of the application, and so not its `APP_KEY`. On a new server copy that line over too: without it the secrets of the pipelines and of the webhooks cannot be read, and an authenticator app is no longer recognised (the recovery codes are, and so is `hub-admin reset-two-factor`).
+A push that arrives while an archive is being made can be incomplete in that copy. The nightly time is chosen for it; run a manual backup when nobody pushes.
+
+An archive does not hold the `.env` of the application, and so not its `APP_KEY`. If you take one to another server, copy that line too: without it the secrets of the pipelines and of the webhooks cannot be read. The backups to another place hold it.
+
+### To S3 or SFTP
+
+![The Backups page of Hub: a bucket and an SFTP server that work, how long backups are kept, and the history](img/shots/backups-1080.webp)
+
+An administrator adds one or more destinations under **Backups**: a bucket of Amazon S3 or of any service that speaks its language (Backblaze B2, Cloudflare R2, Hetzner, MinIO…), or a directory of an SFTP server. For SFTP, Hub shows the public key to add to `~/.ssh/authorized_keys` over there, or signs in with a password. A destination is saved after Hub wrote a file there, read it back and deleted it. Give each Hub a bucket or a directory of its own: it refuses one that holds the backups of another.
+
+**Then download the recovery sheet** and keep it somewhere that is not this server, in a password manager for example. The backups are encrypted, and the sheet has the only other copy of their key, with how to sign in at the destinations. The page reminds you until it is done, and again when a destination changes.
+
+What is there:
+
+| File | What it holds |
+| --- | --- |
+| `repositories/shop/api/….zip` | One repository: a [Git bundle](https://git-scm.com/docs/git-bundle) with its whole history, its settings, and what its branches pointed to |
+| `packages/npm/@acme/ui/….zip` | One private package. Mirrored ones only if you ask for them: they can be downloaded again, as long as they are public |
+| `snapshots/20261228-031700/hub.zip` | Hub itself, for each backup: `projects.json` with the projects, their members and roles and the zip of every repository; the database; the settings in `.env` that belong to Hub and not to the server |
+| `snapshots/20261228-031700/manifest.json` | The list of the zips this backup is made of, with their checksums, signed |
+
+A repository that did not change is not sent again: the new backup points to the zip that is there. So a backup of every night costs what changed that day, and each of them is whole. Hub keeps the last one of seven days, of four weeks and of twelve months, or as you set it on the page, and deletes a zip when no backup needs it any more.
+
+Every zip is read back after it is sent and compared with the one that left. Once a week Hub also rehearses a restore: it opens the last backup, checks the database and rebuilds one repository, a different one each time. When something fails, a red mark appears beside **Backups** in the menu, and administrators get one e-mail if [mail](#mail) is set up. A repository that cannot be read does not stop the others, and its last good zip stays.
+
+The zips are encrypted with AES-256. Whoever can read the bucket still sees the names of the projects, of the repositories and of the private packages, how large they are and when they changed, and the address of Hub. The code, the people and the settings are in the zips.
+
+| Command | What it does |
+| --- | --- |
+| `sudo hub-admin backup offsite` | Sends a backup to every destination now |
+| `sudo hub-admin backup test` | Rehearses a restore now |
+
+Making a backup needs free space for twice the largest repository. No update runs meanwhile: the one of the night waits for an hour, then for the next night.
+
+### Bringing back a repository
+
+Under **Backups**, open the destination, choose the day and press **Restore** beside the repository. It comes back in one of two ways:
+
+- **as a new repository**, beside the one that is there. Nothing else changes: compare, take what you need, or carry on with it. This is also how a repository that was deleted comes back.
+- **over the one that is there**: its branches and tags become what they were. The ones of now are kept in the repository itself, under `refs/hub/before-restore/`, so this too can be undone. No pipeline and no webhook starts.
+
+### Bringing back everything
+
+On a new server, [install Hub](../README.md#on-a-server), copy the recovery sheet to it, and run:
+
+```sh
+sudo hub-admin restore offsite hub-recovery.json
+```
+
+It says which backup it found, the newest of all the destinations, and asks before it changes anything. Projects, people, roles, tokens, repositories, private packages and settings come back, with the `APP_KEY` that opens the secrets. The domain, the certificate and what belongs to the server stay the ones of the new one. Delete the sheet from the server afterwards. If the old server still runs, stop its backups first: two copies of the same Hub would write in the same place.
+
+On the server that made the backups the sheet is not needed:
+
+```sh
+sudo hub-admin restore offsite --snapshot 20261228-031700
+```
+
+`--destination NAME` takes it from one destination instead of the best one. The Hub that is installed must be as new as the one that made the backup: if it is not, the command says so, and `hub-admin update` comes first.
+
+### Opening a backup without Hub
+
+The zips are ordinary ones. With the recovery key, dashes included, 7-Zip or Keka opens them, and Git reads the bundle:
+
+```sh
+7z x repositories/shop/api/20261228-031700-1a2b3c4d.zip
+git clone repository.bundle api
+```
 
 ## Git over SSH
 
@@ -258,7 +344,7 @@ sqlite3 database/database.sqlite ".backup '/var/backups/hub/database.sqlite'"
 tar -czf /var/backups/hub/repositories.tar.gz -C storage/app repositories packages
 ```
 
-Without `hub-admin` there is no nightly job either: run `php artisan hub:packages-sync` from cron once a day, as the user of PHP.
+Without `hub-admin` there is no nightly job either: run `php artisan hub:packages-sync` and `php artisan hub:backup --night` from cron once a day, as the user of PHP. The second one sends the [backups to S3 and SFTP](#to-s3-or-sftp), which work here too, except the restore of the whole Hub: that is a command of `hub-admin`.
 
 The first line needs the `sqlite3` command-line tool, which makes a consistent copy of a database in use. To restore, put both back and run `php artisan migrate --force`.
 

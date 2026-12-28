@@ -1,0 +1,22 @@
+These are the backups of :hub, made by Hub (https://hub.web.ap.it).
+
+To bring the whole Hub back on a new server, install Hub there, copy the
+recovery sheet to it and run:
+
+    sudo hub-admin restore offsite /root/hub-recovery.json
+
+To open a file by hand, without Hub: every zip is encrypted with AES-256, and
+its password is the recovery key, dashes included. Use 7-Zip, Keka or another
+program that knows AES zips:
+
+    7z x repositories/shop/api/20261228-031700-1a2b3c4d.zip
+    git clone repository.bundle api
+
+  repositories/   one directory for each repository, one zip for each version
+  packages/       the same, for the packages of the registry
+  snapshots/      one directory for each backup. manifest.json lists the zips
+                  it is made of; hub.zip holds the projects, the people, the
+                  settings and the database.
+
+Do not delete or rename anything here by hand: a zip belongs to every backup
+made since it was uploaded. Hub deletes what is too old by itself.

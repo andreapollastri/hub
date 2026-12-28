@@ -1,0 +1,11 @@
+One repository of :hub, with its whole history: every commit, branch and tag.
+
+    git clone repository.bundle my-copy
+
+works anywhere Git does, without Hub. To send it to another server:
+
+    git clone --mirror repository.bundle copy.git
+    cd copy.git && git push --mirror ADDRESS
+
+repository.json says which project it was in, and what its branches pointed to.
+There is no repository.bundle when nobody had pushed yet.

@@ -11,7 +11,7 @@ $faq = [
     ['Will my GitHub Actions workflows run on it?', 'No, by design. Hub has pipelines of its own, for PHP only: a <code>.hub.yml</code> file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. <a href="/docs/pipelines/">Pipelines</a> has the format.'],
     ['Can I keep my open-source projects on GitHub?', 'Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.'],
     ['Can it replace Private Packagist or a private npm registry?', 'For a team that wants its packages next to its code, yes. Hub serves your private Composer packages straight from their repositories and your private npm packages from <code>npm publish</code>, and it mirrors Packagist and npm on demand: a public package is copied to your server the first time a project asks for it. New releases wait a few days, versions with a known advisory or on the malware list of Packagist are refused, and every archive is scanned before it is served. <a href="/docs/packages/">Packages</a> has the rules.'],
-    ['What do I back up?', 'Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/production/#backups">Production</a> says why to copy them elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.'],
+    ['What do I back up?', 'Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/production/#backups">Production</a> has the rest. Add a bucket or an SFTP server and an encrypted copy leaves the server every night too: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.'],
 ];
 
 return [
@@ -238,6 +238,7 @@ return [
         ['clone', 'Clone', 'HTTPS or SSH, each with its steps in order, and a token made on the spot.'],
         ['security', 'Security', 'The second factor, the passkeys, and the browsers you are signed in with.'],
         ['audit', 'Security log', 'Who did what in a project, when, from where and through which door.'],
+        ['backups', 'Backups', 'Encrypted copies on S3 and SFTP every night, and the day to bring something back from.'],
         ['code-dark', 'Dark', 'Light, dark, or the system’s.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="The interface" data-tabs>
@@ -263,7 +264,6 @@ return [
         ['preview-pull-request', 'Pull requests', 'Coloured diffs, review, and the notes of the checks next to the lines they are about.'],
         ['preview-deployments', 'Deploys with Cipi', 'Zero-downtime releases on your own servers as the last stage of a pipeline, with gates, approvals and a way back.'],
         ['preview-security', 'Security scans', 'Secrets and risky code in your own repositories, found on every push with Checkpoint.'],
-        ['preview-backups', 'Backups elsewhere', 'Encrypted copies to S3 and SFTP, made by Hub itself.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="What is planned" data-tabs>
       <?php foreach ($plan as $i => [$n, $label]): ?><button type="button" role="tab" id="tab-<?= $n ?>" aria-controls="panel-<?= $n ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" tabindex="<?= $i === 0 ? '0' : '-1' ?>"><?= e($label) ?></button><?php endforeach ?>

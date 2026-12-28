@@ -14,8 +14,8 @@
 #      Composer and Node (to build the interface), in /opt/hub; the data (database and
 #      repositories) is in /var/lib/hub, and a backup of both is made every night
 #
-# Run it again on an installed server and it updates Hub instead (hub-admin update). To remove
-# Hub: hub-admin uninstall.
+# Hub then updates itself every night. Run this again on an installed server and it does so at once
+# (hub-admin update). To remove Hub: hub-admin uninstall.
 #
 # Every prompt reads from the terminal, so piping the script into bash is fine. To run it with
 # no one at the terminal, give the answers in the environment:
@@ -29,7 +29,8 @@
 #       HUB_HTTP_ONLY=1 (plain HTTP and no certificate: for a private network or a trial, not
 #           for a proxy that does the HTTPS, because Hub does not read forwarded headers yet)
 #       HUB_SSH=no (Git over HTTPS only: hub-admin ssh enable  turns SSH on later)
-#       HUB_REPO / HUB_BRANCH (default: this repository, branch main)
+#       HUB_CHANNEL=stable|beta (what the updates follow: the releases, the default, or the main branch)
+#       HUB_REPO / HUB_BRANCH (default: this repository, branch main; another branch means the beta channel)
 #
 set -Eeuo pipefail
 umask 022
@@ -39,6 +40,7 @@ trap 'printf "\n\033[1;31mERROR: the installer stopped at line %s\n  command: %s
 
 HUB_REPO=${HUB_REPO:-https://github.com/andreapollastri/hub.git}
 HUB_BRANCH=${HUB_BRANCH:-main}
+HUB_CHANNEL=${HUB_CHANNEL:-$([ "$HUB_BRANCH" = main ] && echo stable || echo beta)}
 HUB_HOME=/opt/hub
 APP_DIR=$HUB_HOME/app
 DATA_DIR=/var/lib/hub
@@ -159,6 +161,7 @@ set_env() { # set_env FILE KEY VALUE
 if [ "${ID:-}" != ubuntu ] || [[ ! "${VERSION_ID:-}" =~ ^(24\.04|26\.04)$ ]]; then
     [ "${HUB_FORCE:-}" = 1 ] || die "Hub's installer is for Ubuntu 24.04 or 26.04 (this is ${PRETTY_NAME:-unknown}). HUB_FORCE=1 tries anyway."
 fi
+[[ "$HUB_CHANNEL" =~ ^(stable|beta)$ ]] || die "HUB_CHANNEL is stable or beta"
 case "$(uname -m)" in x86_64|aarch64) ;; *) die "only amd64 and arm64 servers are supported" ;; esac
 
 # An installed Hub: update it
@@ -270,7 +273,8 @@ note "Domain:        $DOMAIN  (server $SERVER_IP)"
 note "Address:       $APP_URL"
 note "First account: $ADMIN_NAME <$ADMIN_EMAIL>"
 note "Registration:  $([ "$REGISTRATION" = true ] && echo 'open to anyone' || echo 'closed; accounts are made with hub-admin user')"
-note "Hub:           branch $HUB_BRANCH of $HUB_REPO"
+note "Hub:           $([ "$HUB_CHANNEL" = beta ] && echo "the head of branch $HUB_BRANCH" || echo 'the newest release') of $HUB_REPO"
+note "Updates:       every night, by itself (hub-admin update auto off  turns it off)"
 credentials_banner
 if [ "$HAVE_TTY" = 1 ] && [ -z "${HUB_ASSUME_YES:-}" ]; then
     confirm "Saved them? Install now?" || die "aborted: nothing was installed"
@@ -312,15 +316,23 @@ mkdir -p "$HUB_HOME" "$DATA_DIR/repositories" "$CACHE_DIR" "$ETC_DIR"
 chown hub:hub "$HUB_HOME" "$DATA_DIR" "$DATA_DIR/repositories" "$CACHE_DIR"
 chmod 755 "$HUB_HOME"; chmod 750 "$DATA_DIR" "$CACHE_DIR"
 
+# The newest release; the branch on the beta channel, and as long as there is no release
+HUB_REF=""
+if [ "$HUB_CHANNEL" = stable ]; then
+    HUB_REF=$(as_hub git ls-remote --tags --refs "$HUB_REPO" 2>>"$LOG" | sed 's#.*refs/tags/##' | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' \
+        | sed 's/^\(v\{0,1\}\)\(.*\)$/\2 \1\2/' | sort -V | tail -n1 | cut -d' ' -f2 || true)
+    [ -n "$HUB_REF" ] || note "Hub has no release yet: installing the head of $HUB_BRANCH. It stays on it until a release contains it."
+fi
+HUB_REF=${HUB_REF:-$HUB_BRANCH}
 if [ -d "$APP_DIR/.git" ]; then
     note "$APP_DIR is there from an earlier run: bringing it up to date"
     as_hub git -C "$APP_DIR" remote set-url origin "$HUB_REPO"
-    as_hub git -C "$APP_DIR" fetch -q --depth 1 origin "$HUB_BRANCH" 2>>"$LOG" && as_hub git -C "$APP_DIR" reset -q --hard FETCH_HEAD \
-        || die "could not update $APP_DIR from branch $HUB_BRANCH of $HUB_REPO"
+    as_hub git -C "$APP_DIR" fetch -q --depth 1 origin "$HUB_REF" 2>>"$LOG" && as_hub git -C "$APP_DIR" reset -q --hard FETCH_HEAD \
+        || die "could not update $APP_DIR from $HUB_REF of $HUB_REPO"
 else
     rm -rf "$APP_DIR"
-    as_hub git clone -q -c advice.detachedHead=false --depth 1 --branch "$HUB_BRANCH" "$HUB_REPO" "$APP_DIR" 2>>"$LOG" \
-        || die "could not clone branch $HUB_BRANCH of $HUB_REPO"
+    as_hub git clone -q -c advice.detachedHead=false --depth 1 --branch "$HUB_REF" "$HUB_REPO" "$APP_DIR" 2>>"$LOG" \
+        || die "could not clone $HUB_REF of $HUB_REPO"
 fi
 INSTALLER=$APP_DIR/installer
 
@@ -365,6 +377,8 @@ if [ "$others" -gt 0 ]; then warn "nginx serves $others other site(s) on this se
     printf 'DATA_DIR=%q\n' "$DATA_DIR"
     printf 'HUB_REPO=%q\n' "$HUB_REPO"
     printf 'BRANCH=%q\n' "$HUB_BRANCH"
+    printf 'UPDATE_CHANNEL=%q\n' "$HUB_CHANNEL"
+    echo "AUTO_UPDATE=1"
     printf 'HTTP_ONLY=%q\n' "$HTTP_ONLY"
     printf 'ACME_EMAIL=%q\n' "${HUB_ACME_EMAIL:-}"
     printf 'ACME_SERVER=%q\n' "${HUB_ACME_SERVER:-}"
@@ -400,18 +414,9 @@ if [ "${HUB_SSH:-yes}" != no ]; then
 fi
 
 say "Services"
-# the directory of the packages, its place in .env, and the nightly jobs
-/usr/local/bin/hub-admin ensure-packages >>"$LOG" 2>&1 || warn "the nightly jobs were not written:  hub-admin update  writes them again"
-cat > /etc/logrotate.d/hub <<ROTATE
-/var/log/hub-install.log /var/log/hub-admin.log /var/log/hub-backup.log /var/log/hub-packages.log {
-    monthly
-    rotate 6
-    missingok
-    notifempty
-    compress
-}
-ROTATE
-note "a backup every night at 03:17, in /var/backups/hub"
+# the directory of the packages, the nightly jobs, the rotation of the logs, the rules of sudo for the Updates page
+/usr/local/bin/hub-admin ensure-server || warn "the nightly jobs were not written:  hub-admin update --force  writes them again"
+note "a backup every night at 03:17, in /var/backups/hub, and an update at 04:23 when there is one"
 if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
     ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
     note "the firewall lets ports 80 and 443 in"
@@ -449,7 +454,7 @@ fi
 note "Next: sign in, then create a project and a repository. The Clone button of the repository shows"
 note "how to sign in from Git, with an SSH key or with an access token, step by step."
 note "Look after it with  hub-admin:  update · backup · restore · user · password · certificate · ssh · status · uninstall"
-note "Backups are made every night in /var/backups/hub. Copy them off this server: Hub does not yet."
+note "Backups are made every night in /var/backups/hub. For copies off this server, add S3 or SFTP on the Backups page."
 note "Pipelines are off: they run the code of your repositories, in Docker.  sudo hub-admin pipelines enable  turns them on."
 note "Mail (password resets) is off: set MAIL_* in $ENV_FILE, then  hub-admin artisan optimize"
 printf '\n'

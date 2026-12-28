@@ -2,9 +2,19 @@
 #
 # hub-admin — looks after a Hub installed by installer/install.sh.
 #
-#   hub-admin update [--force]   fetch the newest Hub, build it aside, then switch to it (backs up first)
+#   hub-admin update [--force]   install the newest build of the channel: backs up, builds it aside, switches to it, and
+#                                puts everything back if a step fails (--force: build and install it again even when it
+#                                is the installed one; never an older one)
+#   hub-admin update check       what the channel would install, without installing it
+#   hub-admin update channel stable|beta   which builds to follow: the release tags, or the head of the main branch
+#   hub-admin update auto on|off the update of every night
+#   hub-admin update status      the last check and the last update, as JSON
 #   hub-admin backup [--quiet]   the database, the repositories and the packages, in one archive in /var/backups/hub
+#   hub-admin backup offsite     the same, encrypted, to the S3 and SFTP destinations of the Backups page
+#   hub-admin backup test        open the last of those as a restore would, without changing anything
 #   hub-admin restore FILE       put back the database, the repositories and the packages of a backup (asks first; --yes)
+#   hub-admin restore offsite [SHEET]  the same from S3 or SFTP; on a new server, with the recovery sheet of the old one
+#                                (--snapshot 20261228-031700, --destination NAME, --yes)
 #   hub-admin user               create an account (asks for name, e-mail and password)
 #   hub-admin password EMAIL     set a new password for an account, and sign it out everywhere
 #   hub-admin reset-two-factor EMAIL  let in somebody who lost their phone and their recovery codes
@@ -27,17 +37,23 @@ umask 022
 # bash 5.2 would read an & in a replacement as "the text that matched"
 shopt -u patsub_replacement 2>/dev/null || true
 
-CONF=${HUB_CONF:-/etc/hub/hub.conf}
+# HUB_ADMIN_SANDBOX: for the tests only, a directory that stands in for /
+ROOT=${HUB_ADMIN_SANDBOX:-}
+CONF=${HUB_CONF:-$ROOT/etc/hub/hub.conf}
 [ -r "$CONF" ] || { echo "Hub is not installed on this server ($CONF is missing)." >&2; exit 1; }
-if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
+if [ -z "$ROOT" ] && [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi
+# cron and systemd start this with a shorter PATH, or none, and no HOME
+SAFE_PATH=${ROOT:+$ROOT/bin:}/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH=$SAFE_PATH HOME=${HOME:-/root} GIT_TERMINAL_PROMPT=0
 # shellcheck disable=SC1090
 . "$CONF"
 
-SELF=/usr/local/bin/hub-admin
+SELF=$ROOT/usr/local/bin/hub-admin
 APP_DIR=${APP_DIR:-/opt/hub/app}
 DATA_DIR=${DATA_DIR:-/var/lib/hub}
 BACKUP_DIR=${BACKUP_DIR:-/var/backups/hub}
 BACKUP_KEEP=${BACKUP_KEEP:-7}
+HUB_REPO=${HUB_REPO:-https://github.com/andreapollastri/hub.git}
 BRANCH=${BRANCH:-main}
 APP_URL=${APP_URL:-https://$DOMAIN}
 if [ -z "${HTTP_ONLY:-}" ]; then
@@ -46,21 +62,35 @@ if [ -z "${HTTP_ONLY:-}" ]; then
 fi
 HUB_HOME=$(dirname "$APP_DIR")
 NEXT_DIR=$HUB_HOME/next
-CACHE_DIR=/var/cache/hub
-ACME_ROOT=/var/www/hub-acme
-BUILT_FILE=/etc/hub/built
-RUNNER_UNIT=/etc/systemd/system/hub-runner.service
+CACHE_DIR=$ROOT/var/cache/hub
+ACME_ROOT=$ROOT/var/www/hub-acme
+BUILT_FILE=$ROOT/etc/hub/built
+RUNNER_UNIT=$ROOT/etc/systemd/system/hub-runner.service
 SSH_USER=${SSH_USER:-git}
 SSH_LIB=/usr/local/lib/hub
 SSHD_CONF=/etc/ssh/sshd_config.d/60-hub.conf
 SUDOERS_FILE=/etc/sudoers.d/hub-ssh
-LOG=/var/log/hub-admin.log
+LOG=$ROOT/var/log/hub-admin.log
+LOCK=$ROOT/run/hub-admin.lock
+# What the updater knows. It belongs to root, unlike the application, which the web server's user can
+# write to: the scripts and the templates that root uses are taken from here.
+STATE_DIR=$ROOT/var/lib/hub-update
+STATE=$STATE_DIR/state.json       # the last check and the last update; the Updates page reads it
+MIRROR=$STATE_DIR/repo.git        # the history of Hub: which release is the newest, and which commit contains which
+FILES_DIR=$STATE_DIR/installer    # installer/ of the Hub that is installed
+SNAPSHOT=$DATA_DIR/.before-update.sqlite
+NIGHTLY="04:23"
 PHASE=""
+RUNLOG=""
+LAST_ERROR=""
+RESTORING=""
 
-say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
-note() { printf '    %s\n' "$*"; }
-warn() { printf '\033[1;33m    ! %s\033[0m\n' "$*" >&2; }
-die()  { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+# While an update runs, what is said here is also kept for the Updates page
+keep() { if [ -n "$RUNLOG" ]; then printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*" >>"$RUNLOG"; fi; }
+say()  { keep "$*"; printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+note() { keep "  $*"; printf '    %s\n' "$*"; }
+warn() { keep "! $*"; printf '\033[1;33m    ! %s\033[0m\n' "$*" >&2; }
+die()  { LAST_ERROR=$*; keep "ERROR: $*"; printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
 # What a command of the Hub user sees of this shell: nothing but what is listed here. A variable
 # that happens to be exported in root's shell (APP_ENV, DB_DATABASE, HUB_REGISTRATION…) would
@@ -70,7 +100,7 @@ for v in http_proxy https_proxy no_proxy HTTP_PROXY HTTPS_PROXY NO_PROXY SSL_CER
     if [ -n "${!v:-}" ]; then PASS_ENV+=("$v=${!v}"); fi
 done
 as_hub() {
-    runuser -u hub -- env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    runuser -u hub -- env -i PATH="$SAFE_PATH" \
         HOME="$DATA_DIR" LANG=C.UTF-8 TERM="${TERM:-dumb}" \
         COMPOSER_HOME="$CACHE_DIR/composer" npm_config_cache="$CACHE_DIR/npm" npm_config_update_notifier=false \
         "${PASS_ENV[@]}" "$@"
@@ -78,29 +108,79 @@ as_hub() {
 artisan() { as_hub php "$APP_DIR/artisan" "$@"; }
 # The same, with the right to talk to Docker: only what builds the images of the pipelines needs it.
 as_runner() {
-    runuser -u hub -G docker -- env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    runuser -u hub -G docker -- env -i PATH="$SAFE_PATH" \
         HOME="$DATA_DIR" LANG=C.UTF-8 TERM="${TERM:-dumb}" DOCKER_CONFIG="$CACHE_DIR/docker" "${PASS_ENV[@]}" "$@"
 }
+# In the directories of the Hub user, that user does the writing: root following a link left there
+# could be made to write anywhere.
 set_env() { # set_env KEY VALUE — in the .env of the application
-    local f="$APP_DIR/.env" k=$1 v=$2
-    { grep -v -E "^#? *${k}=" "$f" || true; printf '%s=%s\n' "$k" "$v"; } > "$f.new"
-    cat "$f.new" > "$f"; rm -f "$f.new"
+    # shellcheck disable=SC2016
+    as_hub sh -c 'umask 077
+        { grep -v -E "^#? *$2=" "$1" || true; printf "%s=%s\n" "$2" "$3"; } > "$1.new" && cat "$1.new" > "$1" && rm -f "$1.new"' \
+        sh "$APP_DIR/.env" "$1" "$2"
 }
 ssh_enabled() { grep -q -E '^HUB_SSH=true$' "$APP_DIR/.env" 2>/dev/null; }
-# The registry of packages: where it keeps its files, and the nightly look at the public registries.
-# Written by the installer and again by every update, so that a server from before packages gets them.
-ensure_packages() {
-    mkdir -p "$DATA_DIR/packages"
-    chown hub:hub "$DATA_DIR/packages"
-    chmod 750 "$DATA_DIR/packages"
+set_conf() { # set_conf KEY VALUE — in hub.conf, what hub-admin itself remembers
+    { grep -v "^$1=" "$CONF" || true; printf '%s=%q\n' "$1" "$2"; } >"$CONF.tmp"
+    chmod 644 "$CONF.tmp"
+    mv -f "$CONF.tmp" "$CONF"
+}
+# What a server needs besides the code: the directory of the packages, the nightly jobs, the rotation
+# of the logs and the right to ask for an update from the browser. Written by the installer and again
+# by every update, so that a server gets what an older Hub did not have.
+ensure_server() {
+    local tmp
+    as_hub mkdir -p "$DATA_DIR/packages"
+    as_hub chmod 750 "$DATA_DIR/packages"
     grep -q -E '^HUB_PACKAGES_PATH=' "$APP_DIR/.env" 2>/dev/null || set_env HUB_PACKAGES_PATH "$DATA_DIR/packages"
-    cat > /etc/cron.d/hub <<CRON
-# Hub: a backup of the database, the repositories and the packages every night (kept in $BACKUP_DIR)
-17 3 * * * root /usr/local/bin/hub-admin backup --quiet >>/var/log/hub-backup.log 2>&1
+
+    cat >"$ROOT/etc/cron.d/hub" <<CRON
+# Managed by Hub: hub-admin writes this file again on every update.
+# Hub: a backup of the database, the repositories and the packages every night (kept in $BACKUP_DIR),
+# then the one that goes to the destinations of the Backups page
+17 3 * * * root /usr/local/bin/hub-admin backup --nightly >>/var/log/hub-backup.log 2>&1
 # Hub: new releases, advisories and the malware list for the mirrored packages, every night
 41 2 * * * root /usr/local/bin/hub-admin artisan hub:packages-sync >>/var/log/hub-packages.log 2>&1
+# Hub: the newest build of its channel, every night. With automatic updates off it only looks
+# (hub-admin update auto on|off, or the Updates page)
+${NIGHTLY#*:} $((10#${NIGHTLY%:*})) * * * root /usr/local/bin/hub-admin update --auto >>/var/log/hub-update.log 2>&1
 CRON
-    chmod 644 /etc/cron.d/hub
+    chmod 644 "$ROOT/etc/cron.d/hub"
+
+    cat >"$ROOT/etc/logrotate.d/hub" <<ROTATE
+/var/log/hub-install.log /var/log/hub-admin.log /var/log/hub-update.log /var/log/hub-backup.log /var/log/hub-packages.log {
+    monthly
+    rotate 6
+    missingok
+    notifempty
+    compress
+}
+ROTATE
+    chmod 644 "$ROOT/etc/logrotate.d/hub"
+
+    if ! command -v visudo >/dev/null 2>&1; then
+        warn "sudo is not installed: the Updates and the Backups page can start nothing (apt-get install sudo, then  hub-admin update --force)"
+        return 0
+    fi
+    tmp=$(mktemp)
+    cat >"$tmp" <<'SUDO'
+# Managed by Hub: hub-admin writes this file again on every update.
+# What the Updates and the Backups page may ask of root: these commands, word for word, and nothing else.
+hub ALL=(root) NOPASSWD: /usr/local/bin/hub-admin backup start, \
+    /usr/local/bin/hub-admin update check, \
+    /usr/local/bin/hub-admin update start, \
+    /usr/local/bin/hub-admin update start --force, \
+    /usr/local/bin/hub-admin update channel stable, \
+    /usr/local/bin/hub-admin update channel beta, \
+    /usr/local/bin/hub-admin update auto on, \
+    /usr/local/bin/hub-admin update auto off
+SUDO
+    if visudo -cqf "$tmp" >>"$LOG" 2>&1; then
+        install -m 440 "$tmp" "$ROOT/etc/sudoers.d/hub-web"
+    else
+        warn "the rules of sudo for the web pages were not accepted: the Updates and the Backups page can start nothing"
+    fi
+    rm -f "$tmp"
 }
 pipelines_enabled() { grep -q -E '^HUB_PIPELINES=true$' "$APP_DIR/.env" 2>/dev/null; }
 # systemctl, without the lock of this run: a service must not keep it
@@ -111,8 +191,10 @@ log_header() { : >>"$LOG"; chmod 600 "$LOG"; printf '\n===== %s  hub-admin %s\n'
 
 run() { # run COMMAND… — the output goes to the log; if it fails, the end of the log is shown
     "$@" >>"$LOG" 2>&1 && return 0
+    LAST_ERROR="$*"; LAST_ERROR="${LAST_ERROR#as_hub } failed"
     warn "$* failed; the end of $LOG:"
     tail -n 25 "$LOG" | sed 's/^/      /' >&2
+    if [ -n "$RUNLOG" ]; then tail -n 25 "$LOG" | sed 's/^/      /' >>"$RUNLOG"; fi
     return 1
 }
 
@@ -125,30 +207,39 @@ confirm_no() { # confirm_no "Question" -> 0 yes; Enter alone, or no terminal, is
     [[ "$ans" =~ ^[Yy] ]]
 }
 
-# One update or restore at a time
-lock() {
-    exec 9>/run/hub-admin.lock
-    flock -n 9 || die "another hub-admin update or restore is running"
+# One update, one restore or one backup to somewhere else at a time: the first two take the application
+# away from under the third
+lock() { # lock [SECONDS] — how long to wait for the one that is running
+    exec 9>"$LOCK"
+    flock -w "${1:-0}" 9 || die "an update, a restore or a backup to another place is running: try again when it is done"
 }
+lock_free() { (flock -n 8) 8>"$LOCK"; }
 
 on_exit() {
     local code=$?
+    trap - EXIT
+    set +e
     [ "$code" -eq 0 ] && return 0
+    if [ -n "$RESTORING" ] && [ "$PHASE" != restore ]; then rm -rf "$RESTORING"; fi
+    rm -f "${RESTORING:-/nonexistent}/sheet.json"
     case "$PHASE" in
+        check)
+            finish_state failed "${LAST_ERROR:-The update stopped before it began.} Nothing was changed." ;;
         build)
             warn "The build failed. The Hub that was running is untouched and still answers."
-            warn "The details are in $LOG. Run  hub-admin update  again once the cause is fixed." ;;
+            warn "The details are in $LOG. Run  hub-admin update  again once the cause is fixed."
+            finish_state failed "${LAST_ERROR:-The build failed}. The Hub that was running is untouched." ;;
         switch)
-            warn "The update stopped while switching to the new version: Hub is in maintenance mode."
-            warn "The details are in $LOG. Fix the cause and run  hub-admin update --force  again."
-            warn "(hub-admin artisan up  lifts maintenance mode, if you would rather have it answer as it is.)" ;;
+            roll_back ;;
         restore)
             warn "The restore stopped half way: Hub is in maintenance mode, and what was there before"
             warn "is in the backup made at the start (the newest in $BACKUP_DIR)." ;;
     esac
-    return 0
+    exit "$code"
 }
 trap on_exit EXIT
+# a closed terminal or a shutdown in the middle of an update: put things back before leaving
+trap 'LAST_ERROR="It was interrupted"; exit 130' HUP INT TERM
 
 render() { # render TEMPLATE DEST KEY=VALUE…  (__KEY__ → value)
     local tpl=$1 dest=$2 out kv
@@ -163,10 +254,15 @@ serves_https() { [ "$HTTP_ONLY" != 1 ] && has_certificate; }
 
 # Does Hub answer, and does nginx serve the built interface? Asked of this server itself, whatever
 # the DNS says. Returns 1 when Hub does not answer, 2 when it does but the interface files do not,
-# 3 when it is in maintenance mode (the health address answers then too).
+# 3 when it is in maintenance mode.
 health() {
-    local base="http://$DOMAIN" port=80
     if [ -e "$APP_DIR/storage/framework/down" ]; then return 3; fi
+    probe
+}
+# The same question, asked in maintenance mode too: the health address answers then as well, so an
+# update knows whether the new version works before it lets anybody in.
+probe() {
+    local base="http://$DOMAIN" port=80
     if serves_https; then base="https://$DOMAIN"; port=443; fi
     local up=0
     # PHP-FPM may have been reloaded a moment ago
@@ -201,6 +297,39 @@ report_health() {
 LAST_BACKUP=""
 
 cmd_backup() {
+    local result=0
+    case "${1:-}" in
+        --nightly)
+            # one of the two is better than none
+            make_archive --quiet || { result=1; warn "the backup in $BACKUP_DIR failed"; }
+            # an update that somebody started may be going
+            lock 7200
+            artisan hub:backup --night || result=1
+            return "$result" ;;
+        offsite)
+            lock
+            artisan hub:backup ;;
+        test)
+            lock
+            artisan hub:backup --test ;;
+        start)
+            # From the Backups page, which has written down what to do: in a unit of its own, because it can take
+            # hours. When a backup is running already it sees to this as well, or this one waits for its turn.
+            systemd-run --quiet --collect --no-block --unit "hub-backup-$(date +%s%N)" --description "Hub backup" \
+                "$SELF" backup queued || die "the backup could not be started (systemd-run)" ;;
+        queued)
+            exec >>"$ROOT/var/log/hub-backup.log" 2>&1
+            lock 21600
+            artisan hub:backup --queued ;;
+        ""|--quiet)
+            make_archive "$@" ;;
+        *)
+            die "usage: hub-admin backup [--quiet|offsite|test]" ;;
+    esac
+}
+
+# The database, the repositories and the packages in one archive, on this server
+make_archive() {
     local quiet=0 out
     if [ "${1:-}" = --quiet ]; then quiet=1; fi
     if [ ! -s "$DATA_DIR/database.sqlite" ]; then
@@ -231,15 +360,100 @@ cmd_backup() {
     [ "$quiet" = 1 ] || note "Backup written: $out ($(du -h "$out" | cut -f1))"
 }
 
+# Puts a backup that is unpacked in a directory in the place of what is there. The directory holds
+# database.sqlite, repositories/ and, not always, packages/ and env: the settings that come along.
+put_back() { # put_back DIRECTORY
+    local tmp=$1 line
+    chown -R hub:hub "$tmp"
+    chmod 640 "$tmp/database.sqlite"
+    make_archive
+
+    PHASE=restore
+    artisan down --render="errors::503" --retry=15 >>"$LOG" 2>&1 || true
+    rm -f "$DATA_DIR"/database.sqlite-journal "$DATA_DIR"/database.sqlite-wal "$DATA_DIR"/database.sqlite-shm
+    mv -f "$tmp/database.sqlite" "$DATA_DIR/database.sqlite"
+    if [ -e "$DATA_DIR/repositories" ]; then mv "$DATA_DIR/repositories" "$tmp/repositories.replaced"; fi
+    mv "$tmp/repositories" "$DATA_DIR/repositories"
+    chmod 750 "$DATA_DIR/repositories"
+    if [ -e "$tmp/packages-are-partial" ]; then
+        # only the private ones were saved: the mirrored ones that are here are as good as any
+        if [ -d "$tmp/packages" ]; then as_hub cp -a "$tmp/packages/." "$DATA_DIR/packages/"; fi
+    elif [ -d "$tmp/packages" ]; then
+        # a backup from before Hub had packages holds none: what is there stays
+        if [ -e "$DATA_DIR/packages" ]; then mv "$DATA_DIR/packages" "$tmp/packages.replaced"; fi
+        mv "$tmp/packages" "$DATA_DIR/packages"
+        chmod 750 "$DATA_DIR/packages"
+    fi
+    if [ -f "$tmp/env" ]; then
+        # among them the APP_KEY, which the secrets in the database are encrypted with
+        cp -p "$APP_DIR/.env" "$BACKUP_DIR/env-before-restore"
+        chown root:root "$BACKUP_DIR/env-before-restore"
+        chmod 600 "$BACKUP_DIR/env-before-restore"
+        while IFS= read -r line || [ -n "$line" ]; do set_env "${line%%=*}" "${line#*=}" </dev/null; done <"$tmp/env"
+    fi
+    # the backup may come from an older Hub
+    run artisan migrate --force
+    reload_settings
+    run artisan up
+    PHASE=""
+    rm -rf "$tmp"
+    note "✓ restored. What was there before is in $LAST_BACKUP"
+    report_health
+}
+
+# From S3 or SFTP. On the server that made the backup Hub knows where to look; on a new one the recovery
+# sheet says it.
+restore_offsite() {
+    local sheet="" a tmp args=()
+    while [ $# -gt 0 ]; do
+        a=$1; shift
+        case "$a" in
+            --yes|-y)                 HUB_ASSUME_YES=1 ;;
+            --snapshot|--destination) [ $# -gt 0 ] || die "$a needs a value"; args+=("$a=$1"); shift ;;
+            --snapshot=*|--destination=*) args+=("$a") ;;
+            -*)                       die "usage: hub-admin restore offsite [SHEET] [--snapshot NAME] [--destination NAME] [--yes]" ;;
+            *)                        sheet=$a ;;
+        esac
+    done
+    [ -z "$sheet" ] || [ -f "$sheet" ] || die "$sheet is not there: copy the recovery sheet to this server first"
+
+    lock
+    log_header "restore offsite"
+    rm -rf "$DATA_DIR"/.restore.*
+    tmp=$(mktemp -d "$DATA_DIR/.restore.XXXXXX")
+    # with the keys of everything in it: gone whatever happens
+    RESTORING=$tmp
+    if [ -n "$sheet" ]; then install -m 400 -o hub -g hub "$sheet" "$tmp/sheet.json"; args+=("--sheet=$tmp/sheet.json"); fi
+    chown hub:hub "$tmp"
+
+    say "Restore from S3 or SFTP"
+    artisan hub:backup-fetch "$tmp/data" "${args[@]}" --look || die "nothing was changed"
+    note "The database, every repository and every private package are replaced by the ones of this backup, and"
+    note "everybody signs in again. What is there now is backed up first, in $BACKUP_DIR."
+    confirm_no "Restore?" || die "nothing was changed"
+
+    say "Download"
+    as_hub mkdir -m 700 "$tmp/data"
+    artisan hub:backup-fetch "$tmp/data" "${args[@]}" || die "nothing was changed"
+    [ -s "$tmp/data/database.sqlite" ] && [ -d "$tmp/data/repositories" ] || die "the download is not whole: nothing was changed"
+
+    say "Restore"
+    put_back "$tmp/data"
+    rm -rf "$tmp"
+    RESTORING=""
+    [ -z "$sheet" ] || note "The recovery sheet opens every backup: delete it from this server now ($sheet)."
+}
+
 cmd_restore() {
     local file="" tmp a
+    if [ "${1:-}" = offsite ]; then shift; restore_offsite "$@"; return; fi
     for a in "$@"; do
         case "$a" in
             --yes|-y) HUB_ASSUME_YES=1 ;;
             *)        file=$a ;;
         esac
     done
-    [ -n "$file" ] && [ -f "$file" ] || die "usage: hub-admin restore $BACKUP_DIR/hub-DATE-TIME.tar.gz [--yes]"
+    [ -n "$file" ] && [ -f "$file" ] || die "usage: hub-admin restore $BACKUP_DIR/hub-DATE-TIME.tar.gz [--yes], or  hub-admin restore offsite"
     file=$(readlink -f "$file")
     tar -tzf "$file" database.sqlite >/dev/null 2>&1 || die "$file is not a backup of Hub"
 
@@ -257,43 +471,24 @@ cmd_restore() {
     tar -xzf "$file" -C "$tmp" --no-same-owner
     [ -s "$tmp/database.sqlite" ] || die "$file holds no database"
     mkdir -p "$tmp/repositories"
-    chown -R hub:hub "$tmp"
-    chmod 640 "$tmp/database.sqlite"
-    cmd_backup
-
-    PHASE=restore
-    artisan down --render="errors::503" --retry=15 >>"$LOG" 2>&1 || true
-    rm -f "$DATA_DIR"/database.sqlite-journal "$DATA_DIR"/database.sqlite-wal "$DATA_DIR"/database.sqlite-shm
-    mv -f "$tmp/database.sqlite" "$DATA_DIR/database.sqlite"
-    if [ -e "$DATA_DIR/repositories" ]; then mv "$DATA_DIR/repositories" "$tmp/repositories.replaced"; fi
-    mv "$tmp/repositories" "$DATA_DIR/repositories"
-    chmod 750 "$DATA_DIR/repositories"
-    # a backup from before Hub had packages holds none: what is there stays
-    if [ -d "$tmp/packages" ]; then
-        if [ -e "$DATA_DIR/packages" ]; then mv "$DATA_DIR/packages" "$tmp/packages.replaced"; fi
-        mv "$tmp/packages" "$DATA_DIR/packages"
-        chmod 750 "$DATA_DIR/packages"
-    fi
-    # the backup may come from an older Hub
-    run artisan migrate --force
-    run artisan optimize
-    run artisan up
-    PHASE=""
-    rm -rf "$tmp"
-    note "✓ restored. What was there before is in $LAST_BACKUP"
-    report_health
+    put_back "$tmp"
 }
 
 # --------------------------------------------------------------- configure ---
 
+# The scripts and the templates of the Hub that is installed: root's own copy, or the ones of the
+# application on a server whose last update is from before there was one.
+installer_files() { if [ -d "$FILES_DIR/templates" ]; then echo "$FILES_DIR"; else echo "$APP_DIR/installer"; fi; }
+
 # The nginx site and the PHP-FPM pool, from the templates of the Hub that is installed. If the
 # result does not pass the check of nginx and PHP-FPM, the files that were there are put back.
 cmd_configure() {
-    local php pool v6="" mem workers tpl="$APP_DIR/installer/templates" f site_tpl
-    local site=/etc/nginx/sites-available/hub app=/etc/nginx/snippets/hub-app.conf
+    local php pool v6="" mem workers tpl f site_tpl
+    local site=$ROOT/etc/nginx/sites-available/hub app=$ROOT/etc/nginx/snippets/hub-app.conf
+    tpl="$(installer_files)/templates"
     php=$(php_version)
-    pool="/etc/php/$php/fpm/pool.d/hub.conf"
-    [ -d "/etc/php/$php/fpm/pool.d" ] || die "PHP-FPM $php is not installed (apt-get install php$php-fpm)"
+    pool="$ROOT/etc/php/$php/fpm/pool.d/hub.conf"
+    [ -d "$ROOT/etc/php/$php/fpm/pool.d" ] || die "PHP-FPM $php is not installed (apt-get install php$php-fpm)"
     [ -f "$tpl/nginx-app.conf.tpl" ] || die "the templates are missing from $tpl"
 
     # a server without IPv6 (some have it switched off) cannot listen on [::]
@@ -320,7 +515,7 @@ cmd_configure() {
     if [ "$HTTP_ONLY" = 1 ]; then site_tpl="$tpl/nginx-http.conf.tpl"; fi
     if serves_https; then site_tpl="$tpl/nginx-https.conf.tpl"; fi
     render "$site_tpl" "$site" DOMAIN="$DOMAIN" ACME_ROOT="$ACME_ROOT" V6="$v6"
-    ln -sfn "$site" /etc/nginx/sites-enabled/hub
+    ln -sfn "$site" "$ROOT/etc/nginx/sites-enabled/hub"
 
     if ! { nginx -t && "php-fpm$php" -t; } >>"$LOG" 2>&1; then
         for f in "$pool" "$site" "$app"; do
@@ -332,7 +527,7 @@ cmd_configure() {
     fi
     for f in "$pool" "$site" "$app"; do rm -f "$f.previous"; done
     # a pool left behind by an older PHP
-    for f in /etc/php/*/fpm/pool.d/hub.conf; do
+    for f in "$ROOT"/etc/php/*/fpm/pool.d/hub.conf; do
         if [ "$f" != "$pool" ]; then rm -f "$f"; fi
     done
 
@@ -367,107 +562,431 @@ cmd_certificate() {
 }
 
 # ------------------------------------------------------------------ update ---
+#
+# Two channels (UPDATE_CHANNEL in hub.conf): stable follows the release tags (1.2.3 or v1.2.3), beta
+# the head of the branch Hub is developed on. An update never goes backwards: a build is installed
+# only when it contains the installed commit. Back on stable after beta, Hub keeps its build until a
+# release contains it.
 
-swap_in() { # swap_in DIRECTORY — the one built aside takes the place of the one of the application
-    local rel=$1
-    rm -rf "$APP_DIR/$rel.old"
-    if [ -e "$APP_DIR/$rel" ]; then mv "$APP_DIR/$rel" "$APP_DIR/$rel.old"; fi
-    mv "$NEXT_DIR/$rel" "$APP_DIR/$rel"
-    rm -rf "$APP_DIR/$rel.old"
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+is_tag() { [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
+app_version() { head -c 40 "$APP_DIR/VERSION" 2>/dev/null | tr -cd '0-9A-Za-z.-' || true; } # empty until the first release
+channel() { if [ "${UPDATE_CHANNEL:-stable}" = beta ]; then echo beta; else echo stable; fi; }
+
+# state_set KEY=TEXT KEY:=JSON KEY@=FILE… — merged into the state file in one go; @= keeps the last
+# lines of a file. Written with PHP, which is here for Hub anyway.
+state_set() {
+    install -d -m 755 "$STATE_DIR"
+    # shellcheck disable=SC2016
+    php -r '
+        $file = $argv[1];
+        $lock = fopen("$file.lock", "c");
+        flock($lock, LOCK_EX);
+        $state = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
+        $state = is_array($state) ? $state : [];
+        foreach (array_slice($argv, 2) as $pair) {
+            preg_match("/^(\w+)([:@]?=)(.*)$/s", $pair, $m);
+            $state[$m[1]] = match ($m[2]) {
+                ":=" => json_decode($m[3], true),
+                "@=" => array_slice(is_file($m[3]) ? file($m[3], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [], -120),
+                default => $m[3],
+            };
+        }
+        file_put_contents("$file.new", json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n");
+        // for root and for the application: the log of an update can quote its data
+        @chgrp("$file.new", "hub");
+        chmod("$file.new", 0640);
+        rename("$file.new", $file);
+    ' -- "$STATE" "$@"
+}
+state_get() { # state_get KEY
+    # shellcheck disable=SC2016
+    [ ! -s "$STATE" ] || php -r '$s = json_decode((string) file_get_contents($argv[1]), true); echo is_scalar($s[$argv[2]] ?? null) ? $s[$argv[2]] : "";' -- "$STATE" "$1"
+}
+finish_state() { # finish_state STATUS MESSAGE
+    state_set status="$1" message="$2" finished_at="$(now)" log@="$RUNLOG" pid:=null
+    if [ -n "$RUNLOG" ]; then rm -f "$RUNLOG"; RUNLOG=""; fi
 }
 
-cmd_update() {
-    local force=0 first=0 a target built newer
+mirror() { git -C "$MIRROR" "$@"; }
+
+# The history of Hub without the contents of its files: the branch, and the tags
+sync_mirror() {
+    install -d -m 755 "$STATE_DIR"
+    (
+        flock -w 120 8 || exit 1
+        [ -d "$MIRROR" ] || git init -q --bare "$MIRROR" || exit 1
+        mirror config remote.origin.url "$HUB_REPO"
+        timeout 300 git -C "$MIRROR" fetch -q --no-auto-gc --filter=blob:none --prune --force origin \
+            "+refs/heads/$BRANCH:refs/heads/$BRANCH" '+refs/tags/*:refs/tags/*'
+    ) 8>"$MIRROR.lock" 2>>"$LOG"
+}
+commit_of() { mirror rev-parse -q --verify "$1^{commit}" 2>/dev/null || true; }
+contains() { mirror merge-base --is-ancestor "$2" "$1" 2>/dev/null; } # contains NEW OLD
+newest_tag() { # newest_tag [GIT TAG OPTIONS…]
+    { mirror tag -l "$@" 2>/dev/null || true; } | { grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' || true; } \
+        | sed 's/^\(v\{0,1\}\)\(.*\)$/\2 \1\2/' | sort -V | tail -n1 | cut -d' ' -f2
+}
+label_of() { # label_of COMMIT — the release it is, or main-1a2b3c4
+    local tag
+    tag=$(newest_tag --points-at "$1")
+    echo "${tag:-${BRANCH//\//-}-${1:0:7}}"
+}
+installed_commit() { # after an update that was cut short nothing is recorded as built: what is checked out then
+    local c
+    c=$(cat "$BUILT_FILE" 2>/dev/null || true)
+    [ -n "$c" ] || c=$(as_hub git -C "$APP_DIR" rev-parse -q --verify HEAD 2>/dev/null || true)
+    if [[ "$c" =~ ^[0-9a-f]{40}$ ]]; then echo "$c"; fi
+}
+
+# What the channel would install. TARGET, its commit; TARGET_REF, where it comes from; AVAILABLE,
+# whether an update has something to do; REASON, why it does not: no-release, behind, diverged.
+plan() { # plan [first]
+    local ref
+    INSTALLED=$(installed_commit); TARGET=""; TARGET_REF=""; AVAILABLE=false; REASON=""
+    # A server from before the channels followed the branch: it does so one last time, and lands on a
+    # Hub that knows about channels. The first installation takes the branch while there is no release.
+    if [ "$(channel)" = beta ] || [ -z "${UPDATE_CHANNEL:-}" ]; then ref=$BRANCH; else ref=$(newest_tag); fi
+    if [ -z "$ref" ] && [ "${1:-}" = first ]; then ref=$BRANCH; fi
+    if [ -n "$ref" ]; then
+        TARGET_REF=$ref
+        if [ "$ref" = "$BRANCH" ]; then TARGET=$(commit_of "refs/heads/$ref"); else TARGET=$(commit_of "refs/tags/$ref"); fi
+    fi
+
+    if [ -z "$TARGET" ]; then REASON=no-release
+    elif [ -z "$INSTALLED" ] || [ "${1:-}" = first ]; then AVAILABLE=true
+    elif [ "$INSTALLED" = "$TARGET" ]; then :
+    elif contains "$TARGET" "$INSTALLED"; then AVAILABLE=true
+    elif contains "$INSTALLED" "$TARGET"; then REASON=behind
+    else REASON=diverged
+    fi
+
+    # The last update was cut short: finish it, if nothing newer does
+    if [ ! -s "$BUILT_FILE" ] && [ -n "$INSTALLED" ] && [ "$AVAILABLE" = false ]; then
+        TARGET=$INSTALLED; TARGET_REF=""; AVAILABLE=true; REASON=""
+    fi
+}
+
+record_check() {
+    local head tag
+    head=$(commit_of "refs/heads/$BRANCH"); tag=$(newest_tag)
+    state_set channel="$(channel)" version="$(app_version)" repository="${HUB_REPO%.git}" nightly="$NIGHTLY" \
+        auto:="$([ "${AUTO_UPDATE:-1}" = 1 ] && echo true || echo false)" \
+        current="$([ -z "$INSTALLED" ] || label_of "$INSTALLED")" current_commit="$INSTALLED" \
+        latest="$tag" main="${head:+${BRANCH//\//-}-${head:0:7}}" \
+        target="$([ -z "$TARGET" ] || label_of "$TARGET")" update_available:="$AVAILABLE" waiting_reason="$REASON" checked_at="$(now)"
+}
+
+why_not() { # why nothing is installed, in words
+    local installed target
+    installed=$(label_of "$INSTALLED")
+    case "$REASON" in
+        no-release) echo "There is no release of Hub yet: it stays on $installed until there is one." ;;
+        behind)     target=$(label_of "$TARGET"); echo "Hub runs $installed, newer than $target: it stays there until a newer build of the $(channel) channel contains it." ;;
+        diverged)   target=$(label_of "$TARGET"); echo "$target does not contain the installed $installed (the history differs):  hub-admin update --force  installs it anyway." ;;
+        *)          echo "Hub $installed is the newest build of the $(channel) channel." ;;
+    esac
+}
+
+update_summary() {
+    local text
+    text="$(channel) channel, $([ "${AUTO_UPDATE:-1}" = 1 ] && echo "every night at $NIGHTLY" || echo 'only when you ask')"
+    if [ "$(state_get update_available)" = 1 ]; then text+="; $(state_get target) is available"; fi
+    if [ "$(state_get status)" = failed ]; then text+="; THE LAST ONE FAILED:  hub-admin update status"; fi
+    echo "$text"
+}
+
+# The scripts and the templates root uses, from the history that belongs to root. The ones of before
+# stay as .old until the update is done.
+take_files() { # take_files COMMIT
+    rm -rf "$FILES_DIR.new"
+    mkdir "$FILES_DIR.new"
+    mirror archive --format=tar "$1" installer 2>>"$LOG" | tar -x --no-same-owner --no-same-permissions -C "$FILES_DIR.new"
+    [ -d "$FILES_DIR.new/installer/templates" ] || return 1
+    if [ -d "$FILES_DIR" ]; then mv "$FILES_DIR" "$FILES_DIR.old"; fi
+    mv "$FILES_DIR.new/installer" "$FILES_DIR"
+    FILES_TAKEN=1
+    rm -rf "$FILES_DIR.new"
+}
+
+swap_in() { # swap_in DIRECTORY — the one built aside takes the place of the one of the application, kept as .old
+    rm -rf "${APP_DIR:?}/$1.old"
+    if [ -e "$APP_DIR/$1" ]; then as_hub mv "$APP_DIR/$1" "$APP_DIR/$1.old"; fi
+    as_hub mv "$NEXT_DIR/$1" "$APP_DIR/$1"
+}
+forget_caches() { as_hub find "$APP_DIR/bootstrap/cache" -name '*.php' -delete; }
+
+# the runner of the pipelines runs the old code until it is started again
+start_runner() {
+    [ -f "$RUNNER_UNIT" ] || return 0
+    write_runner_unit
+    pipelines_enabled || return 0
+    svc restart hub-runner || warn "the runner of the pipelines did not start again:  journalctl -u hub-runner -n 50"
+}
+
+FROM=""       # the commit to go back to, once going back is possible
+MIGRATED=0
+FILES_TAKEN=0
+
+# The switch failed: the code, the dependencies, the interface and the database of before
+roll_back() {
+    local why=${LAST_ERROR:-The switch to the new version failed} rel
+    if [ -z "$FROM" ]; then
+        warn "The update stopped while switching to the new version: Hub is in maintenance mode."
+        warn "The details are in $LOG. Fix the cause and run  hub-admin update --force  again."
+        warn "(hub-admin artisan up  lifts maintenance mode, if you would rather have it answer as it is.)"
+        finish_state failed "$why. Hub is in maintenance mode: the details are in $LOG on the server."
+        return 0
+    fi
+
+    say "Putting Hub $(label_of "$FROM") back"
+    # In a shell of its own that stops at the first thing that fails (an  if ( … )  would not)
+    (
+        set -Eeuo pipefail
+        trap - EXIT
+        cd /
+        as_hub git -C "$APP_DIR" reset -q --hard "$FROM"
+        for rel in vendor public/build; do
+            if [ -e "$APP_DIR/$rel.old" ]; then
+                rm -rf "${APP_DIR:?}/$rel"
+                as_hub mv "$APP_DIR/$rel.old" "$APP_DIR/$rel"
+            fi
+        done
+        if [ "$MIGRATED" = 1 ]; then
+            as_hub rm -f "$DATA_DIR/database.sqlite-journal" "$DATA_DIR/database.sqlite-wal" "$DATA_DIR/database.sqlite-shm"
+            as_hub mv -f "$SNAPSHOT" "$DATA_DIR/database.sqlite"
+            as_hub chmod 640 "$DATA_DIR/database.sqlite"
+        fi
+        if [ "$FILES_TAKEN" = 1 ]; then
+            rm -rf "$FILES_DIR"
+            if [ -d "$FILES_DIR.old" ]; then mv "$FILES_DIR.old" "$FILES_DIR"; fi
+        fi
+        forget_caches
+        run artisan package:discover
+        run artisan optimize
+        cmd_configure
+        if ssh_enabled; then configure_ssh || warn "Git over SSH is off until this is fixed:  hub-admin ssh enable"; fi
+        run artisan up
+    )
+    if [ $? -eq 0 ]; then
+        printf '%s\n' "$FROM" >"$BUILT_FILE"
+        start_runner
+        rm -f "$SNAPSHOT"
+        note "✓ Hub $(label_of "$FROM") is back, with its database"
+        report_health
+        plan
+        record_check
+        finish_state failed "$why. The previous version and its database are back."
+    else
+        warn "The previous version could not be put back: Hub is in maintenance mode."
+        warn "The details are in $LOG, and the backup made before the update is the newest in $BACKUP_DIR."
+        finish_state failed "$why, and the previous version could not be put back: Hub is in maintenance mode. The details are in $LOG on the server."
+    fi
+}
+
+update_apply() {
+    local force=0 first=0 auto=0 a newer label from answered=0
     for a in "$@"; do
         case "$a" in
             --force) force=1 ;;
-            --first) first=1 ;;   # used by the installer: there is nothing to back up yet
+            --auto)  auto=1 ;;    # the nightly job
+            --first) first=1 ;;   # the installer: there is nothing to back up yet, and nothing to go back to
+            *)       die "usage: hub-admin update [--force] | check | channel stable|beta | auto on|off | status" ;;
         esac
     done
 
-    lock
+    cd /
+    if [ "$auto" = 1 ]; then lock 3600; else lock; fi
     log_header "update $*"
-    as_hub git -C "$APP_DIR" fetch -q --depth 1 origin "$BRANCH" 2>>"$LOG" \
-        || die "could not fetch branch $BRANCH of $(as_hub git -C "$APP_DIR" remote get-url origin)"
-    target=$(as_hub git -C "$APP_DIR" rev-parse FETCH_HEAD)
-    built=$(cat "$BUILT_FILE" 2>/dev/null || true)
-    if [ "$built" = "$target" ] && [ "$force" = 0 ]; then
-        say "Hub is up to date (${target:0:7})"
+    RUNLOG=$(mktemp)
+    PHASE=check
+    if ! sync_mirror; then
+        state_set checked_at="$(now)" waiting_reason=unreachable
+        die "The repository of Hub is not reachable ($HUB_REPO)."
+    fi
+    if [ "$first" = 1 ]; then plan first; else plan; fi
+    record_check
+
+    if [ "$auto" = 1 ] && [ "${AUTO_UPDATE:-1}" != 1 ]; then
+        say "Automatic updates are off: nothing is installed"
+        rm -f "$RUNLOG"
+        PHASE=""
         return 0
     fi
+    if [ "$AVAILABLE" = false ]; then
+        if [ "$force" = 0 ]; then
+            say "$(why_not)"
+            settle_channel
+            PHASE=""
+            finish_state up-to-date "$(why_not)"
+            return 0
+        fi
+        # nothing newer to force: the installed build is made and installed again
+        if [ "$REASON" != diverged ]; then TARGET=$INSTALLED; TARGET_REF=""; fi
+    fi
+    label=$(label_of "$TARGET")
+    from=$([ -z "$INSTALLED" ] || label_of "$INSTALLED")
 
     # The update is done by the hub-admin of the version being installed, not by the one of the
     # version being left: if they differ, the new one takes over from here.
     if [ "${HUB_ADMIN_REEXEC:-}" != 1 ]; then
         newer=$(mktemp)
-        if as_hub git -C "$APP_DIR" show "$target:installer/hub-admin" >"$newer" 2>/dev/null \
-            && [ -s "$newer" ] && ! cmp -s "$newer" "$SELF"; then
+        if mirror show "$TARGET:installer/hub-admin" >"$newer" 2>>"$LOG" && [ -s "$newer" ] && ! cmp -s "$newer" "$SELF"; then
+            bash -n "$newer" 2>>"$LOG" || die "The hub-admin of $label is damaged."
             install -m 0755 "$newer" "$SELF.new"
             mv -f "$SELF.new" "$SELF"
-            rm -f "$newer"
+            rm -f "$newer" "$RUNLOG"
             HUB_ADMIN_REEXEC=1 exec "$SELF" update "$@"
         fi
         rm -f "$newer"
     fi
 
+    state_set status=running message="Updating Hub${from:+ from $from} to $label" pid:=$$ started_at="$(now)" finished_at:=null \
+        automatic:="$([ "$auto" = 1 ] && echo true || echo false)" forced:="$([ "$force" = 1 ] && echo true || echo false)" log:=[]
+
     if [ "$first" = 0 ]; then
         say "Backup"
-        cmd_backup
+        newer=$(find "$BACKUP_DIR" -maxdepth 1 -name 'hub-*.tar.gz' -mmin -180 2>/dev/null | sort | tail -n1 || true)
+        if [ "$auto" = 1 ] && [ -n "$newer" ]; then
+            note "The one of tonight: $newer"
+        else
+            LAST_ERROR="The backup failed."
+            cmd_backup
+            LAST_ERROR=""
+        fi
     fi
 
-    say "Building Hub ${target:0:7}"
+    say "Building Hub $label"
     note "Aside, in $NEXT_DIR: the Hub that is running is not touched until the build is done."
     PHASE=build
     install -d -o hub -g hub -m 750 "$CACHE_DIR"
     # the caches of Composer and npm were once kept with the data
-    rm -rf "$DATA_DIR/.composer" "$DATA_DIR/.npm" "$DATA_DIR/.cache"
-    rm -rf "$NEXT_DIR"
+    as_hub rm -rf "$DATA_DIR/.composer" "$DATA_DIR/.npm" "$DATA_DIR/.cache"
+    rm -rf "$NEXT_DIR" "$FILES_DIR.old"
     as_hub mkdir "$NEXT_DIR"
-    as_hub git -C "$APP_DIR" archive --format=tar "$target" | as_hub tar -x -C "$NEXT_DIR"
+    if ! as_hub git -C "$APP_DIR" cat-file -e "$TARGET^{commit}" 2>/dev/null; then
+        run as_hub git -C "$APP_DIR" fetch -q --depth 1 "$HUB_REPO" "$TARGET"
+    fi
+    as_hub git -C "$APP_DIR" archive --format=tar "$TARGET" | as_hub tar -x -C "$NEXT_DIR"
+    # a tag put on the wrong commit; a Hub without that file says nothing about itself
+    if is_tag "$TARGET_REF" && [ -f "$NEXT_DIR/VERSION" ] && [ "$(tr -d '[:space:]' <"$NEXT_DIR/VERSION")" != "${TARGET_REF#v}" ]; then
+        die "The release $TARGET_REF calls itself $(head -c 40 "$NEXT_DIR/VERSION" | tr -cd '0-9A-Za-z.-') in its file VERSION"
+    fi
     as_hub cp -p "$APP_DIR/.env" "$NEXT_DIR/.env"
     cd "$NEXT_DIR"
     run as_hub composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
     run as_hub npm ci --no-audit --no-fund
     run as_hub npm run build
     cd /
-    [ -f "$NEXT_DIR/vendor/autoload.php" ] || die "the build left no vendor/"
-    [ -f "$NEXT_DIR/public/build/manifest.json" ] || die "the build left no public/build/"
+    [ -f "$NEXT_DIR/vendor/autoload.php" ] || die "The build left no vendor/"
+    [ -f "$NEXT_DIR/public/build/manifest.json" ] || die "The build left no public/build/"
 
     say "Switching to it"
+    # A server that did not answer before (a certificate that expired, say) is not a reason to go back
+    if [ "$first" = 0 ] && health; then answered=1; fi
     PHASE=switch
-    # from here until the end, what is installed is neither the old version nor the new one
-    rm -f "$BUILT_FILE"
     if [ -f "$APP_DIR/vendor/autoload.php" ]; then
         # A page that needs nothing of the application: it answers while the directories change
         artisan down --render="errors::503" --retry=15 >>"$LOG" 2>&1 || true
     fi
-    as_hub git -C "$APP_DIR" reset -q --hard "$target"
+    # a run that is going at this moment is stopped and marked as failed, to be run again
+    if [ -f "$RUNNER_UNIT" ]; then svc stop hub-runner >>"$LOG" 2>&1 || true; fi
+    if [ "$first" = 0 ] && [ -s "$BUILT_FILE" ] && [ -s "$DATA_DIR/database.sqlite" ]; then
+        rm -f "$SNAPSHOT"
+        # shellcheck disable=SC2016
+        run as_hub sh -c 'umask 077; sqlite3 "$1" ".backup '"'"'$2'"'"'"' sh "$DATA_DIR/database.sqlite" "$SNAPSHOT"
+        FROM=$(as_hub git -C "$APP_DIR" rev-parse HEAD)
+    fi
+    # from here until the end, what is installed is neither the old version nor the new one
+    rm -f "$BUILT_FILE"
+    as_hub git -C "$APP_DIR" reset -q --hard "$TARGET"
     swap_in vendor
     swap_in public/build
-    rm -f "$APP_DIR"/bootstrap/cache/*.php
+    forget_caches
     rm -rf "$NEXT_DIR"
     # A key is made once: a new one would end every session
     grep -q '^APP_KEY=.\+' "$APP_DIR/.env" || run artisan key:generate --force
     run artisan package:discover
+    MIGRATED=1
     run artisan migrate --force
-    ensure_packages
+    ensure_server
     run artisan optimize
+    take_files "$TARGET" || die "The templates of $label could not be read"
     # the configuration of nginx and PHP-FPM of this version; PHP-FPM is reloaded, so it forgets the old code
     cmd_configure
-    # the runner of the pipelines runs the old code until it is started again; a run that is
-    # going at this moment is stopped and marked as failed, to be run again
-    if [ -f "$RUNNER_UNIT" ]; then
-        write_runner_unit
-        if pipelines_enabled; then svc restart hub-runner || warn "the runner of the pipelines did not start again:  journalctl -u hub-runner -n 50"; fi
-    fi
     # the commands of Git over SSH of this version
     if ssh_enabled; then configure_ssh || warn "Git over SSH is off until this is fixed:  hub-admin ssh enable"; fi
+    if [ "$answered" = 1 ]; then probe || die "Hub $label does not answer its health check"; fi
     run artisan up
-    printf '%s\n' "$target" >"$BUILT_FILE"
+    printf '%s\n' "$TARGET" >"$BUILT_FILE"
     PHASE=""
 
-    say "Hub ${target:0:7} is running"
+    rm -rf "$APP_DIR/vendor.old" "$APP_DIR/public/build.old" "$FILES_DIR.old"
+    rm -f "$SNAPSHOT"
+    start_runner
+    settle_channel
+    say "Hub $label is running"
     report_health
+    plan
+    record_check
+    if [ -n "$from" ] && [ "$from" != "$label" ]; then state_set previous="$from"; fi
+    finish_state ok "$(if [ -z "$from" ] || [ "$first" = 1 ]; then echo "Installed $label."; elif [ "$from" = "$label" ]; then echo "Installed $label again."; else echo "Updated from $from to $label."; fi)"
+}
+
+# A server from before the channels: from now on it follows the releases, or its own branch if it was
+# installed from another one
+settle_channel() {
+    [ -z "${UPDATE_CHANNEL:-}" ] || return 0
+    UPDATE_CHANNEL=$([ "$BRANCH" = main ] && echo stable || echo beta)
+    set_conf UPDATE_CHANNEL "$UPDATE_CHANNEL"
+    set_conf AUTO_UPDATE "${AUTO_UPDATE:-1}"
+    note "From now on this server follows the $UPDATE_CHANNEL channel and updates itself every night at $NIGHTLY."
+    note "hub-admin update channel stable|beta  and  hub-admin update auto on|off  change it, and so does the Updates page."
+}
+
+update_check() {
+    lock_free || die "an update is running"
+    if ! sync_mirror; then
+        state_set checked_at="$(now)" waiting_reason=unreachable
+        die "The repository of Hub is not reachable ($HUB_REPO)."
+    fi
+    plan
+    record_check
+}
+
+cmd_update() {
+    local on
+    case "${1:-}" in
+        check)
+            update_check
+            if [ "$AVAILABLE" = true ]; then note "$(label_of "$TARGET") is available:  hub-admin update  installs it."; else note "$(why_not)"; fi ;;
+        status)
+            if [ -s "$STATE" ]; then cat "$STATE"; else echo '{}'; fi ;;
+        channel)
+            [[ "${2:-}" =~ ^(stable|beta)$ ]] || die "usage: hub-admin update channel stable|beta"
+            lock_free || die "an update or a backup is running: try again when it is done"
+            UPDATE_CHANNEL=$2
+            set_conf UPDATE_CHANNEL "$2"
+            state_set channel="$2"
+            note "$([ "$2" = beta ] && echo "Hub follows the branch $BRANCH: every new commit, before it is a release." || echo 'Hub follows the releases.')"
+            update_check
+            if [ "$AVAILABLE" = true ]; then note "$(label_of "$TARGET") is available."; else note "$(why_not)"; fi ;;
+        auto)
+            [[ "${2:-}" =~ ^(on|off)$ ]] || die "usage: hub-admin update auto on|off"
+            on=$([ "$2" = on ] && echo 1 || echo 0)
+            set_conf AUTO_UPDATE "$on"
+            state_set auto:="$([ "$on" = 1 ] && echo true || echo false)"
+            note "$([ "$on" = 1 ] && echo "Hub updates itself every night at $NIGHTLY." || echo 'Hub updates itself only when you ask.')" ;;
+        start)
+            # From the Updates page: in a unit of its own, because the update reloads the PHP-FPM that asked for it
+            [[ "${2:-}" =~ ^(--force)?$ ]] || die "usage: hub-admin update start [--force]"
+            lock_free || die "an update or a backup is running: try again when it is done"
+            state_set status=running message="The update is starting" pid:=null started_at="$(now)" finished_at:=null automatic:=false log:=[]
+            systemd-run --quiet --collect --no-block --unit "hub-update-$(date +%s)" --description "Hub update" \
+                "$SELF" update ${2:+"$2"} || { finish_state failed "The update could not be started (systemd-run)."; exit 1; } ;;
+        *)
+            update_apply "$@" ;;
+    esac
 }
 
 # ------------------------------------------------------------------ status ---
@@ -486,10 +1005,11 @@ cmd_status() {
     esac
     registration=$(grep -E '^HUB_REGISTRATION=' "$APP_DIR/.env" 2>/dev/null | cut -d= -f2 || true)
     if [ -n "$built" ]; then
-        printf '%-14s %s\n' "Hub" "${built:0:7}, from branch $BRANCH"
+        printf '%-14s %s\n' "Hub" "$(label_of "$built")"
     else
         printf '%-14s %s\n' "Hub" "the last update did not finish: run  hub-admin update"
     fi
+    printf '%-14s %s\n' "Updates" "$(update_summary)"
     printf '%-14s %s (%s)\n' "Address" "$APP_URL" "$answer"
     if [ "$HTTP_ONLY" = 1 ]; then
         printf '%-14s %s\n' "Certificate" "none: set up for plain HTTP"
@@ -521,6 +1041,7 @@ cmd_status() {
     else
         printf '%-14s %s\n' "Backups" "none yet: one is made every night, or now with  hub-admin backup"
     fi
+    printf '%-14s %s\n' "Elsewhere" "$(artisan hub:backup --status 2>/dev/null || echo 'unknown')"
 }
 
 # --------------------------------------------------------------------- ssh ---
@@ -550,7 +1071,7 @@ configure_ssh() {
 
     install -d -o root -g root -m 755 "$SSH_LIB" || return 1
     for f in keys serve run; do
-        render "$APP_DIR/installer/ssh/$f" "$SSH_LIB/ssh-$f.new" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR"
+        render "$(installer_files)/ssh/$f" "$SSH_LIB/ssh-$f.new" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR"
         chmod 755 "$SSH_LIB/ssh-$f.new" && mv -f "$SSH_LIB/ssh-$f.new" "$SSH_LIB/ssh-$f" || return 1
     done
 
@@ -563,7 +1084,7 @@ configure_ssh() {
 
     rm -f "$SSHD_CONF.previous"
     if [ -f "$SSHD_CONF" ]; then cp -p "$SSHD_CONF" "$SSHD_CONF.previous"; fi
-    render "$APP_DIR/installer/templates/sshd.conf.tpl" "$SSHD_CONF" SSH_USER="$SSH_USER"
+    render "$(installer_files)/templates/sshd.conf.tpl" "$SSHD_CONF" SSH_USER="$SSH_USER"
     chmod 644 "$SSHD_CONF"
     install -d -m 755 /run/sshd
     if ! sshd -t >>"$LOG" 2>&1; then
@@ -618,7 +1139,7 @@ cmd_ssh() {
 # --------------------------------------------------------------- pipelines ---
 
 write_runner_unit() {
-    render "$APP_DIR/installer/templates/hub-runner.service.tpl" "$RUNNER_UNIT" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR" CACHE_DIR="$CACHE_DIR"
+    render "$(installer_files)/templates/hub-runner.service.tpl" "$RUNNER_UNIT" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR" CACHE_DIR="$CACHE_DIR"
     chmod 644 "$RUNNER_UNIT"
     svc daemon-reload
 }
@@ -695,7 +1216,8 @@ cmd_pipelines() {
 }
 
 cmd_uninstall() {
-    local script="$APP_DIR/installer/uninstall.sh" copy
+    local script copy
+    script="$(installer_files)/uninstall.sh"
     [ -f "$script" ] || die "$script is missing. Get it: wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/$BRANCH/installer/uninstall.sh | sudo bash"
     # it removes the directory it is in: run a copy
     copy=$(mktemp /tmp/hub-uninstall.XXXXXX)
@@ -707,7 +1229,7 @@ cmd_uninstall() {
 case "${1:-help}" in
     update)      shift; cmd_update "$@" ;;
     backup)      shift; cmd_backup "$@" ;;
-    ensure-packages) ensure_packages ;;
+    ensure-server) ensure_server ;;
     restore)     shift; cmd_restore "$@" ;;
     user)        artisan hub:make-user ;;
     password)    [ -n "${2:-}" ] || die "usage: hub-admin password EMAIL"; artisan hub:reset-password "$2" ;;

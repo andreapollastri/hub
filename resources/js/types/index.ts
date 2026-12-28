@@ -19,6 +19,8 @@ export interface NavItem {
     url: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** What needs a look there, for the mark beside the name. */
+    alert?: string;
 }
 
 export interface SharedData {
@@ -26,6 +28,8 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     has_ssh_keys: boolean;
+    /** For administrators: a destination of the backups fails, or got none for days. */
+    backups_in_trouble: boolean;
     /** An access token that was just made: only this page can show it. */
     new_token: string | null;
     [key: string]: unknown;

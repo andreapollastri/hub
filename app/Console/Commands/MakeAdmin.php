@@ -13,7 +13,7 @@ class MakeAdmin extends Command
         {email? : The address of the account. Lists the administrators when omitted}
         {--revoke : Take the right away instead of giving it}';
 
-    protected $description = 'Make an account an administrator: it may change the rules of the package registry';
+    protected $description = 'Make an account an administrator: it may change the rules of the package registry and look after the server';
 
     public function handle(AuditLog $audit): int
     {

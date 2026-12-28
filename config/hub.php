@@ -116,6 +116,37 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The server
+    |--------------------------------------------------------------------------
+    |
+    | On a server installed by installer/install.sh, hub-admin updates Hub. The
+    | Updates page asks it through sudo and reads what it knows from the file.
+    | Where they are missing, the page says that Hub was installed by hand.
+    |
+    */
+
+    'server' => [
+        'admin' => env('HUB_ADMIN_COMMAND', '/usr/local/bin/hub-admin'),
+        'update_state' => env('HUB_UPDATE_STATE', '/var/lib/hub-update/state.json'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Backups
+    |--------------------------------------------------------------------------
+    |
+    | Where they go is set on the Backups page. This is the directory where the
+    | zips are made and opened, one at a time: it needs room for twice the
+    | largest repository.
+    |
+    */
+
+    'backups' => [
+        'path' => env('HUB_BACKUPS_PATH', storage_path('app/backups')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Webhooks
     |--------------------------------------------------------------------------
     |
