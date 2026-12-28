@@ -49,7 +49,7 @@
     },
     {
         "slug": "git",
-        "title": "Git over HTTPS",
+        "title": "Clone and push",
         "kicker": "Docs · Using Hub",
         "path": "/docs/git/"
     },
@@ -58,6 +58,12 @@
         "title": "Access tokens",
         "kicker": "Docs · Using Hub",
         "path": "/docs/tokens/"
+    },
+    {
+        "slug": "api",
+        "title": "API and webhooks",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/api/"
     },
     {
         "slug": "code",

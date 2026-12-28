@@ -24,14 +24,14 @@ class SecurityController extends Controller
     public function show(Request $request, TwoFactor $twoFactor, Sessions $sessions): Response
     {
         $user = $request->user();
-        $pending = $user->two_factor_secret !== null && ! $user->hasTwoFactor();
+        $pending = $user->hasTwoFactor() ? null : $twoFactor->key($user);
 
         return Inertia::render('settings/security', [
             'two_factor' => [
                 'enabled' => $user->hasTwoFactor(),
                 'recovery_codes_left' => count($user->two_factor_recovery_codes ?? []),
                 // Only while the app is being set up: afterwards the key is never shown again
-                'setup' => $pending ? ['qr' => $twoFactor->qrCode($user), 'key' => $user->two_factor_secret] : null,
+                'setup' => $pending === null ? null : ['qr' => $twoFactor->qrCode($user), 'key' => $pending],
             ],
             // Shown once: only their hashes are stored
             'recovery_codes' => $request->session()->get('recovery_codes'),

@@ -9,6 +9,7 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
@@ -41,12 +42,26 @@ final class TwoFactor
     }
 
     /**
+     * The key shared with the app. Null when there is none, and when a backup
+     * came back on a server with another APP_KEY: the recovery codes still
+     * work there, and hub:reset-two-factor does the rest.
+     */
+    public function key(User $user): ?string
+    {
+        try {
+            return $user->two_factor_secret;
+        } catch (DecryptException) {
+            return null;
+        }
+    }
+
+    /**
      * What the app reads with the camera: a drawing, made here.
      */
     public function qrCode(User $user): string
     {
         $name = parse_url((string) config('app.url'), PHP_URL_HOST) ?: config('app.name');
-        $url = $this->totp->getQRCodeUrl($name, $user->email, (string) $user->two_factor_secret);
+        $url = $this->totp->getQRCodeUrl($name, $user->email, (string) $this->key($user));
         $svg = (new Writer(new ImageRenderer(new RendererStyle(200, 2), new SvgImageBackEnd)))->writeString($url);
 
         return trim(substr($svg, (int) strpos($svg, '<svg')));
@@ -59,7 +74,7 @@ final class TwoFactor
      */
     public function confirm(User $user, string $code): ?array
     {
-        if ($user->two_factor_secret === null || $user->hasTwoFactor() || ! $this->matches($user, $code)) {
+        if ($user->hasTwoFactor() || ! $this->matches($user, $code)) {
             return null;
         }
 
@@ -107,12 +122,14 @@ final class TwoFactor
     {
         $code = preg_replace('/\s+/', '', $code);
 
-        if (preg_match('/^\d{6}$/', (string) $code) !== 1) {
+        $key = $this->key($user);
+
+        if ($key === null || preg_match('/^\d{6}$/', (string) $code) !== 1) {
             return false;
         }
 
         // The half minute before and the one after are accepted too: clocks drift.
-        $step = $this->totp->verifyKeyNewer((string) $user->two_factor_secret, $code, $user->two_factor_last_used ?? 0, 1);
+        $step = $this->totp->verifyKeyNewer($key, $code, $user->two_factor_last_used ?? 0, 1);
 
         if ($step === false) {
             return false;

@@ -5,20 +5,23 @@ Hub is being built in the open, one block at a time. This page is the plain list
 ## Built
 
 - **Accounts**: registration, sign-in, password reset, profile, light and dark
+- **Two-factor authentication** with recovery codes, **passkeys**, and the list of the browsers one is signed in with
 - **Projects** with four roles: owner, maintainer, developer, reporter
 - **Repositories** created from the browser, stored as bare Git repositories on your server
-- **Git over HTTPS** with personal access tokens, hashed and with an expiration
+- **Git over HTTPS** with personal access tokens: hashed, with an expiration, and with a level (read only, Git, Git and API)
+- **Git over SSH** with keys
 - **Code browser** with syntax highlighting and the last commit of every entry
 - **ZIP downloads** of any branch, tag or commit
 - **Web editor** with commits to the current branch or to a new one
 - **Pipelines** from a `.hub.yml` in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
+- **An [API](api.md)** for projects, repositories, branches, commits and pipelines, and **signed webhooks** at every push
+- **A [security log](security.md#the-security-log)** of accounts, projects and code, for each person, each project and the server, with a retention period
 
 All of it is covered by tests, the Git transport and the pipelines included.
 
 ## Next: the rest of the core
 
-- Git over SSH, with keys
 - Members: invitations, a screen for roles, and registration that can be closed
 - Renaming and deleting projects and repositories
 - Protected branches
@@ -54,15 +57,15 @@ Known vulnerabilities in dependencies, secrets left in the code and risky patter
 
 ![Design preview of the security page: advisories by severity, with the package and the fixed version](img/shots/preview-security-1080.webp)
 
-#### GitHub sync, webhooks, tokens and the API
+#### GitHub sync
 
-A mirror towards GitHub, to keep open-source projects there while working here. Signed webhooks, tokens limited to a repository or to reading, and an API for everything the interface does.
+A mirror towards GitHub, to keep open-source projects there while working here. Tokens limited to a repository will come with it.
 
-#### Audit log, backups and notifications
+#### Backups and notifications
 
-An audit log kept the way the GDPR asks, with a retention period. Encrypted backups to S3 and SFTP. Notifications by email.
+Encrypted backups to S3 and SFTP. Notifications by email.
 
-![Design preview of the audit log: who did what, when and from where, with retention and integrity](img/shots/preview-audit-1080.webp)
+![Design preview of the backups: where they go, how often, and the last ones made](img/shots/preview-backups-1080.webp)
 
 ## The design preview
 

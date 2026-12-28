@@ -14,8 +14,11 @@
 declare(strict_types=1);
 
 use App\Enums\PipelineStatus;
+use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
+use App\Enums\TokenAccess;
 use App\Models\AccessToken;
+use App\Models\AuditEvent;
 use App\Models\PipelineRun;
 use App\Models\Project;
 use App\Models\Secret;
@@ -368,8 +371,38 @@ $run('hotfix/vat-rounding', $andrea, 'push', 25, 'passed', ['build' => 38, 'test
 
 [$laptop] = AccessToken::issue($andrea, 'MacBook Pro', null);
 $laptop->forceFill(['last_used_at' => now()->subMinutes(26), 'created_at' => now()->subDays(40)])->save();
-[$script] = AccessToken::issue($andrea, 'Release script', now()->addDays(71));
+[$script] = AccessToken::issue($andrea, 'Release script', now()->addDays(71), TokenAccess::Read);
 $script->forceFill(['last_used_at' => now()->subDays(2), 'created_at' => now()->subDays(19)])->save();
+
+// ------------------------------------------------------------------ a webhook, a passkey, and what the security log says
+
+$shopApi = PipelineRun::query()->firstOrFail()->repository;
+$shop = $shopApi->project;
+$webhook = $shopApi->webhooks()->make(['url' => 'https://deploy.example.com/hooks/hub', 'secret' => 'a-secret-of-the-demo', 'branch' => 'main']);
+$webhook->createdBy()->associate($andrea);
+$webhook->forceFill(['last_delivered_at' => now()->subMinutes(189), 'last_status' => 200, 'created_at' => now()->subDays(12)])->save();
+$passkey = $andrea->passkeys()->create(['name' => 'MacBook Pro', 'credential_id' => 'demo', 'credential' => []]);
+$passkey->forceFill(['last_used_at' => now()->subHours(3), 'created_at' => now()->subDays(12)])->save();
+
+AuditEvent::query()->delete();
+$mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36';
+$linux = 'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0';
+foreach ([
+    [$andrea, AuditAction::MemberAdded, null, 'Elena Greco: reporter', 'browser', '192.0.2.14', $mac, 9 * 1440],
+    [$andrea, AuditAction::SecretSet, null, 'STRIPE_KEY', 'browser', '192.0.2.14', $mac, 4 * 1440],
+    [$marco, AuditAction::Fetched, $shopApi, null, 'ssh', '198.51.100.23', null, 2 * 1440 + 40],
+    [$marco, AuditAction::Pushed, $shopApi, 'main', 'ssh', '198.51.100.23', null, 2 * 1440],
+    [$elena, AuditAction::Downloaded, $shopApi, 'main', 'browser', '203.0.113.80', $linux, 1440],
+    [$sara, AuditAction::Pushed, $shopApi, 'main', 'https', '203.0.113.7', 'git/2.52.0', 189],
+    [$marco, AuditAction::Pushed, $shopApi, 'develop', 'ssh', '198.51.100.23', null, 74],
+    [$sara, AuditAction::ForcePushed, $shopApi, 'feature/partial-refunds', 'https', '203.0.113.7', 'git/2.52.0', 39],
+    [$andrea, AuditAction::Pushed, $shopApi, 'hotfix/vat-rounding', 'browser', '192.0.2.14', $mac, 25],
+] as [$who, $action, $on, $subject, $door, $ip, $agent, $ago]) {
+    AuditEvent::create([
+        'user_id' => $who->id, 'actor' => $who->name, 'action' => $action, 'project_id' => $shop->id, 'repository_id' => $on?->id,
+        'subject' => $subject, 'door' => $door, 'ip' => $ip, 'agent' => $agent, 'created_at' => now()->subMinutes($ago),
+    ]);
+}
 
 (new Process(['rm', '-rf', $work]))->run();
 echo "Demo ready: sign in as andrea@example.com with the password \"password\".\n";

@@ -1,12 +1,13 @@
 <?php
 
 $faq = [
-    ['Is Hub ready for my team?', 'Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no SSH, no protected branches, and members are added from the command line. Read the <a href="/docs/roadmap/">roadmap</a> and the <a href="/docs/security/#known-gaps">known gaps</a>, then decide.'],
+    ['Is Hub ready for my team?', 'Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS and SSH, two-factor sign-in, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no protected branches, and members are added from the command line. Read the <a href="/docs/roadmap/">roadmap</a> and the <a href="/docs/security/#known-gaps">known gaps</a>, then decide.'],
     ['How do I install it?', 'One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called <code>hub-admin</code> updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. <a href="/docs/installation/">The installation guide</a> has the details.'],
     ['Is Hub free?', 'Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.'],
     ['How is it different from Gitea, Forgejo or GitLab?', 'They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: <a href="/docs/pipelines/">pipelines made for PHP</a>, which it has, and Composer packages and deploys with <a href="/docs/cipi/">Cipi</a>, which are planned and not built.'],
     ['Where is my code stored?', 'In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: <a href="/docs/how-it-works/">how it works</a>.'],
-    ['How do people sign in to Git?', 'With a personal access token as the password, over HTTPS. A token is shown once, stored as a SHA-256 hash, can expire and can be revoked. Git over SSH with keys is next on the roadmap. <a href="/docs/git/">Git over HTTPS</a>.'],
+    ['How do people sign in to Git?', 'With an SSH key, or over HTTPS with a personal access token as the password: never with the password of the account. The <strong>Clone</strong> button of a repository walks through both, and makes the token on the spot. <a href="/docs/git/">Clone and push</a>.'],
+    ['Can it ask for more than a password?', 'Yes. Each person can turn on a code from an authenticator app, with recovery codes, or add passkeys, and one setting asks everybody for one of the two. A security log says who signed in, pushed, cloned or made a token, when and from where. <a href="/docs/security/">Security</a> has the details.'],
     ['Will my GitHub Actions workflows run on it?', 'No, by design. Hub has pipelines of its own, for PHP only: a <code>.hub.yml</code> file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. <a href="/docs/pipelines/">Pipelines</a> has the format.'],
     ['Can I keep my open-source projects on GitHub?', 'Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.'],
     ['What do I back up?', 'Two things: the database and the directory of the repositories. The installer makes an archive of both every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/production/#backups">Production</a> says why to copy them elsewhere. Encrypted backups to S3 and SFTP, made by Hub itself, are planned.'],
@@ -16,7 +17,7 @@ return [
     'path' => '/',
     'title' => 'Hub — Your code, on your server',
     'seo_title' => 'Hub — A private, self-hosted Git platform for PHP teams',
-    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, and pipelines for PHP that run in Docker on your server. Pull requests, a Composer registry and deploys with Cipi are on the roadmap.',
+    'description' => 'Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS and SSH, two-factor sign-in and passkeys, a security log, a code browser with syntax highlighting, ZIP downloads, a web editor, an API with signed webhooks, and pipelines for PHP that run in Docker on your server. Pull requests, a Composer registry and deploys with Cipi are on the roadmap.',
     'layout' => 'home',
     'og' => ['title' => 'Your code. {On your server.}', 'kicker' => 'A private Git platform for PHP teams'],
     'faq' => $faq,
@@ -24,9 +25,9 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/roadmap/"><b>Preview</b><span>Projects, Git over HTTPS, code browser, web editor and pipelines work today</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/roadmap/"><b>Preview</b><span>Git over HTTPS and SSH, passkeys, a security log, an API and pipelines work today</span><?= icon('arrow') ?></a>
     <h1>Your code.<span class="line2"><span class="mark draw">On your server.</span></span></h1>
-    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS with hashed access tokens</strong>, a code browser, a web editor and <strong>pipelines for PHP</strong> today. Pull requests, a Composer registry and zero-downtime deploys with Cipi are on the way.</p>
+    <p class="lede">Hub is <strong>a private Git platform for PHP teams</strong>, on a server you own: <strong>projects with roles</strong>, repositories over <strong>HTTPS and SSH</strong>, <strong>passkeys and a security log</strong>, a code browser, a web editor and <strong>pipelines for PHP</strong> today. Pull requests, a Composer registry and zero-downtime deploys with Cipi are on the way.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="/docs/installation/">Install Hub <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>
@@ -106,26 +107,24 @@ return [
   <div class="wrap">
     <div class="feature flip">
       <div class="feature-text reveal">
-        <span class="eyebrow">02 — Git over HTTPS</span>
+        <span class="eyebrow">02 — Git over HTTPS and SSH</span>
         <h2>Standard Git, at your own address</h2>
-        <p>Clone, fetch and push with the Git you already use. Hub checks the access token and the role, then lets <code>git http-backend</code>, the server that ships with Git, do the rest: the protocol is Git's own, so every client and every IDE works.</p>
+        <p>Clone, fetch and push with the Git you already use, with an SSH key or with an access token. Hub checks who you are and your role, then lets Git's own server do the rest: the protocol is Git's, so every client and every IDE works.</p>
         <ul class="ticks">
-          <li>Tokens shown once, stored as <strong>SHA-256 hashes</strong></li>
-          <li>An expiration of 7, 30, 90 or 365 days, or none</li>
+          <li>A <strong>Clone</strong> button that walks you through it, and makes the token on the spot</li>
+          <li>Tokens that only read, that push, or that open the <a href="/docs/api/">API</a>, stored as <strong>SHA-256 hashes</strong></li>
           <li>Revoked in one click, with the date of the last use</li>
         </ul>
-        <a class="more" href="/docs/git/">Git over HTTPS <?= icon('arrow') ?></a>
+        <a class="more" href="/docs/git/">Clone and push <?= icon('arrow') ?></a>
       </div>
       <div class="feature-media reveal">
         <?= term([
-            ['c' => 'git clone https://hub.example.com/git/acme-shop/shop-api.git'],
+            ['c' => 'git clone git@hub.example.com:acme-shop/shop-api.git'],
             ['o' => "Cloning into 'shop-api'…", 'd' => 300],
-            ['ask' => "Username for 'https://hub.example.com':", 'a' => 'andrea'],
-            ['ask' => "Password for 'https://andrea@hub.example.com':", 'a' => '••••••••••••'],
             ['o' => [['Receiving objects: 100% (41/41)', 'dim'], [' done.', 'ok']], 'd' => 500],
             ['wait' => 400],
             ['c' => 'cd shop-api && git push origin fix/unpaid-refunds'],
-            ['o' => [['To https://hub.example.com/git/acme-shop/shop-api.git', 'dim']], 'd' => 500],
+            ['o' => [['To hub.example.com:acme-shop/shop-api.git', 'dim']], 'd' => 500],
             ['o' => [[' * [new branch]      ', 'ok'], 'fix/unpaid-refunds -> fix/unpaid-refunds'], 'd' => 200],
         ], ['title' => 'laptop — clone and push', 'prompt' => '~$']) ?>
       </div>
@@ -211,7 +210,9 @@ return [
         ['file', 'File', 'A file with line numbers and syntax highlighting, and the Edit button for whoever may write.'],
         ['editor', 'Editor', 'The web editor: the file, its changes, and the commit form under it.'],
         ['pipeline-failed', 'Pipeline', 'A run that failed: the stage, the step, its exit code and what it printed.'],
-        ['token-new', 'Tokens', 'A new access token, shown once, and the ones that exist with their last use.'],
+        ['clone', 'Clone', 'HTTPS or SSH, each with its steps in order, and a token made on the spot.'],
+        ['security', 'Security', 'The second factor, the passkeys, and the browsers you are signed in with.'],
+        ['audit', 'Security log', 'Who did what in a project, when, from where and through which door.'],
         ['code-dark', 'Dark', 'Light, dark, or the system’s.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="The interface" data-tabs>
@@ -238,7 +239,7 @@ return [
         ['preview-deployments', 'Deploys with Cipi', 'Zero-downtime releases on your own servers as the last stage of a pipeline, with gates, approvals and a way back.'],
         ['preview-packages', 'Composer registry', 'Your private packages served to Composer from your server, with a mirror of the public ones.'],
         ['preview-security', 'Security scans', 'Known vulnerabilities, secrets and risky code found on every push with Checkpoint.'],
-        ['preview-audit', 'Audit log', 'Who did what, when and from where, kept the way the GDPR asks.'],
+        ['preview-backups', 'Backups elsewhere', 'Encrypted copies to S3 and SFTP, made by Hub itself.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="What is planned" data-tabs>
       <?php foreach ($plan as $i => [$n, $label]): ?><button type="button" role="tab" id="tab-<?= $n ?>" aria-controls="panel-<?= $n ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" tabindex="<?= $i === 0 ? '0' : '-1' ?>"><?= e($label) ?></button><?php endforeach ?>
@@ -255,19 +256,20 @@ return [
 
 <?= mk_trust(['Security · GDPR · ownership', 'Your code never has to<br>leave the building.', 'A Git platform sees everything: the code, who wrote it, who read it and from where. A hosted one keeps all of that on its servers. Hub keeps it in a directory and a database on yours, under your rules.'], [
     ['server', 'You own the code', 'Repositories are plain bare Git repositories on your disk, and the rest is one database. No vendor in between, and nothing to export on the day you leave.', ['Self-hosted and open source', 'No seats, no plan to outgrow', 'Leaving is a git clone']],
-    ['scale', 'GDPR, the short way', 'You run it, so the data goes to nobody but the server you chose: Hub adds no vendor to sign an agreement with. What it holds about a person fits in one table of the docs.', ['No telemetry, nothing loaded from other servers', 'A name, an email address, sessions and tokens', 'Deleting an account removes its roles and tokens']],
-    ['shield', 'Careful by default', 'Permissions are checked on every request, from the browser and from Git alike, and Git never runs through a shell.', ['Tokens shown once, hashed at rest', 'Outsiders cannot tell a project exists', 'Branch names and paths checked before Git sees them', 'A commit from the browser never overwrites a push']],
+    ['scale', 'GDPR, the short way', 'You run it, so the data goes to nobody but the server you chose: Hub adds no vendor to sign an agreement with. What it holds about a person fits in one table of the docs.', ['No telemetry, nothing loaded from other servers', 'A name, an email address, sessions, keys and a log with an expiry date', 'Deleting an account removes its roles and tokens']],
+    ['shield', 'Careful by default', 'Permissions are checked on every request, from the browser and from Git alike, and Git never runs through a shell.', ['A second factor or a passkey, for one person or for everybody', 'Tokens shown once, hashed at rest', 'Outsiders cannot tell a project exists', 'Who signed in, pushed or cloned is written down', 'A commit from the browser never overwrites a push']],
 ], 'whose-code') ?>
 
 <?= mk_audiences(['Built for', 'One Git server,<br>four ways to use it', 'From three developers to the repositories of every customer: Hub has no seats, no price per user and no plan to outgrow.'], [
-    ['code', 'Developers', 'Push, browse, and fix a line from the browser, with the Git and the IDE you already use.', ['Plain Git over HTTPS', 'Highlighting for PHP, Twig, YAML, SQL', 'A new branch from the web editor']],
+    ['code', 'Developers', 'Push, browse, and fix a line from the browser, with the Git and the IDE you already use.', ['Plain Git over HTTPS or SSH', 'Highlighting for PHP, Twig, YAML, SQL', 'A new branch from the web editor']],
     ['building', 'Agencies', 'One project per client, and each person only in the projects they work on.', ['A role per person, per project', 'A client as reporter: reads, cannot push', 'Other clients’ projects do not exist for them']],
     ['cloud', 'Hosting providers', 'Offer private Git next to the servers you already run, on your own infrastructure.', ['One Laravel application per team', 'SQLite by default, nothing else to operate', 'Repositories in a directory you choose']],
-    ['server', 'Sysadmins', 'Nothing exotic to keep alive: PHP, Git, and two things to back up.', ['Git’s own http-backend does the transport', 'A database and a directory hold everything', 'Three settings in .env']],
+    ['server', 'Sysadmins', 'Nothing exotic to keep alive: PHP, Git, and two things to back up.', ['Git’s own http-backend does the transport', 'A database and a directory hold everything', 'A handful of settings in .env']],
 ]) ?>
 
 <?= mk_family(['Works with', 'Made to sit next to<br>the tools you host yourself', 'Hub speaks standard Git, and its pipelines run Checkpoint. The other connectors to the family are designed, and labelled here for what they are.'], [
-    ['Any Git client', '/docs/git/', 'Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.', 'Git over HTTPS'],
+    ['Any Git client', '/docs/git/', 'Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS or SSH works.', 'Clone and push'],
+    ['Studio', '/docs/api/', 'Today: Studio, where AI agents work on your projects, clones from Hub, opens repositories in it and is told about every push, with a token of the level <em>Git and API</em>.', 'API and webhooks'],
     ['Cipi', '/docs/cipi/', 'Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.', 'The design of the integration'],
     ['Checkpoint', '/docs/pipelines/#steps', 'Today: the <code>checkpoint</code> step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub\'s own, with the findings of every repository over time.', 'The steps of a pipeline'],
 ]) ?>
@@ -280,11 +282,11 @@ return [
     </div>
     <div class="connectors">
       <?php foreach ([
-          ['/docs/tokens/', 'key', 'Access tokens', 'Shown once, hashed, with an expiration'],
+          ['/docs/tokens/', 'key', 'Access tokens', 'What each level opens, expiration, revoking'],
           ['/docs/projects/', 'users', 'Four roles', 'Reporter, developer, maintainer, owner'],
           ['/docs/code/', 'archive', 'ZIP downloads', 'Any branch, tag or commit'],
           ['/docs/repositories/', 'branch', 'Repositories', 'Names, the first README, the default branch'],
-          ['/docs/configuration/', 'layers', 'Configuration', 'Three settings of its own in .env'],
+          ['/docs/configuration/', 'layers', 'Configuration', 'The settings of its own in .env'],
           ['/docs/production/', 'server', 'Production', 'nginx, large pushes, backups'],
           ['/docs/security/', 'shield', 'Security', 'What is protected, and the known gaps'],
           ['/docs/roadmap/', 'rocket', 'Roadmap', 'What is built, and what comes next'],

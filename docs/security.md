@@ -4,29 +4,82 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. What goes out is what you ask for: the email of a password reset, through the mailer you configure, and the [webhooks](api.md#webhooks) somebody added to a repository. A webhook carries the names of a branch, a commit and its author, never the code and never an email address.
 
 ## Accounts
 
 - Passwords are hashed with bcrypt and never stored or logged in clear.
 - Five wrong passwords for the same email address from the same IP address lock the sign-in for a minute.
 - Password resets go by email, with a link that expires.
-- Sessions are kept in the database, and signing out ends them. A password set from the server (`hub-admin password`) ends every session of that account.
+- Sessions are kept in the database, and signing out ends them. **Settings › Security** lists the browsers you are signed in with and signs out the others. A new password does it too, whether you change it, reset it by email or have it set from the server.
+- Pages that can open an account or the code to others (tokens, SSH keys, the second factor, a new email address) ask for the password again when it was typed more than three hours ago, or for a passkey.
 - On a server made by the installer, nothing is served over plain HTTP: until the certificate is there Hub answers nobody, and afterwards HTTP only redirects to HTTPS.
 
-There is no second factor yet, and no single sign-on.
+### The second factor
+
+**Settings › Security** turns on a code after the password: six digits from an authenticator app (TOTP). It counts from the moment you type the first code, so a phone that did not read the QR code locks nobody out.
+
+![The Security page of a person: the authenticator app, the passkeys, and the browsers they are signed in with](img/shots/security-1080.webp)
+
+- A code lasts half a minute and works once. Five wrong ones lock the sign-in of that account for a minute, wherever they come from.
+- Ten recovery codes, shown once, open the account in place of the phone. Each one works once, and only their hashes are stored.
+- The key shared with the app is stored encrypted with the `APP_KEY` of the installation, and never shown again.
+
+### Passkeys
+
+A fingerprint, a face or a security key in place of the password and the code. The key stays on the device, Hub keeps the public half, and a site that only looks like Hub cannot ask for it. Passkeys need HTTPS, and they belong to the domain of `APP_URL`: on another domain they have to be made again.
+
+### For everybody
+
+`HUB_REQUIRE_TWO_FACTOR=true` asks every account for one of the two. Whoever has neither can still sign in, and finds only the page where to add one. Tokens and SSH keys go on working, so nobody's deploy stops.
+
+Somebody who lost the phone, the codes and the passkeys is let in from the server, with `sudo hub-admin reset-two-factor EMAIL`: the password alone opens the account again until they add another.
+
+There is no single sign-on yet.
 
 ## Access tokens
 
 - A token is 40 random characters after the `hub_pat_` prefix. It is shown once.
 - Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 - A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-- Tokens work for Git only. They do not sign in to the web interface.
+- A token has one of three levels: *Read only* clones and fetches, *Git* also pushes, *Git and API* also opens the [API](api.md). None of them signs in to the web interface.
 - The list of your tokens says when each one was last used.
+
+## SSH keys
+
+- Hub stores the public half of a key, which opens nothing by itself.
+- A key runs one command, Hub's own. No shell, no file copy, no tunnel, whatever the client asks for: sshd enforces it, not Hub.
+- The rules are in a file of their own (`/etc/ssh/sshd_config.d/60-hub.conf`) and apply to the user `git` only. How you sign in to the server does not change.
+- That user owns nothing. It may do one thing as the user of Hub, through one `sudo` rule: start the command that checks the key and the role.
+- RSA keys under 2048 bits and DSA keys are refused, and one key belongs to one person.
 
 ## Permissions
 
 Every request, from the browser and from Git alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets *not found* for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+
+## The security log
+
+Hub writes down who did what, when, from which address and through which door: the browser, the API, Git over HTTPS, Git over SSH, or the server.
+
+- **Accounts**: sign-ins and the way they were made, the ones that failed, passwords, the second factor, passkeys, tokens, SSH keys.
+- **Projects**: members and their roles, new repositories, secrets, webhooks.
+- **Code**: pushes with the commits they moved, clones and fetches (one line an hour for each person, repository and door), downloads. A push that took commits away, a force-push or a deleted branch, is told apart: the old commit is in its line, so it can be found again.
+
+![The security log of a project: a push, a force-push told apart, a download, each with the person, the door and the address](img/shots/audit-1080.webp)
+
+| Who | Sees | Where |
+| --- | --- | --- |
+| Everybody | What was done with their own account | **Settings › Activity** |
+| The owners of a project | What happened in it | **Security log** on the page of the project, also as a CSV file |
+| Whoever looks after the server | Everything | `sudo hub-admin audit`, with `--person`, `--project`, `--action`, `--days`, and `--json` for another program |
+
+A line never holds a secret: a token, a key or a secret is there with its name, a webhook with its host. Nothing in Hub changes a line or deletes one by hand. Lines go away by themselves after a year, or after the days in `HUB_AUDIT_DAYS`. Whoever has root on the server can change the database, so for a log that must stand against them, send the lines of `hub-admin audit --json` somewhere else.
+
+## Webhooks and the API
+
+- The body of a webhook is signed with a secret of its own, stored encrypted and never shown again.
+- Hub does not deliver to its own machine or to link-local addresses, where a cloud keeps the credentials of a server, unless `HUB_WEBHOOKS_ALLOW_LOCAL` says so. The address is checked at every delivery, and redirects are not followed.
+- The API asks every request for a token of the level *Git and API*, checks the same roles as the browser, and takes 300 requests a minute from each person.
 
 ## How Hub runs Git
 
@@ -60,21 +113,25 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | Name, email address, password hash | The database | The account is deleted |
 | Sessions, with IP address and browser | The database | They expire, or the person signs out |
 | Access tokens: name, hash, last use | The database | Revoked, or the account is deleted |
+| SSH keys and passkeys: name, public key, last use | The database | Deleted, or the account is deleted |
+| The key of the authenticator app (encrypted) and the hashes of the recovery codes | The database | The second factor is turned off, or the account is deleted |
+| The security log: name, action, IP address, browser | The database | A year, or `HUB_AUDIT_DAYS` |
 | Membership and role in each project | The database | The account is deleted |
 | Name and email address in commits | The repositories | For as long as the history exists |
 | Who started a pipeline, and the author of its commit | The database | The repository is deleted |
 
-A person deletes their own account under **Settings › Profile**. Their memberships and tokens go with it. Their commits stay as they are, as in every Git history.
+A person deletes their own account under **Settings › Profile**. Their memberships, tokens and keys go with it. Their commits stay as they are, as in every Git history, and so do their lines in the security log, with their name, until they are old enough: that is what a log is for. Choose the days with that in mind.
 
-An audit log with a retention period, exports for access requests and erasure are on the [roadmap](roadmap.md). They do not exist yet.
+Exports for access requests and erasure are on the [roadmap](roadmap.md). They do not exist yet.
 
 ## Known gaps
 
 - **Registration is open unless you close it.** The installer closes it (accounts are then made with `hub-admin user`) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [Production](production.md#who-can-register).
-- **No second factor**, no passkeys, no single sign-on.
-- **Tokens are not scoped.** A token can do with Git everything its owner can.
+- **No single sign-on.**
+- **Tokens are not limited to a repository.** A token has a level, and within it reaches every project its owner is a member of.
+- **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **No protected branches.** A developer can push or commit to any branch, `main` included, and can force-push.
-- **No audit log.** Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret: only the last change is kept.
+- **Pages that were only looked at are not in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser.
 - **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 - **No screen for members.** Roles are given from the command line: see [Projects and roles](../README.md#adding-people).
 

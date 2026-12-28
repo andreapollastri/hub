@@ -61,7 +61,7 @@ class User extends Authenticatable implements PasskeyUser
     /** Whether a code is asked after the password. */
     public function hasTwoFactor(): bool
     {
-        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
+        return $this->two_factor_confirmed_at !== null;
     }
 
     /** Whether they can sign in with more than a password: a second factor, or a passkey. */

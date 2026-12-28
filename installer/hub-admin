@@ -583,7 +583,7 @@ cmd_ssh() {
         status)
             if ssh_enabled; then printf '%-14s %s\n' "Git over SSH" "on: $SSH_USER@$DOMAIN"; else printf '%-14s %s\n' "Git over SSH" "off"; fi
             printf '%-14s %s\n' "sshd" "$([ -f "$SSHD_CONF" ] && echo "knows about it ($SSHD_CONF)" || echo "does not know about it")"
-            printf '%-14s %s\n' "Keys" "$(sqlite3 -readonly "$DATA_DIR/database.sqlite" 'select count(*) from ssh_keys' 2>/dev/null || echo 0)"
+            printf '%-14s %s\n' "Keys" "$(sqlite3 -readonly "$DATA_DIR/database.sqlite" 'select count(*) from ssh_keys' 2>/dev/null || echo '?')"
             ;;
         *) die "usage: hub-admin ssh enable | disable | status" ;;
     esac

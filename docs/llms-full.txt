@@ -6,12 +6,12 @@ Source: https://hub.web.ap.it/
 
 URL: https://hub.web.ap.it/
 
-Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS with hashed access tokens, a code browser with syntax highlighting, ZIP downloads, a web editor, and pipelines for PHP that run in Docker on your server. Pull requests, a Composer registry and deploys with Cipi are on the roadmap.
+Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS and SSH, two-factor sign-in and passkeys, a security log, a code browser with syntax highlighting, ZIP downloads, a web editor, an API with signed webhooks, and pipelines for PHP that run in Docker on your server. Pull requests, a Composer registry and deploys with Cipi are on the roadmap.
 
-PreviewProjects, Git over HTTPS, code browser, web editor and pipelines work today
+PreviewGit over HTTPS and SSH, passkeys, a security log, an API and pipelines work today
  Your code.On your server.
 
- Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS with hashed access tokens, a code browser, a web editor and pipelines for PHP today. Pull requests, a Composer registry and zero-downtime deploys with Cipi are on the way.
+ Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS and SSH, passkeys and a security log, a code browser, a web editor and pipelines for PHP today. Pull requests, a Composer registry and zero-downtime deploys with Cipi are on the way.
 
  Install Hub
  Watch it work
@@ -76,27 +76,25 @@ What is Hub? Your code on somebody else's servers, at a price per seat. Then one
 
  a client as reporter: reads, cannot push
 
- 02 — Git over HTTPS
+ 02 — Git over HTTPS and SSH
  Standard Git, at your own address
 
- Clone, fetch and push with the Git you already use. Hub checks the access token and the role, then lets git http-backend, the server that ships with Git, do the rest: the protocol is Git's own, so every client and every IDE works.
+ Clone, fetch and push with the Git you already use, with an SSH key or with an access token. Hub checks who you are and your role, then lets Git's own server do the rest: the protocol is Git's, so every client and every IDE works.
 
- Tokens shown once, stored as SHA-256 hashes
+ A Clone button that walks you through it, and makes the token on the spot
 
- An expiration of 7, 30, 90 or 365 days, or none
+ Tokens that only read, that push, or that open the API, stored as SHA-256 hashes
 
  Revoked in one click, with the date of the last use
 
- Git over HTTPS
+ Clone and push
 
  laptop — clone and push
-~$ git clone https://hub.example.com/git/acme-shop/shop-api.git
+~$ git clone git@hub.example.com:acme-shop/shop-api.git
 Cloning into 'shop-api'…
-Username for 'https://hub.example.com': andrea
-Password for 'https://andrea@hub.example.com': ••••••••••••
 Receiving objects: 100% (41/41) done.
 ~$ cd shop-api && git push origin fix/unpaid-refunds
-To https://hub.example.com/git/acme-shop/shop-api.git
+To hub.example.com:acme-shop/shop-api.git
  * [new branch] fix/unpaid-refunds -> fix/unpaid-refunds
 
  03 — Code browser
@@ -157,7 +155,11 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  A run that failed: the stage, the step, its exit code and what it printed.
 
- A new access token, shown once, and the ones that exist with their last use.
+ HTTPS or SSH, each with its steps in order, and a token made on the spot.
+
+ The second factor, the passkeys, and the browsers you are signed in with.
+
+ Who did what in a project, when, from where and through which door.
 
  Light, dark, or the system’s.
 
@@ -174,7 +176,7 @@ To https://hub.example.com/git/acme-shop/shop-api.git
 
  Planned. Known vulnerabilities, secrets and risky code found on every push with Checkpoint.
 
- Planned. Who did what, when and from where, kept the way the GDPR asks.
+ Planned. Encrypted copies to S3 and SFTP, made by Hub itself.
 
  Open the design preview Read the roadmap
 
@@ -191,14 +193,15 @@ Repositories are plain bare Git repositories on your disk, and the rest is one d
  GDPR, the short way
 You run it, so the data goes to nobody but the server you chose: Hub adds no vendor to sign an agreement with. What it holds about a person fits in one table of the docs.
  No telemetry, nothing loaded from other servers
- A name, an email address, sessions and tokens
+ A name, an email address, sessions, keys and a log with an expiry date
  Deleting an account removes its roles and tokens
 
  Careful by default
 Permissions are checked on every request, from the browser and from Git alike, and Git never runs through a shell.
+ A second factor or a passkey, for one person or for everybody
  Tokens shown once, hashed at rest
  Outsiders cannot tell a project exists
- Branch names and paths checked before Git sees them
+ Who signed in, pushed or cloned is written down
  A commit from the browser never overwrites a push
 
 Built forOne Git server,
@@ -207,7 +210,7 @@ From three developers to the repositories of every customer: Hub has no seats, n
 
  ForDevelopers
 Push, browse, and fix a line from the browser, with the Git and the IDE you already use.
- Plain Git over HTTPS
+ Plain Git over HTTPS or SSH
  Highlighting for PHP, Twig, YAML, SQL
  A new branch from the web editor
 
@@ -227,15 +230,17 @@ Offer private Git next to the servers you already run, on your own infrastructur
 Nothing exotic to keep alive: PHP, Git, and two things to back up.
  Git’s own http-backend does the transport
  A database and a directory hold everything
- Three settings in .env
+ A handful of settings in .env
 
 Works withMade to sit next to
 the tools you host yourself
 Hub speaks standard Git, and its pipelines run Checkpoint. The other connectors to the family are designed, and labelled here for what they are.
 
  Any Git client
-Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS signs in with an access token.
-Git over HTTPS Cipi
+Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS or SSH works.
+Clone and push Studio
+Today: Studio, where AI agents work on your projects, clones from Hub, opens repositories in it and is told about every push, with a token of the level Git and API.
+API and webhooks Cipi
 Planned: Hub decides when a release goes out, and Cipi builds it on your server and switches to it with zero downtime, through its API, a deploy key and signed webhooks.
 The design of the integration Checkpoint
 Today: the checkpoint step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub's own, with the findings of every repository over time.
@@ -244,11 +249,11 @@ The steps of a pipeline
  And also
  What running it needs
 
- Access tokensShown once, hashed, with an expiration
+ Access tokensWhat each level opens, expiration, revoking
  Four rolesReporter, developer, maintainer, owner
  ZIP downloadsAny branch, tag or commit
  RepositoriesNames, the first README, the default branch
- ConfigurationThree settings of its own in .env
+ ConfigurationThe settings of its own in .env
  Productionnginx, large pushes, backups
  SecurityWhat is protected, and the known gaps
  RoadmapWhat is built, and what comes next
@@ -283,7 +288,7 @@ Building the interface done
  QuestionsAsked before installing
 
  Is Hub ready for my team?
-Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no SSH, no protected branches, and members are added from the command line. Read the roadmap and the known gaps, then decide.
+Hub is a preview. What it does today, it does properly: projects and roles, Git over HTTPS and SSH, two-factor sign-in, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no protected branches, and members are added from the command line. Read the roadmap and the known gaps, then decide.
 How do I install it?
 One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called hub-admin updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. The installation guide has the details.
 Is Hub free?
@@ -293,7 +298,9 @@ They are mature and complete, and if you need pull requests today you should use
 Where is my code stored?
 In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: how it works.
 How do people sign in to Git?
-With a personal access token as the password, over HTTPS. A token is shown once, stored as a SHA-256 hash, can expire and can be revoked. Git over SSH with keys is next on the roadmap. Git over HTTPS.
+With an SSH key, or over HTTPS with a personal access token as the password: never with the password of the account. The Clone button of a repository walks through both, and makes the token on the spot. Clone and push.
+Can it ask for more than a password?
+Yes. Each person can turn on a code from an authenticator app, with recovery codes, or add passkeys, and one setting asks everybody for one of the two. A security log says who signed in, pushed, cloned or made a token, when and from where. Security has the details.
 Will my GitHub Actions workflows run on it?
 No, by design. Hub has pipelines of its own, for PHP only: a .hub.yml file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. Pipelines has the format.
 Can I keep my open-source projects on GitHub?
@@ -318,26 +325,29 @@ URL: https://hub.web.ap.it/docs/
 Everything Hub does today, and where each part is explained.
 
 Install itPHP, Git and Node: one command sets it up, the next one starts it.
- Clone and pushStandard Git over HTTPS, with an access token as the password.
+ Clone and pushOver HTTPS with an access token, or over SSH with a key.
  Give out rolesReporter, developer, maintainer, owner: per project and per person.
- Know what is protectedHashed tokens, checks on every request, and the list of known gaps.
+ Know what is protectedA second factor, passkeys, a security log, and the list of known gaps.
 
 Hub is one Laravel application on a server you own. People sign in, group their repositories into projects, and work on them from Git or from the browser.
 
 PartWhat it doesRead more
 ProjectsA project keeps its repositories and its people together. Each member has one of four roles.Projects and roles
 RepositoriesBare Git repositories stored on your server, created from the project page.Repositories
-Git over HTTPSClone, fetch and push with an access token as the password.Git over HTTPS
-Access tokensPersonal tokens, shown once, stored as a hash, with an optional expiration.Access tokens
+Git over HTTPS and SSHClone, fetch and push with an access token as the password, or with an SSH key.Clone and push
+Access tokensPersonal tokens, shown once, stored as a hash, with a level and an optional expiration.Access tokens
 Code browserBranches, directories with the last commit of every entry, files with syntax highlighting.Code browser and ZIP downloads
 ZIP downloadsAny branch, tag or commit as an archive.Code browser and ZIP downloads
 Web editorEdit a text file in the browser and commit to the current branch or to a new one.Web editor
 PipelinesA .hub.yml in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container.Pipelines
 SecretsValues the pipelines of a project need, stored encrypted and never shown again.Secrets
+API and webhooksProjects, repositories, commits and pipelines for your scripts, and a signed request at every push.API and webhooks
+Two-factor and passkeysA code after the password, or a fingerprint in place of both. A Hub can ask everybody for one.Security
+Security logWho signed in, pushed, cloned, made a token or changed a role, when and from where.Security
 
 What is not built yet
 
-Git over SSH, pull requests, deployments through Cipi, the Composer registry, security scans of Hub's own, GitHub sync, webhooks, the public API, the audit log, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
+Pull requests, deployments through Cipi, the Composer registry, security scans of Hub's own, GitHub sync, protected branches, backups to another place and notifications are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
 
 ---
 
@@ -355,11 +365,15 @@ The interface is a Laravel application with Inertia and React, built from shadcn
 
 Git over HTTPS
 
-git clone, fetch and push talk to /git/<project>/<repository>.git. Hub checks the access token and the role of its owner, then hands the request to git http-backend, the HTTP server that ships with Git, and streams the answer back. Hub adds who you are and what you may do; the protocol is Git's own. Git over HTTPS has the details.
+git clone, fetch and push talk to /git/<project>/<repository>.git. Hub checks the access token and the role of its owner, then hands the request to git http-backend, the HTTP server that ships with Git, and streams the answer back. Hub adds who you are and what you may do; the protocol is Git's own. Clone and push has the details.
+
+Git over SSH
+
+git clone git@hub.example.com:<project>/<repository>.git goes through the OpenSSH of the server. It asks Hub whose key it is, and that key can start one thing only: the command of Hub that checks the role and runs git upload-pack or git receive-pack. There is no shell behind it.
 
 Where repositories live
 
-Each repository is a bare Git repository under storage/app/repositories, or under the directory named in HUB_REPOSITORIES_PATH. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, and the hashes of the access tokens.
+Each repository is a bare Git repository under storage/app/repositories, or under the directory named in HUB_REPOSITORIES_PATH. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, the hashes of the access tokens, the SSH keys and the security log.
 
 Pipelines
 
@@ -422,6 +436,9 @@ sudo hub-admin backupThe database and the repositories, in one archive in /var/b
 sudo hub-admin restore FILEPuts back the database and the repositories of a backup
 sudo hub-admin userCreates an account
 sudo hub-admin password EMAILSets a new password and signs the account out everywhere
+sudo hub-admin reset-two-factor EMAILLets in somebody who lost their phone and their recovery codes
+sudo hub-admin auditThe security log: who signed in, pushed, made a token
+sudo hub-admin ssh enableTurns Git over SSH on, on a server that had Hub before it could do it
 sudo hub-admin certificateAsks Let's Encrypt for the certificate, once the DNS is right
 sudo hub-admin statusWhat is installed and whether it answers
 sudo hub-admin uninstallRemoves Hub from the server, after a last backup
@@ -462,9 +479,11 @@ First project, first push
 
 New project: a name, a description and the stack (Laravel, Symfony, WordPress, Composer package, other PHP). You become its owner.
 New repository on the project page. Leave Start with a README ticked, so it can be cloned right away.
-Settings › Access tokens: create a token and copy it. It is shown once.
-Clone with the address of the repository's Clone dialog. Git asks for a user name and a password: type any user name, and paste the token as the password.Terminal
+Clone on the page of the repository. The dialog has everything in order: Create a token for this computer, the command to copy, and what to answer when Git asks.
+Git asks for a user name and a password. The user name is your e-mail address, the password is the token, not the password of your account.Terminal
 git clone https://hub.example.com/git/acme-shop/shop-api.git
+
+Prefer SSH? Add your public key in Settings › SSH keys and choose SSH in the same dialog: Clone and push.
 
 Read Production before real code goes on it.
 
@@ -486,9 +505,9 @@ DeveloperYesYesNo
 MaintainerYesYesYes
 OwnerYesYesYes
 
-A role means the same thing everywhere: the browser, Git over HTTPS and the web editor ask the same question. Someone who is not a member of a project cannot tell that it exists: its pages and its repositories answer not found, never forbidden.
+A role means the same thing everywhere: the browser, Git over HTTPS and SSH, the API and the web editor ask the same question. Someone who is not a member of a project cannot tell that it exists: its pages and its repositories answer not found, never forbidden.
 
-Owners and maintainers can do the same things today. They are two roles because the settings still to come (members, protected branches, deployments) will belong to owners.
+Owners can do one thing more than maintainers: read the security log of the project. The settings still to come (members, protected branches, deployments) will belong to them too.
 
 Adding people
 
@@ -530,43 +549,90 @@ Renaming, moving and deleting a repository or a project are not in the interface
 
 ---
 
-# Git over HTTPS
+# Clone and push
 
 URL: https://hub.web.ap.it/docs/git/
 
-Clone, fetch and push with an access token as the password.
+Over HTTPS with an access token, or over SSH with a key, step by step.
 
-Hub speaks Git's own smart HTTP protocol. The Git command line, an IDE, a deploy script: anything that clones from an HTTPS address works with it.
+There are two ways to the same repository, and the Clone button of its page walks you through both.
 
-The address
+HTTPSSSH
+Git signs in withAn access tokenA key of your computer
+You do oncePaste it when Git asksAdd its public half to Hub
+Good forScripts, strict networksA computer you use every day
 
-Text
-https://hub.example.com/git/<project>/<repository>.git
+Whichever you choose, your role decides what you can do. The password of your account opens the web pages and nothing else: Git never takes it.
 
-The Clone button of a repository shows it and copies it.
+Over HTTPS
 
-Signing in
+1. Create a token. The Clone button has Create a token for this computer. It is shown once: copy it.
 
-Git asks for a user name and a password. The password is an access token, never the password of your account. The user name can be anything.
+2. Clone. The user name can be anything; your e-mail address is a good one. The password is the token.
 
 Terminal
 git clone https://hub.example.com/git/acme-shop/shop-api.git
 
 Text
-Username for 'https://hub.example.com': andrea
-Password for 'https://andrea@hub.example.com': hub_pat_…
+Username for 'https://hub.example.com': ada@example.com
+Password for 'https://ada%40example.com@hub.example.com': hub_pat_…
 
-To stop typing it, let Git keep the token in the keychain of your system:
+3. Let Git remember it. macOS and Windows do it by themselves. If yours does not, or on Linux:
 
 Terminal
 git config --global credential.helper osxkeychain # macOS
 git config --global credential.helper manager # Windows, Git Credential Manager
-git config --global credential.helper cache # Linux: in memory, for a while
+git config --global credential.helper store # Linux: in a file of your home folder, readable
 
-On a server, a script can pass the token from the environment. Give that script a token of its own, with an expiration, so it can be revoked without touching anybody's laptop:
+If Git keeps sending an old token, make it forget that one, and it asks again:
+
+Terminal
+printf 'protocol=https\nhost=hub.example.com\n\n' | git credential reject
+
+On a server or in a script
+
+Pass the token from the environment. Give the script a token of its own, Read only if it never pushes, and with an expiration: it can then be revoked without touching anybody's laptop.
 
 Terminal
 git clone "https://deploy:${HUB_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
+
+Over SSH
+
+1. Find your public key, or make one:
+
+Terminal
+cat ~/.ssh/id_ed25519.pub # is there one already?
+ssh-keygen -t ed25519 # if not
+
+2. Add it to Hub in Settings › SSH keys: paste the line that starts with ssh-ed25519. The other file, the one without .pub, never leaves your computer.
+
+3. Try it. Hub answers with your name:
+
+Terminal
+ssh -T git@hub.example.com
+
+Text
+Hub: Hi Ada! The key "laptop" works. There is no shell here, only Git: git clone git@hub.example.com:project/repository.git
+
+4. Clone. The command is in the Clone dialog, under SSH.
+
+Terminal
+git clone git@hub.example.com:acme-shop/shop-api.git
+
+The user name is always git: the key says who you are. If the server listens on another port the address has a longer form, ssh://git@hub.example.com:2222/acme-shop/shop-api.git, and the Clone button shows the right one.
+
+The first time, SSH asks whether you trust the server and shows its fingerprint. Settings › SSH keys lists the right ones: say yes only to one of those.
+
+Hub takes Ed25519, ECDSA and RSA keys of 2048 bits or more, and hardware keys (ed25519-sk, ecdsa-sk). A key belongs to one person.
+
+No SSH in the Clone dialog? This Hub does not answer over SSH yet: whoever looks after the server turns it on with hub-admin ssh enable.
+
+From HTTPS to SSH, and back
+
+A copy you have already does not need to be cloned again:
+
+Terminal
+git remote set-url origin git@hub.example.com:acme-shop/shop-api.git
 
 Who can do what
 
@@ -579,21 +645,25 @@ When Git says no
 What you seeWhy
 Authentication failedNo token, a wrong one, or one that expired or was revoked
 repository … not foundThe repository does not exist, or you are not a member of its project. Hub does not say which of the two.
-The requested URL returned error: 403The token is fine, but its owner is a reporter in this project and cannot push
+The requested URL returned error: 403You are a reporter in this project, or the token is Read only: you can clone and fetch, not push
+Permission denied (publickey)Hub does not know the key your computer offered. ssh -v shows which one it is, Settings › SSH keys the ones Hub knows
+Hub: There is no such repository, or … is not a member of its projectThe same as not found, over SSH. The name in it is the one the key belongs to: check that it is you
 
 Under the hood
 
-Hub answers three addresses per repository: info/refs, git-upload-pack for clones and fetches, and git-receive-pack for pushes. For each request it checks the token and the role, then runs git http-backend on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
+Over HTTPS, Hub answers three addresses per repository: info/refs, git-upload-pack for clones and fetches, and git-receive-pack for pushes. For each request it checks the token and the role, then runs git http-backend on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
 
-After a push, Hub records when it happened. After the first push, it points the repository at a branch that exists.
+Over SSH, the OpenSSH of the server does the encryption and the keys. It asks Hub who a key belongs to, and Hub lets that key run one thing: its own command, which reads what Git asked for, checks the role and starts git upload-pack or git receive-pack. There is no shell, no file copy and no tunnel behind it.
+
+After a push, by either way, Hub records when it happened, starts the pipelines and tells the webhooks. After the first push, it points the repository at a branch that exists.
 
 Large pushes
 
-A push travels through the web server and PHP, so their limits apply to it: Production lists the ones to raise.
+Over HTTPS a push travels through the web server and PHP, so their limits apply to it: Production lists the ones to raise. Over SSH there are none.
 
 Not yet
 
-Git over SSH, with keys, is next on the roadmap. Git LFS is not supported.
+Git LFS is not supported.
 
 ---
 
@@ -601,24 +671,185 @@ Git over SSH, with keys, is next on the roadmap. Git LFS is not supported.
 
 URL: https://hub.web.ap.it/docs/tokens/
 
-Shown once, stored as a hash, with an expiration, revoked in one click.
+A password for a program: shown once, stored as a hash, with a level and an expiration, revoked in one click.
 
-Git over HTTPS signs in with a personal access token, never with the password of your account.
+An access token is a password for a program: Git on your laptop, a deploy script, another application. Git over HTTPS signs in with one, and never with the password of your account. If you use Git over SSH only, you do not need any.
+
+What a token opens
+
+You choose one of three levels when you create it. Each one includes the one before:
+
+LevelWhat it is forWhat it does
+Read onlyA server that deploys, a script that readsClones and fetches
+GitYour computerClones, fetches and pushes
+Git and APIAnother application, such as StudioAll of that, and the API
+
+Within its level a token does what you can do in your projects: it reads where you are a member and pushes where you are a developer or more. None of them signs in to the web interface. The tokens made before there were levels are Git.
 
 Creating a token
 
-Settings › Access tokens: a name that says where the token will live (a laptop, a server, a script) and an expiration of 7, 30, 90 or 365 days, or none. The token starts with hub_pat_ and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
-
-What a token can do
-
-Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. A token does not sign in to the web interface. Tokens limited to one repository or to reading are on the roadmap.
+For your computer, the quickest way is Clone on the page of a repository: it makes one on the spot. For everything else, Settings › Access tokens: a name that says where the token will live (a laptop, a server, a script), a level, and an expiration of 7, 30, 90 or 365 days, or none. The token starts with hub_pat_ and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
 
 Revoking
 
-Revoke deletes a token at once, and the next Git request that carries it is refused. The list says when each token was last used, so the ones nobody uses are easy to find. An expired token stops working by itself.
+Revoke deletes a token at once, and the next Git request that carries it is refused. The list says when each token was last used, so the ones nobody uses are easy to find. An expired token stops working by itself. Changing the password of your account does not revoke its tokens.
 A token and a clone address, in motion
 
 Interactive. The real screens, in motion: pause, step through them, or open them full screen.
+
+---
+
+# API and webhooks
+
+URL: https://hub.web.ap.it/docs/api/
+
+Projects, repositories, commits and pipelines for your scripts, and a signed request at every push.
+
+What a script needs to work with Hub without a browser: read projects, repositories, branches and commits, create a repository, start a pipeline, and be told about a push the moment it happens. Studio uses nothing else.
+
+The first request
+
+Create a token in Settings › Access tokens and choose Git and API. The other two levels, Read only and Git, do not open the API.
+
+Terminal
+curl https://hub.example.com/api/v1/user -H "Authorization: Bearer $HUB_TOKEN"
+
+JSON
+{
+ "data": {
+ "name": "Ada Lovelace",
+ "email": "ada@example.com",
+ "pipelines": true
+ }
+}
+
+pipelines says whether pipelines are on in this Hub.
+
+Every address starts with /api/v1. A request sends and gets JSON, and an answer keeps its content under data. A token does what the person who made it can do: the roles are the ones of the browser.
+
+Projects and repositories
+
+RequestWhat it doesNeeds
+GET /projectsYour projects, with your role in eachA member
+POST /projectsA new project: name, stack, and description if you likeAnybody
+GET /projects/{project}One projectA member
+GET /projects/{project}/repositoriesIts repositoriesA member
+POST /projects/{project}/repositoriesA new repository: name, and description and readme (true or false) if you likeA maintainer
+GET /repositoriesEvery repository you can see, the last pushed firstA member
+GET /repositories/{project}/{repository}One repositoryA member
+GET /repositories/{project}/{repository}/branchesIts branches, each with its last commitA member
+GET /repositories/{project}/{repository}/tagsIts tagsA member
+GET /repositories/{project}/{repository}/commits?ref=mainThe history of a branch, a tag or a commitA member
+
+A repository says what you need to clone it and what you may do in it:
+
+JSON
+{
+ "data": {
+ "full_name": "acme-shop/shop-api",
+ "name": "shop-api",
+ "project": { "slug": "acme-shop", "name": "Acme Shop" },
+ "description": "Orders, payments and stock",
+ "default_branch": "main",
+ "can": { "write": true, "manage": true },
+ "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git",
+ "ssh_url": "git@hub.example.com:acme-shop/shop-api.git",
+ "html_url": "https://hub.example.com/projects/acme-shop/shop-api",
+ "pushed_at": "2026-12-28T09:12:44+00:00",
+ "created_at": "2026-11-02T15:03:10+00:00"
+ }
+}
+
+ssh_url is null on a Hub that does not answer over SSH.
+
+Pipelines
+
+RequestWhat it doesNeeds
+GET …/pipelines?ref=mainThe runs, the newest first. ref keeps the ones of a branch or a tagA member
+POST …/pipelinesRuns the pipeline of a branch nowA developer
+GET …/pipelines/{number}One run, with its jobs and their stepsA member
+GET …/pipelines/{number}/steps/{step}/logWhat a step printed, as plain textA member
+POST …/pipelines/{number}/cancelStops itA developer
+POST …/pipelines/{number}/rerunRuns the same commit againA developer
+
+… stands for /repositories/{project}/{repository}.
+
+Long lists
+
+A list comes in pages of 50. per_page takes up to 100, and links.next is the address of the next page, or null at the end:
+
+Terminal
+curl "https://hub.example.com/api/v1/repositories?per_page=100" -H "Authorization: Bearer $HUB_TOKEN"
+
+When Hub says no
+
+AnswerWhy
+401No token, a wrong one, or one that expired or was revoked
+403The token does not open the API, or your role in the project does not allow this
+404It does not exist, or you are not a member of its project. Hub does not say which of the two
+422Something in the request is not right: errors says what, field by field
+429More than 300 requests in a minute (HUB_API_PER_MINUTE). Retry-After says how many seconds to wait
+
+Webhooks
+
+A webhook is a request Hub sends to an address of yours at every push: over HTTPS, over SSH, or from the web editor. Owners and maintainers add one with Webhooks on the page of a repository, or with the API:
+
+Terminal
+curl https://hub.example.com/api/v1/repositories/acme-shop/shop-api/webhooks \
+ -H "Authorization: Bearer $HUB_TOKEN" -H "Content-Type: application/json" \
+ -d '{"url": "https://deploy.example.com/hooks/hub", "secret": "'"$WEBHOOK_SECRET"'", "branch": "main"}'
+
+branch is optional: without it, the webhook hears of every branch and tag. The secret has at least 16 characters, is stored encrypted and is never shown again. A repository has ten webhooks at most.
+
+RequestWhat it does
+GET …/webhooksThe webhooks, each with the outcome of its last delivery
+POST …/webhooksAdds one: url, secret, branch
+DELETE …/webhooks/{id}Removes it
+POST …/webhooks/{id}/pingSends a test and says how it went
+
+What arrives
+
+One request for each branch or tag that moved:
+
+Text
+X-Hub-Event: push
+X-Hub-Delivery: 9d3f1c1e-6a0f-4a51-9d0b-3c1d3c0c9f55
+X-Hub-Signature-256: sha256=5f0c…
+
+JSON
+{
+ "event": "push",
+ "ref": "refs/heads/main",
+ "before": "1f0e…",
+ "after": "93c9…",
+ "created": false,
+ "deleted": false,
+ "repository": {
+ "full_name": "acme-shop/shop-api",
+ "default_branch": "main",
+ "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git",
+ "html_url": "https://hub.example.com/projects/acme-shop/shop-api"
+ },
+ "pusher": { "name": "Ada Lovelace" },
+ "head_commit": { "sha": "93c9…", "subject": "Add refunds", "author": "Ada Lovelace", "date": "2026-12-28T09:12:41+00:00" }
+}
+
+before is all zeros for a branch that is new, after for one that was deleted. No e-mail address leaves Hub.
+
+Checking the signature
+
+X-Hub-Signature-256 is the HMAC-SHA256 of the body, exactly as it arrived, with your secret. Check it before you read anything else:
+
+PHP
+$expected = 'sha256='.hash_hmac('sha256', $request->getContent(), config('services.hub.secret'));
+
+abort_unless(hash_equals($expected, (string) $request->header('X-Hub-Signature-256')), 401);
+
+Deliveries
+
+Answer with a 2xx within ten seconds, and do the slow work afterwards. If you do not, Hub tries once more and then waits for the next push: the page of the webhooks shows the last answer it got.
+
+Hub does not deliver to its own machine or to link-local addresses, where a cloud keeps the credentials of the server. A webhook for a service on the same server needs HUB_WEBHOOKS_ALLOW_LOCAL=true: turn it on only if you trust everybody who can add one.
 
 ---
 
@@ -868,6 +1099,12 @@ HUB_REPOSITORIES_PATHstorage/app/repositoriesWhere the bare repositories live. T
 HUB_REGISTRATIONtrueWhether whoever reaches the sign-in page can create an account. The installer sets it to false unless you ask for it; accounts are then made with hub-admin user, or php artisan hub:make-user.
 HUB_GIT_BINARYgitThe Git to run, when the one on the PATH is not the one you want
 HUB_MAX_BLOB_BYTES1048576The largest file shown or edited in the browser, in bytes
+HUB_REQUIRE_TWO_FACTORfalseWhether every account needs a second factor or a passkey: Security
+HUB_AUDIT_DAYS365How many days the lines of the security log are kept. 0 keeps them forever
+HUB_SSHfalseWhether Hub answers over SSH. hub-admin ssh enable sets it, with what the server needs
+HUB_SSH_HOST, HUB_SSH_PORT, HUB_SSH_USERthe host of APP_URL, 22, gitWhat the SSH addresses are made of
+HUB_API_PER_MINUTE300How many requests a minute a person can make to the API
+HUB_WEBHOOKS_ALLOW_LOCALfalseWhether a webhook can go to this same machine: Webhooks
 HUB_PIPELINESfalseWhether pipelines run. hub-admin pipelines enable sets it, with Docker and the runner. The other settings of pipelines are with them.
 
 Set APP_URL to the public HTTPS address of the installation, and APP_ENV=production with APP_DEBUG=false on a server.
@@ -889,6 +1126,7 @@ The application/opt/hub/app, a checkout of the branch it installs. Its settings 
 The database (SQLite)/var/lib/hub/database.sqlite
 The repositories/var/lib/hub/repositories
 Backups/var/backups/hub
+Git over SSH/etc/ssh/sshd_config.d/60-hub.conf, /usr/local/lib/hub, /etc/sudoers.d/hub-ssh and the user git
 What hub-admin needs to know/etc/hub/hub.conf
 The web servernginx: the site hub, whose rules are in /etc/nginx/snippets/hub-app.conf
 The certificateLet's Encrypt, asked for by certbot, which renews it by itself and reloads nginx
@@ -908,7 +1146,10 @@ sudo hub-admin backupThe database and the repositories, in one archive
 sudo hub-admin restore FILEPuts back the database and the repositories of a backup
 sudo hub-admin userCreates an account: asks for a name, an e-mail and a password
 sudo hub-admin password EMAILSets a new password and signs the account out everywhere
+sudo hub-admin reset-two-factor EMAILTakes the second factor and the passkeys off an account, for somebody who lost their phone and their recovery codes
+sudo hub-admin auditThe security log of the last week. --days, --person, --project and --action choose, --json is for another program
 sudo hub-admin certificateAsks Let's Encrypt for the certificate, once the DNS is right
+sudo hub-admin ssh enableTurns Git over SSH on. disable turns it off, status says how it is
 sudo hub-admin configureWrites the nginx and PHP-FPM configuration again and reloads them
 sudo hub-admin pipelines enableInstalls Docker, starts the runner and turns pipelines on. disable turns them off, build builds an image, status says how they are
 sudo hub-admin artisan …Runs php artisan as the Hub user, with the settings of .env and nothing of your shell
@@ -945,6 +1186,24 @@ sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 
 It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
 
+An archive does not hold the .env of the application, and so not its APP_KEY. On a new server copy that line over too: without it the secrets of the pipelines and of the webhooks cannot be read, and an authenticator app is no longer recognised (the recovery codes are, and so is hub-admin reset-two-factor).
+
+Git over SSH
+
+A new installation has it on, unless you set HUB_SSH=no. On a server that has had Hub for longer, turn it on when you want to:
+
+Terminal
+sudo hub-admin ssh enable
+
+It creates the user git, which owns nothing and has no password, and tells sshd to ask Hub about the keys of that user, in a file of its own. It checks the result before it reloads sshd, and puts everything back if sshd does not like it. Nothing changes for the other users of the server, and nothing in your way of signing in to it.
+
+The port is the one sshd listens on. If it is not 22, the addresses Hub shows have it in them.
+A firewall must let that port through, for the people who clone too.
+AllowUsers or AllowGroups in your sshd configuration keep everybody else out: add git to them. hub-admin ssh enable tells you when they are there.
+Another host name for SSH, when the domain of the web pages goes through a CDN: HUB_SSH_HOST in .env, then sudo hub-admin artisan optimize.
+
+sudo hub-admin ssh disable takes the file away and leaves the keys in Hub.
+
 Pipelines
 
 Pipelines are off after the installation. They run the code of your repositories, so turning them on is a decision: Security says what it means.
@@ -977,7 +1236,7 @@ and then add each person to their projects. There is no screen for it yet: Addin
 
 Mail
 
-Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in /opt/hub/app/.env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS), then run sudo hub-admin artisan optimize. Until then, sudo hub-admin password EMAIL sets a new password from the server. It also signs that account out everywhere; its access tokens keep working, so revoke them if they may be known to someone else.
+Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in /opt/hub/app/.env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS), then run sudo hub-admin artisan optimize. Until then, sudo hub-admin password EMAIL sets a new password from the server. It also signs that account out everywhere; its access tokens and SSH keys keep working, so revoke them if they may be known to someone else, and it still asks for the second factor if there is one.
 
 HTTPS
 
@@ -1029,6 +1288,8 @@ php artisan optimize
 
 The user that runs PHP owns storage/ and the directory of the repositories, which you point HUB_REPOSITORIES_PATH at when it is outside the application
 A mailer in .env, for password resets
+For Git over SSH: OpenSSH on the server, and what hub-admin ssh enable writes. installer/templates/sshd.conf.tpl and installer/ssh/ have the three small scripts and say what each one is for. Then HUB_SSH=true
+For the webhooks of a push over SSH: php artisan queue:work --queue=webhooks --stop-when-empty, which the script in installer/ssh/run starts after each push. The ones of a push over HTTPS need nothing
 For pipelines: Docker, HUB_PIPELINES=true, and a process that runs php artisan queue:work --queue=pipelines --tries=1 --timeout=0 as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: installer/templates/hub-runner.service.tpl shows how.
 
 The web server: nginx
@@ -1109,29 +1370,77 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere: no telemetry, no update check, no font or script loaded from somebody else's server. What goes out is what you ask for: the email of a password reset, through the mailer you configure, and the webhooks somebody added to a repository. A webhook carries the names of a branch, a commit and its author, never the code and never an email address.
 
 Accounts
 
 Passwords are hashed with bcrypt and never stored or logged in clear.
 Five wrong passwords for the same email address from the same IP address lock the sign-in for a minute.
 Password resets go by email, with a link that expires.
-Sessions are kept in the database, and signing out ends them. A password set from the server (hub-admin password) ends every session of that account.
+Sessions are kept in the database, and signing out ends them. Settings › Security lists the browsers you are signed in with and signs out the others. A new password does it too, whether you change it, reset it by email or have it set from the server.
+Pages that can open an account or the code to others (tokens, SSH keys, the second factor, a new email address) ask for the password again when it was typed more than three hours ago, or for a passkey.
 On a server made by the installer, nothing is served over plain HTTP: until the certificate is there Hub answers nobody, and afterwards HTTP only redirects to HTTPS.
 
-There is no second factor yet, and no single sign-on.
+The second factor
+
+Settings › Security turns on a code after the password: six digits from an authenticator app (TOTP). It counts from the moment you type the first code, so a phone that did not read the QR code locks nobody out.
+
+A code lasts half a minute and works once. Five wrong ones lock the sign-in of that account for a minute, wherever they come from.
+Ten recovery codes, shown once, open the account in place of the phone. Each one works once, and only their hashes are stored.
+The key shared with the app is stored encrypted with the APP_KEY of the installation, and never shown again.
+
+Passkeys
+
+A fingerprint, a face or a security key in place of the password and the code. The key stays on the device, Hub keeps the public half, and a site that only looks like Hub cannot ask for it. Passkeys need HTTPS, and they belong to the domain of APP_URL: on another domain they have to be made again.
+
+For everybody
+
+HUB_REQUIRE_TWO_FACTOR=true asks every account for one of the two. Whoever has neither can still sign in, and finds only the page where to add one. Tokens and SSH keys go on working, so nobody's deploy stops.
+
+Somebody who lost the phone, the codes and the passkeys is let in from the server, with sudo hub-admin reset-two-factor EMAIL: the password alone opens the account again until they add another.
+
+There is no single sign-on yet.
 
 Access tokens
 
 A token is 40 random characters after the hub_pat_ prefix. It is shown once.
 Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-Tokens work for Git only. They do not sign in to the web interface.
+A token has one of three levels: Read only clones and fetches, Git also pushes, Git and API also opens the API. None of them signs in to the web interface.
 The list of your tokens says when each one was last used.
+
+SSH keys
+
+Hub stores the public half of a key, which opens nothing by itself.
+A key runs one command, Hub's own. No shell, no file copy, no tunnel, whatever the client asks for: sshd enforces it, not Hub.
+The rules are in a file of their own (/etc/ssh/sshd_config.d/60-hub.conf) and apply to the user git only. How you sign in to the server does not change.
+That user owns nothing. It may do one thing as the user of Hub, through one sudo rule: start the command that checks the key and the role.
+RSA keys under 2048 bits and DSA keys are refused, and one key belongs to one person.
 
 Permissions
 
 Every request, from the browser and from Git alike, is checked against the role of the person in the project: reporters read, developers and above write, maintainers and owners create repositories. Someone who is not a member gets not found for the project, its repositories and its Git addresses, so the names of your projects do not leak.
+
+The security log
+
+Hub writes down who did what, when, from which address and through which door: the browser, the API, Git over HTTPS, Git over SSH, or the server.
+
+Accounts: sign-ins and the way they were made, the ones that failed, passwords, the second factor, passkeys, tokens, SSH keys.
+Projects: members and their roles, new repositories, secrets, webhooks.
+Code: pushes with the commits they moved, clones and fetches (one line an hour for each person, repository and door), downloads. A push that took commits away, a force-push or a deleted branch, is told apart: the old commit is in its line, so it can be found again.
+
+WhoSeesWhere
+EverybodyWhat was done with their own accountSettings › Activity
+The owners of a projectWhat happened in itSecurity log on the page of the project, also as a CSV file
+Whoever looks after the serverEverythingsudo hub-admin audit, with --person, --project, --action, --days, and --json for another program
+
+A line never holds a secret: a token, a key or a secret is there with its name, a webhook with its host. Nothing in Hub changes a line or deletes one by hand. Lines go away by themselves after a year, or after the days in HUB_AUDIT_DAYS. Whoever has root on the server can change the database, so for a log that must stand against them, send the lines of hub-admin audit --json somewhere else.
+
+Webhooks and the API
+
+The body of a webhook is signed with a secret of its own, stored encrypted and never shown again.
+Hub does not deliver to its own machine or to link-local addresses, where a cloud keeps the credentials of a server, unless HUB_WEBHOOKS_ALLOW_LOCAL says so. The address is checked at every delivery, and redirects are not followed.
+The API asks every request for a token of the level Git and API, checks the same roles as the browser, and takes 300 requests a minute from each person.
 
 How Hub runs Git
 
@@ -1164,21 +1473,25 @@ DataWhereUntil
 Name, email address, password hashThe databaseThe account is deleted
 Sessions, with IP address and browserThe databaseThey expire, or the person signs out
 Access tokens: name, hash, last useThe databaseRevoked, or the account is deleted
+SSH keys and passkeys: name, public key, last useThe databaseDeleted, or the account is deleted
+The key of the authenticator app (encrypted) and the hashes of the recovery codesThe databaseThe second factor is turned off, or the account is deleted
+The security log: name, action, IP address, browserThe databaseA year, or HUB_AUDIT_DAYS
 Membership and role in each projectThe databaseThe account is deleted
 Name and email address in commitsThe repositoriesFor as long as the history exists
 Who started a pipeline, and the author of its commitThe databaseThe repository is deleted
 
-A person deletes their own account under Settings › Profile. Their memberships and tokens go with it. Their commits stay as they are, as in every Git history.
+A person deletes their own account under Settings › Profile. Their memberships, tokens and keys go with it. Their commits stay as they are, as in every Git history, and so do their lines in the security log, with their name, until they are old enough: that is what a log is for. Choose the days with that in mind.
 
-An audit log with a retention period, exports for access requests and erasure are on the roadmap. They do not exist yet.
+Exports for access requests and erasure are on the roadmap. They do not exist yet.
 
 Known gaps
 
 Registration is open unless you close it. The installer closes it (accounts are then made with hub-admin user) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see Production.
-No second factor, no passkeys, no single sign-on.
-Tokens are not scoped. A token can do with Git everything its owner can.
+No single sign-on.
+Tokens are not limited to a repository. A token has a level, and within it reaches every project its owner is a member of.
+The password does not unlock tokens and keys. Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 No protected branches. A developer can push or commit to any branch, main included, and can force-push.
-No audit log. Hub does not record who read or changed what, beyond the Git history itself. That includes who set or deleted a secret: only the last change is kept.
+Pages that were only looked at are not in the security log. It says who cloned, fetched or downloaded a repository, not who opened a file in the browser.
 Pipelines share the server with Hub. There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
 No screen for members. Roles are given from the command line: see Projects and roles.
 
@@ -1222,20 +1535,23 @@ Hub is being built in the open, one block at a time. This page is the plain list
 Built
 
 Accounts: registration, sign-in, password reset, profile, light and dark
+Two-factor authentication with recovery codes, passkeys, and the list of the browsers one is signed in with
 Projects with four roles: owner, maintainer, developer, reporter
 Repositories created from the browser, stored as bare Git repositories on your server
-Git over HTTPS with personal access tokens, hashed and with an expiration
+Git over HTTPS with personal access tokens: hashed, with an expiration, and with a level (read only, Git, Git and API)
+Git over SSH with keys
 Code browser with syntax highlighting and the last commit of every entry
 ZIP downloads of any branch, tag or commit
 Web editor with commits to the current branch or to a new one
 Pipelines from a .hub.yml in the repository: stages of ready-made steps for PHP, each job in a fresh Docker container, on every push
 Secrets for pipelines, per project, encrypted and hidden in the logs
+An API for projects, repositories, branches, commits and pipelines, and signed webhooks at every push
+A security log of accounts, projects and code, for each person, each project and the server, with a retention period
 
 All of it is covered by tests, the Git transport and the pipelines included.
 
 Next: the rest of the core
 
-Git over SSH, with keys
 Members: invitations, a screen for roles, and registration that can be closed
 Renaming and deleting projects and repositories
 Protected branches
@@ -1261,13 +1577,13 @@ Security scans
 
 Known vulnerabilities in dependencies, secrets left in the code and risky patterns, found on every push with Checkpoint and able to stop a release.
 
-GitHub sync, webhooks, tokens and the API
+GitHub sync
 
-A mirror towards GitHub, to keep open-source projects there while working here. Signed webhooks, tokens limited to a repository or to reading, and an API for everything the interface does.
+A mirror towards GitHub, to keep open-source projects there while working here. Tokens limited to a repository will come with it.
 
-Audit log, backups and notifications
+Backups and notifications
 
-An audit log kept the way the GDPR asks, with a retention period. Encrypted backups to S3 and SFTP. Notifications by email.
+Encrypted backups to S3 and SFTP. Notifications by email.
 
 The design preview
 
@@ -1319,6 +1635,12 @@ A map of the code, for whoever wants to read or change it.
 PathContents
 app/Services/Git/GitRepository.phpEverything that talks to the git command line
 app/Http/Controllers/GitHttpController.phpGit over HTTPS: the token, the role, the hand-off to git http-backend
+app/Services/Ssh/, app/Console/Commands/SshServe.php, installer/ssh/Git over SSH: the keys, what a key may ask for, and what sshd runs
+app/Services/Git/PushRecorder.phpWhat happens after a push, whichever way it came
+app/Http/Controllers/Api/, app/Http/Resources/, routes/api.phpThe API
+app/Services/Webhooks/, app/Jobs/DeliverWebhook.phpThe webhooks: what they carry, where they may go, how they are delivered
+app/Services/Security/The second factor and the sessions
+app/Services/Audit/AuditLog.php, app/Enums/AuditAction.phpThe security log, and everything it can record
 app/Http/Controllers/Repository*.phpThe code browser, ZIP downloads and the web editor
 app/Models, app/EnumsProjects, repositories, the roles of members, access tokens
 routes/web.php, routes/git.phpThe routes of the browser and the routes of Git

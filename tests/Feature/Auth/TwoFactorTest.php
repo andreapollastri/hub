@@ -6,6 +6,7 @@ use App\Enums\AuditAction;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Services\Security\TwoFactor;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -141,6 +142,19 @@ class TwoFactorTest extends TestCase
         $this->password($user);
         $this->post('/two-factor-challenge', ['code' => $codes[3]])->assertSessionHasErrors('code');
         $this->assertGuest();
+    }
+
+    public function test_a_backup_on_a_server_with_another_key_locks_nobody_out(): void
+    {
+        [$user, $codes] = $this->withTwoFactor();
+        DB::table('users')->update(['two_factor_secret' => (new Encrypter(random_bytes(32), 'aes-256-cbc'))->encryptString('OTHER')]);
+
+        $this->password($user);
+        $this->post('/two-factor-challenge', ['code' => '123456'])->assertSessionHasErrors('code');
+        $this->post('/two-factor-challenge', ['code' => $codes[0]])->assertRedirect('/dashboard');
+        $this->get('/settings/security')->assertOk();
+        $this->artisan('hub:reset-two-factor', ['email' => $user->email])->assertSuccessful();
+        $this->assertFalse($user->fresh()->hasTwoFactor());
     }
 
     public function test_guessing_stops_after_five_wrong_codes_and_is_written_down(): void
