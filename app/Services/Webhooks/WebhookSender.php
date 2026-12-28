@@ -2,6 +2,7 @@
 
 namespace App\Services\Webhooks;
 
+use App\Jobs\CallWebhooks;
 use App\Models\Repository;
 use App\Models\User;
 use App\Models\Webhook;
@@ -36,6 +37,18 @@ class WebhookSender
      */
     public function pushedAfterResponse(Repository $repository, ?User $user, array $before, array $after): void
     {
+        if (! $repository->webhooks()->exists()) {
+            return;
+        }
+
+        // Over SSH the process ends with its answer. The calls wait in a queue that
+        // installer/ssh/run empties as soon as Git has hung up.
+        if (request()->route() === null) {
+            CallWebhooks::dispatch($repository->id, $user?->id, array_diff_assoc($before, $after), array_diff_assoc($after, $before));
+
+            return;
+        }
+
         app()->terminating(function () use ($repository, $user, $before, $after) {
             // PHP-FPM has closed the connection by now. Without this a client that hangs up would stop the calls.
             ignore_user_abort(true);
@@ -59,8 +72,10 @@ class WebhookSender
 
         $refs = array_filter(array_unique([...array_keys($after), ...array_keys($before)]), fn (string $ref) => ($before[$ref] ?? null) !== ($after[$ref] ?? null));
 
+        $refs = array_filter($refs, fn (string $ref) => $webhooks->contains(fn (Webhook $webhook) => $webhook->wants($ref)));
+
         foreach (array_slice($refs, 0, (int) config('hub.webhooks.max_refs_per_push', 10)) as $ref) {
-            $this->deliver($webhooks, 'push', $this->push($repository, $user, $ref, $before[$ref] ?? null, $after[$ref] ?? null));
+            $this->deliver($webhooks->filter(fn (Webhook $webhook) => $webhook->wants($ref)), 'push', $this->push($repository, $user, $ref, $before[$ref] ?? null, $after[$ref] ?? null));
         }
     }
 

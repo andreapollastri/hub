@@ -27,13 +27,13 @@ return [
     ],
     'git' => [
         'title' => 'Clone and push',
-        'sub' => 'A token, an address, standard Git',
+        'sub' => 'HTTPS or SSH, step by step',
         'shots' => [
-            ['img' => 'tokens', 'cam' => [1.6, .5, .4], 'cur' => [.555, .322], 'cap' => 'Settings › Access tokens: a name, and an expiration.', 'ms' => 3000],
-            ['img' => 'token-new', 'cam' => [1.7, .55, .36], 'cur' => [.412, .428], 'click' => true, 'cap' => 'The token is shown once. Hub keeps only its hash.', 'ms' => 3200],
-            ['img' => 'clone', 'cam' => [1.9, .5, .5], 'cur' => [.631, .556], 'click' => true, 'cap' => 'Clone: the HTTPS address of the repository, one click to copy.', 'ms' => 3000],
+            ['img' => 'clone', 'cam' => [1.7, .5, .45], 'cur' => [.427, .458], 'click' => true, 'cap' => 'Clone has the steps in order, and makes the token on the spot.', 'ms' => 3400],
+            ['img' => 'clone', 'cam' => [1.9, .5, .62], 'cur' => [.65, .592], 'click' => true, 'cap' => 'Copy the command. Git asks for a password: it is the token.', 'ms' => 3200],
+            ['img' => 'clone-ssh', 'cam' => [1.9, .5, .5], 'cur' => [.65, .643], 'click' => true, 'cap' => 'Prefer SSH? Add your key once, and Git asks for nothing.', 'ms' => 3200],
+            ['img' => 'token-new', 'cam' => [1.6, .5, .55], 'cur' => [.69, .538], 'cap' => 'For a script or a server: say what the token is for. It is shown once.', 'ms' => 3400],
             ['img' => 'empty', 'cam' => [1.4, .42, .42], 'cur' => [.39, .356], 'cap' => 'An empty repository shows the commands of the first push.', 'ms' => 3000],
-            ['img' => 'token-new', 'cam' => [1.7, .55, .9], 'cur' => [.717, .856], 'cap' => 'Each token says when it was last used. Revoke one, and it stops at once.', 'ms' => 3200],
         ],
     ],
     'edit' => [

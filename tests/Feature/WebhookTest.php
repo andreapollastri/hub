@@ -126,6 +126,19 @@ class WebhookTest extends TestCase
         $this->assertContains(['https://other.example.com/hook', 'refs/heads/gone', true, null], $sent);
     }
 
+    public function test_a_webhook_for_one_branch_hears_of_no_other(): void
+    {
+        Http::fake(['*' => Http::response()]);
+        $commit = (string) $this->repository->git()->resolveCommit('main');
+        $this->webhook()->forceFill(['branch' => 'main'])->save();
+        $this->webhook('https://other.example.com/all');
+
+        app(WebhookSender::class)->pushed($this->repository, null, [], ['refs/heads/fix' => $commit, 'refs/tags/main' => $commit, 'refs/heads/main' => $commit]);
+
+        $sent = Http::recorded()->map(fn (array $pair) => $pair[0]->url().' '.$pair[0]['ref'])->sort()->values()->all();
+        $this->assertSame(['https://other.example.com/all refs/heads/fix', 'https://other.example.com/all refs/heads/main', 'https://other.example.com/all refs/tags/main', self::URL.' refs/heads/main'], $sent);
+    }
+
     public function test_a_push_of_many_refs_sends_a_limited_number_of_events(): void
     {
         Http::fake();

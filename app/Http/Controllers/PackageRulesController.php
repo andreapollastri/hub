@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\PackageEvent;
 use App\Models\Setting;
+use App\Services\Audit\AuditLog;
 use App\Services\Packages\Policy;
 use App\Services\Packages\PolicyEngine;
 use App\Services\Packages\Severity;
@@ -64,6 +66,7 @@ class PackageRulesController extends Controller
             $event->user_id = $request->user()->id;
             $event->created_at = now();
             $event->save();
+            app(AuditLog::class)->record(AuditAction::PackageRulesChanged, $request->user(), null, implode(', ', array_map(fn (string $key) => str_replace('_', ' ', $key), $changed)));
         }
 
         return back();

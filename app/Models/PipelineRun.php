@@ -15,6 +15,9 @@ class PipelineRun extends Model
 {
     public const TRIGGERS = ['push' => 'Push', 'editor' => 'Web editor', 'manual' => 'Manual', 'rerun' => 'Re-run'];
 
+    /** The steps of the jobs as every list wants them: a log can be megabytes. */
+    public const STEPS_WITHOUT_LOGS = 'steps:id,pipeline_job_id,position,name,command,status,exit_code,started_at,finished_at';
+
     protected $fillable = ['trigger', 'ref', 'ref_type', 'commit_sha', 'commit_subject', 'commit_author', 'config', 'error', 'status'];
 
     protected function casts(): array
@@ -77,6 +80,38 @@ class PipelineRun extends Model
                 }
             }
         }
+    }
+
+    /**
+     * A queued run is canceled at once. A running one is asked to stop: the
+     * runner kills the step it is on and marks the rest.
+     */
+    public function cancel(): void
+    {
+        $canceled = self::whereKey($this->id)->where('status', PipelineStatus::Queued->value)
+            ->update(['status' => PipelineStatus::Canceled->value, 'finished_at' => now(), 'cancel_requested_at' => now()]);
+
+        if ($canceled === 1) {
+            foreach ($this->jobs as $job) {
+                $job->steps()->update(['status' => PipelineStatus::Canceled->value]);
+                $job->forceFill(['status' => PipelineStatus::Canceled])->save();
+            }
+        } else {
+            self::whereKey($this->id)->where('status', PipelineStatus::Running->value)->whereNull('cancel_requested_at')
+                ->update(['cancel_requested_at' => now()]);
+        }
+    }
+
+    /** Asked to stop, and still on the step it was running. */
+    public function isCanceling(): bool
+    {
+        return $this->status === PipelineStatus::Running && $this->cancel_requested_at !== null;
+    }
+
+    /** A step of one of its jobs, or a 404. */
+    public function step(int $id): PipelineStep
+    {
+        return PipelineStep::whereKey($id)->whereIn('pipeline_job_id', $this->jobs()->select('id'))->firstOrFail();
     }
 
     public function isActive(): bool

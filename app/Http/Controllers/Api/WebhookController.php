@@ -26,18 +26,14 @@ class WebhookController extends Controller
 
     public function store(WebhookRequest $request, Project $project, Repository $repository): JsonResponse
     {
-        $webhook = $repository->webhooks()->make($request->validated());
-        $webhook->created_by = $request->user()->id;
-        $webhook->save();
-
-        return response()->json(['data' => $this->webhook($webhook)], 201);
+        return response()->json(['data' => $this->webhook(Webhook::add($repository, $request->user(), $request->validated()))], 201);
     }
 
     public function destroy(Request $request, Project $project, Repository $repository, int $webhook): Response
     {
         $this->projectRole($request, $project, 'manage');
 
-        $repository->webhooks()->whereKey($webhook)->firstOrFail()->delete();
+        $repository->webhooks()->findOrFail($webhook)->remove($request->user());
 
         return response()->noContent();
     }
@@ -63,6 +59,8 @@ class WebhookController extends Controller
         return [
             'id' => $webhook->id,
             'url' => $webhook->url,
+            // Null for every branch and tag.
+            'branch' => $webhook->branch,
             'created_by' => $webhook->createdBy?->name,
             'created_at' => $webhook->created_at->toIso8601ZuluString(),
             // The last call: null when there was none yet.

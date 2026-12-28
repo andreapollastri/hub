@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Audit\AuditLog;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +15,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One for the whole request: it remembers when somebody came in over SSH
+        $this->app->singleton(AuditLog::class);
     }
 
     /**
@@ -22,6 +24,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by('api:'.($request->user()?->id ?: $request->ip())));
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute((int) config('hub.api.per_minute'))->by('api:'.($request->user()?->id ?: $request->ip())));
     }
 }

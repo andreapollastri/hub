@@ -1,66 +1,108 @@
 # API
 
-A small REST API for the tools that work with your repositories: a deploy script, a panel, a server with [Cipi](cipi.md). It lists projects and repositories, and manages [webhooks and deploy tokens](webhooks.md). It does not do everything the interface does: creating projects and repositories, for one, is still a matter of the browser.
+What a script needs to work with Hub without a browser: read projects, repositories, branches and commits, create a repository, start a pipeline, add a [webhook or a deploy token](webhooks.md). [Studio](https://studio.web.ap.it/) and a server with [Cipi](cipi.md) use nothing else.
 
-## Signing in
+## The first request
 
-With an [access token](../README.md#access-tokens) made for it: tick **Use the API too** when you create one. A token made without it, for Git and packages, is refused, and so is a deploy token.
+Create a token in **Settings › Access tokens** and choose **Git and API**. The other two levels, *Read only* and *Git*, do not open the API, and neither does a deploy token.
 
 ```sh
-curl -H "Authorization: Bearer ${HUB_TOKEN}" https://hub.example.com/api/v1/repositories
+curl https://hub.example.com/api/v1/user -H "Authorization: Bearer $HUB_TOKEN"
 ```
-
-The token has your role in each project, no more: a reporter reads, an owner or a maintainer also manages deploy tokens and webhooks. What you are not a member of answers `404`, like what does not exist.
-
-## Addresses
-
-All under `/api/v1`. A repository is `{project}/{repository}`, as in its Git address without `.git`.
-
-| Request | What it does | Who |
-| --- | --- | --- |
-| `GET /user` | Whose token this is | Everybody |
-| `GET /projects` | Your projects, with your role | Everybody |
-| `GET /repositories` | The repositories of your projects | Everybody |
-| `GET /repositories/{project}/{repository}` | One repository | Members |
-| `GET /repositories/{project}/{repository}/branches` | Its branches, with the commit of each | Members |
-| `GET /repositories/{project}/{repository}/pipelines` | Its last 50 pipelines | Members |
-| `GET /repositories/{project}/{repository}/deploy-tokens` | Its deploy tokens, without their value | Owners, maintainers |
-| `POST /repositories/{project}/{repository}/deploy-tokens` | A new one: `name`. The answer has the `token`, this once | Owners, maintainers |
-| `DELETE /repositories/{project}/{repository}/deploy-tokens/{id}` | Deletes one | Owners, maintainers |
-| `GET /repositories/{project}/{repository}/webhooks` | Its webhooks, with the outcome of the last call | Owners, maintainers |
-| `POST /repositories/{project}/{repository}/webhooks` | A new one: `url`, `secret` | Owners, maintainers |
-| `POST /repositories/{project}/{repository}/webhooks/{id}/ping` | Calls it now, and says how it went | Owners, maintainers |
-| `DELETE /repositories/{project}/{repository}/webhooks/{id}` | Deletes one | Owners, maintainers |
-
-## Answers
-
-JSON, with what you asked for under `data`:
 
 ```json
 {
-    "data": [
-        {
-            "full_name": "acme-shop/shop-api",
-            "project": "acme-shop",
-            "name": "shop-api",
-            "description": "The API of the shop",
-            "default_branch": "main",
-            "pushed_at": "2026-12-28T17:54:57Z",
-            "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git",
-            "html_url": "https://hub.example.com/projects/acme-shop/shop-api",
-            "role": "owner",
-            "can": { "write": true, "manage": true }
-        }
-    ]
+  "data": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "pipelines": true
+  }
 }
 ```
 
-A `DELETE` answers `204` and nothing else. An error has a `message`, and a `422` says under `errors` what is wrong with each field.
+`pipelines` says whether pipelines are on in this Hub.
 
-| Status | Why |
+Every address starts with `/api/v1`. A request sends and gets JSON, and an answer keeps its content under `data`. A token does what the person who made it can do: the [roles](../README.md#roles) are the ones of the browser.
+
+## Projects and repositories
+
+| Request | What it does | Needs |
+| --- | --- | --- |
+| `GET /projects` | Your projects, with your role in each | A member |
+| `POST /projects` | A new project: `name`, `stack`, and `description` if you like | Anybody |
+| `GET /projects/{project}` | One project | A member |
+| `GET /projects/{project}/repositories` | Its repositories | A member |
+| `POST /projects/{project}/repositories` | A new repository: `name`, and `description` and `readme` (true or false) if you like | A maintainer |
+| `GET /repositories` | Every repository you can see, project by project | A member |
+| `GET /repositories/{project}/{repository}` | One repository | A member |
+| `GET /repositories/{project}/{repository}/branches` | Its branches, each with its last commit | A member |
+| `GET /repositories/{project}/{repository}/tags` | Its tags | A member |
+| `GET /repositories/{project}/{repository}/commits?ref=main` | The history of a branch, a tag or a commit | A member |
+
+A repository says what you need to clone it and what you may do in it:
+
+```json
+{
+  "data": {
+    "full_name": "acme-shop/shop-api",
+    "name": "shop-api",
+    "project": "acme-shop",
+    "description": "Orders, payments and stock",
+    "default_branch": "main",
+    "role": "maintainer",
+    "can": { "write": true, "manage": true },
+    "clone_url": "https://hub.example.com/git/acme-shop/shop-api.git",
+    "ssh_url": "git@hub.example.com:acme-shop/shop-api.git",
+    "html_url": "https://hub.example.com/projects/acme-shop/shop-api",
+    "pushed_at": "2026-12-28T09:12:44Z",
+    "created_at": "2026-11-02T15:03:10Z"
+  }
+}
+```
+
+`ssh_url` is `null` on a Hub that does not answer [over SSH](git.md#over-ssh).
+
+## Pipelines
+
+| Request | What it does | Needs |
+| --- | --- | --- |
+| `GET …/pipelines?ref=main` | The runs, the newest first. `ref` keeps the ones of a branch or a tag | A member |
+| `POST …/pipelines` | Runs the pipeline of a `branch` now | A developer |
+| `GET …/pipelines/{number}` | One run, with its jobs and their steps | A member |
+| `GET …/pipelines/{number}/steps/{step}/log` | What a step printed, as plain text | A member |
+| `POST …/pipelines/{number}/cancel` | Stops it | A developer |
+| `POST …/pipelines/{number}/rerun` | Runs the same commit again | A developer |
+
+`…` stands for `/repositories/{project}/{repository}`.
+
+## Webhooks and deploy tokens
+
+| Request | What it does | Needs |
+| --- | --- | --- |
+| `GET …/webhooks` | The webhooks, each with the outcome of its last call | A maintainer |
+| `POST …/webhooks` | Adds one: `url`, `secret`, and `branch` to hear of one branch only | A maintainer |
+| `POST …/webhooks/{id}/ping` | Calls it now, and says how it went | A maintainer |
+| `DELETE …/webhooks/{id}` | Removes it | A maintainer |
+| `GET …/deploy-tokens` | The deploy tokens, without their value | A maintainer |
+| `POST …/deploy-tokens` | Makes one: `name`. The answer has the `token`, this once | A maintainer |
+| `DELETE …/deploy-tokens/{id}` | Deletes it: whatever uses it stops reading at once | A maintainer |
+
+[Webhooks and deploy tokens](webhooks.md) says what each one is for, and what a webhook sends. A `DELETE` answers `204` and nothing else.
+
+## Long lists
+
+Commits and pipelines come 50 at a time, everything else whole, up to a thousand. `per_page` asks for pages of up to 100, and `links.next` is the address of the next one, or `null` at the end:
+
+```sh
+curl "https://hub.example.com/api/v1/repositories?per_page=100" -H "Authorization: Bearer $HUB_TOKEN"
+```
+
+## When Hub says no
+
+| Answer | Why |
 | --- | --- |
 | `401` | No token, a wrong one, or one that expired or was revoked |
-| `403` | The token was not made for the API, or your role does not allow this |
-| `404` | It does not exist, or you are not a member of its project |
-| `422` | A field is missing or will not do |
-| `429` | More than 120 requests in a minute |
+| `403` | The token does not open the API, or your role in the project does not allow this |
+| `404` | It does not exist, or you are not a member of its project. Hub does not say which of the two |
+| `422` | Something in the request is not right: `errors` says what, field by field |
+| `429` | More than 300 requests in a minute (`HUB_API_PER_MINUTE`). `Retry-After` says how many seconds to wait |

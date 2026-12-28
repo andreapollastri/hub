@@ -2,7 +2,7 @@
 // PNGs in .shots/ (not committed), plus the screens of the design preview (prototype/index.html) for what is planned.
 //
 //   DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories php tools/docs-site/demo/seed.php
-//   DB_DATABASE=… HUB_REPOSITORIES_PATH=… HUB_PIPELINES=true APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php
+//   DB_DATABASE=… HUB_REPOSITORIES_PATH=… HUB_PIPELINES=true HUB_SSH=true APP_URL=https://hub.example.com APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php
 //   cd tools/docs-site && node shots.mjs --chrome=/path/to/chrome      # needs port 443 on this machine
 //   node media.mjs && php build.php
 //
@@ -104,6 +104,8 @@ async function session(colorScheme) {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Clone' }).click();
   await snap('clone');
+  await page.getByRole('radio', { name: 'SSH' }).click();
+  await snap('clone-ssh');
   await page.keyboard.press('Escape');
 
   await go('/projects/acme-shop/shop-api/tree/main/app/Services');
@@ -147,6 +149,13 @@ async function session(colorScheme) {
   await snap('pipeline-failed');
   await go('/projects/acme-shop/secrets');
   await snap('secrets');
+  await go('/projects/acme-shop/shop-api/integrations');
+  await snap('integrations');
+  await go('/projects/acme-shop/-/audit');
+  await snap('audit');
+
+  await go('/settings/security');
+  await snap('security');
 
   // The registry: what is mirrored, one package with every state a version can be in, and the rules.
   await go('/packages?tab=mirrored');

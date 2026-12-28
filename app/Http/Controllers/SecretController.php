@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\Project;
 use App\Models\Secret;
+use App\Services\Audit\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -35,7 +37,7 @@ class SecretController extends Controller
     /**
      * Add a secret, or give a new value to the one that has this name.
      */
-    public function store(Request $request, Project $project): RedirectResponse
+    public function store(Request $request, Project $project, AuditLog $audit): RedirectResponse
     {
         $this->projectRole($request, $project, 'manage');
 
@@ -54,15 +56,18 @@ class SecretController extends Controller
         $secret->value = $data['value'];
         $secret->updated_by = $request->user()->id;
         $secret->save();
+        $audit->record(AuditAction::SecretSet, $request->user(), $project, $secret->name);
 
         return back();
     }
 
-    public function destroy(Request $request, Project $project, int $secret): RedirectResponse
+    public function destroy(Request $request, Project $project, int $secret, AuditLog $audit): RedirectResponse
     {
         $this->projectRole($request, $project, 'manage');
 
-        $project->secrets()->whereKey($secret)->firstOrFail()->delete();
+        $deleted = $project->secrets()->whereKey($secret)->firstOrFail();
+        $deleted->delete();
+        $audit->record(AuditAction::SecretDeleted, $request->user(), $project, $deleted->name);
 
         return back();
     }

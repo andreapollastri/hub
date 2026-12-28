@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
+use App\Services\Audit\AuditLog;
+use App\Services\Security\Sessions;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +30,7 @@ class PasswordController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, Sessions $sessions, AuditLog $audit): RedirectResponse
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -37,6 +40,10 @@ class PasswordController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+
+        // Whoever is signed in with the old password must not stay signed in
+        $sessions->endOthers($request->user(), $request);
+        $audit->record(AuditAction::PasswordChanged, $request->user());
 
         return back();
     }

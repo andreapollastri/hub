@@ -52,6 +52,17 @@ class Repository extends Model
         return $this->hasMany(PipelineRun::class);
     }
 
+    /** The run with this number, or a 404. */
+    public function pipelineRun(int $number): PipelineRun
+    {
+        return $this->pipelineRuns()->chaperone('repository')->where('number', $number)->with('user:id,name')->firstOrFail();
+    }
+
+    public function htmlUrl(): string
+    {
+        return url('/projects/'.$this->fullName());
+    }
+
     /**
      * @return HasMany<DeployToken, $this>
      */

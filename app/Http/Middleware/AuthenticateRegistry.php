@@ -17,19 +17,29 @@ class AuthenticateRegistry
     {
         abort_unless((bool) config('hub.packages.enabled'), 404);
 
-        $user = TokenAuth::user($request);
+        $token = TokenAuth::token($request);
 
-        if ($user === null) {
-            $message = 'Sign in with an access token of this server.';
-            $headers = ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"'];
-
-            return $client === 'npm'
-                ? response()->json(['error' => $message], 401, $headers)
-                : response($message."\n", 401, $headers + ['Content-Type' => 'text/plain; charset=UTF-8']);
+        if ($token === null) {
+            return $this->refuse($client, 401, 'Sign in with an access token of this server.', ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
 
-        $request->setUserResolver(fn () => $user);
+        // Every other method reads: npm and Composer ask for advisories with a POST.
+        if ($request->isMethod('PUT') && ! $token->access->canPush()) {
+            return $this->refuse($client, 403, "The token \"{$token->name}\" is read only: it installs packages, it does not publish them.");
+        }
+
+        $request->setUserResolver(fn () => $token->user);
 
         return $next($request);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    private function refuse(string $client, int $status, string $message, array $headers = []): Response
+    {
+        return $client === 'npm'
+            ? response()->json(['error' => $message], $status, $headers)
+            : response($message."\n", $status, $headers + ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 }

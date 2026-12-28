@@ -135,6 +135,16 @@ if command -v nginx >/dev/null 2>&1; then
 fi
 note "the nginx site"
 
+# Git over SSH: sshd and sudo forget about it, and the user of the addresses goes with it
+rm -f /etc/ssh/sshd_config.d/60-hub.conf /etc/sudoers.d/hub-ssh
+rm -rf /usr/local/lib/hub
+if systemctl is-active --quiet ssh 2>/dev/null; then systemctl reload ssh 2>/dev/null || true; fi
+ssh_user=$(getent passwd | awk -F: '$5 == "Hub, Git over SSH" {print $1; exit}')
+if [ -n "$ssh_user" ]; then
+    userdel "$ssh_user" 2>/dev/null || warn "the user  $ssh_user  could not be removed: userdel $ssh_user"
+    note "Git over SSH, with the user  $ssh_user"
+fi
+
 for pool in /etc/php/*/fpm/pool.d/hub.conf; do
     [ -e "$pool" ] || continue
     version=$(printf '%s' "$pool" | cut -d/ -f4)

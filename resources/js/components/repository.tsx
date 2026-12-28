@@ -1,14 +1,11 @@
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { copyText, timeAgo, urls } from '@/lib/hub';
+import { timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
 import { type Commit, type ProjectInfo, type RepositoryInfo } from '@/types/hub';
 import { Link, router } from '@inertiajs/react';
-import { Check, Code, Copy, Download, GitBranch, Webhook, Workflow } from 'lucide-react';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Code, Download, GitBranch, Webhook, Workflow } from 'lucide-react';
+import { Fragment, type ReactNode } from 'react';
 
 /** Top-bar breadcrumbs for every page inside a repository. */
 export function repositoryBreadcrumbs(project: ProjectInfo, repository: RepositoryInfo): BreadcrumbItem[] {
@@ -71,60 +68,6 @@ export function CodeButton({ project, repository }: { project: ProjectInfo; repo
                 Code
             </Link>
         </Button>
-    );
-}
-
-export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
-    const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-    const copy = async () => {
-        setState((await copyText(text)) ? 'copied' : 'failed');
-        setTimeout(() => setState('idle'), 1500);
-    };
-
-    return (
-        <Button type="button" variant="outline" onClick={copy}>
-            {state === 'copied' ? <Check /> : <Copy />}
-            {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
-        </Button>
-    );
-}
-
-export function CloneDialog({ repository }: { repository: RepositoryInfo }) {
-    return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="outline">
-                    <Copy />
-                    Clone
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Clone {repository.name}</DialogTitle>
-                    <DialogDescription>
-                        Git asks for a user name and a password. Use any user name and an{' '}
-                        <Link href={urls.tokens()} className="text-foreground font-medium underline underline-offset-4">
-                            access token
-                        </Link>{' '}
-                        as the password.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-2">
-                    <Label htmlFor="clone-https">HTTPS</Label>
-                    <div className="flex gap-2">
-                        <Input
-                            id="clone-https"
-                            readOnly
-                            value={repository.clone_url}
-                            className="font-mono text-[13px]"
-                            onFocus={(e) => e.target.select()}
-                        />
-                        <CopyButton text={repository.clone_url} />
-                    </div>
-                </div>
-            </DialogContent>
-        </Dialog>
     );
 }
 

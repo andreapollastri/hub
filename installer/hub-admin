@@ -7,8 +7,13 @@
 #   hub-admin restore FILE       put back the database, the repositories and the packages of a backup (asks first; --yes)
 #   hub-admin user               create an account (asks for name, e-mail and password)
 #   hub-admin password EMAIL     set a new password for an account, and sign it out everywhere
+#   hub-admin reset-two-factor EMAIL  let in somebody who lost their phone and their recovery codes
+#   hub-admin audit [...]        the security log: who signed in, pushed, made a token (--days, --person, --project, --action, --json)
 #   hub-admin certificate        ask Let's Encrypt for the certificate (again, once the DNS is right)
 #   hub-admin configure          write the nginx and PHP-FPM configuration again, and reload them
+#   hub-admin ssh enable         let people clone and push over SSH: git@DOMAIN:project/repository.git
+#   hub-admin ssh disable        stop it (the keys of the people stay in Hub)
+#   hub-admin ssh status         whether it is on, and whether this server is ready for it
 #   hub-admin pipelines enable   install Docker, start the runner and turn pipelines on
 #   hub-admin pipelines disable  stop the runner and turn pipelines off (Docker and the images stay)
 #   hub-admin pipelines build [PHP…]  build the image of a PHP version now, not at its first pipeline
@@ -45,6 +50,10 @@ CACHE_DIR=/var/cache/hub
 ACME_ROOT=/var/www/hub-acme
 BUILT_FILE=/etc/hub/built
 RUNNER_UNIT=/etc/systemd/system/hub-runner.service
+SSH_USER=${SSH_USER:-git}
+SSH_LIB=/usr/local/lib/hub
+SSHD_CONF=/etc/ssh/sshd_config.d/60-hub.conf
+SUDOERS_FILE=/etc/sudoers.d/hub-ssh
 LOG=/var/log/hub-admin.log
 PHASE=""
 
@@ -77,6 +86,7 @@ set_env() { # set_env KEY VALUE — in the .env of the application
     { grep -v -E "^#? *${k}=" "$f" || true; printf '%s=%s\n' "$k" "$v"; } > "$f.new"
     cat "$f.new" > "$f"; rm -f "$f.new"
 }
+ssh_enabled() { grep -q -E '^HUB_SSH=true$' "$APP_DIR/.env" 2>/dev/null; }
 # The registry of packages: where it keeps its files, and the nightly look at the public registries.
 # Written by the installer and again by every update, so that a server from before packages gets them.
 ensure_packages() {
@@ -450,6 +460,8 @@ cmd_update() {
         write_runner_unit
         if pipelines_enabled; then svc restart hub-runner || warn "the runner of the pipelines did not start again:  journalctl -u hub-runner -n 50"; fi
     fi
+    # the commands of Git over SSH of this version
+    if ssh_enabled; then configure_ssh || warn "Git over SSH is off until this is fixed:  hub-admin ssh enable"; fi
     run artisan up
     printf '%s\n' "$target" >"$BUILT_FILE"
     PHASE=""
@@ -494,6 +506,11 @@ cmd_status() {
     else
         printf '%-14s %s\n' "Pipelines" "off (hub-admin pipelines enable  turns them on)"
     fi
+    if ssh_enabled; then
+        printf '%-14s %s\n' "Git over SSH" "on: $SSH_USER@$DOMAIN"
+    else
+        printf '%-14s %s\n' "Git over SSH" "off (hub-admin ssh enable  turns it on)"
+    fi
     printf '%-14s %s\n' "Repositories" "$(du -sh "$DATA_DIR/repositories" 2>/dev/null | cut -f1)"
     printf '%-14s %s\n' "Packages" "$(du -sh "$DATA_DIR/packages" 2>/dev/null | cut -f1)"
     # shellcheck disable=SC2012
@@ -504,6 +521,98 @@ cmd_status() {
     else
         printf '%-14s %s\n' "Backups" "none yet: one is made every night, or now with  hub-admin backup"
     fi
+}
+
+# --------------------------------------------------------------------- ssh ---
+
+sshd_reload() { if systemctl is-active --quiet ssh 2>/dev/null; then svc reload ssh; fi; }
+
+# The user of the addresses, the three commands of installer/ssh, and what sshd and sudo need to
+# know about them. If sshd does not accept the result, what was there before is put back: the
+# SSH of a server is not something to break.
+configure_ssh() {
+    local f tmp
+    command -v sshd >/dev/null 2>&1 || { warn "there is no SSH server here (apt-get install openssh-server)"; return 1; }
+    command -v sudo >/dev/null 2>&1 || { warn "sudo is missing (apt-get install sudo)"; return 1; }
+    grep -q -i -E '^[[:space:]]*Include[[:space:]]+(/etc/ssh/)?sshd_config\.d/' /etc/ssh/sshd_config \
+        || { warn "/etc/ssh/sshd_config does not include /etc/ssh/sshd_config.d/*.conf: add that line at its top"; return 1; }
+
+    if ! id "$SSH_USER" >/dev/null 2>&1; then
+        # A shell, because sshd needs one to run a command, and no password: only the keys Hub knows.
+        # The home is / because sshd would tell the person's Git about one that does not exist.
+        useradd --system --user-group --no-create-home --home-dir / --shell /bin/sh --comment "Hub, Git over SSH" "$SSH_USER" \
+            && usermod --password '*' "$SSH_USER" || { warn "the user $SSH_USER could not be made"; return 1; }
+    elif [ "$(getent passwd "$SSH_USER" | cut -d: -f5)" != "Hub, Git over SSH" ]; then
+        warn "there is a user \"$SSH_USER\" on this server already, and Hub did not make it."
+        warn "Choose another name for the addresses: write  SSH_USER=hubgit  in $CONF, then run  hub-admin ssh enable"
+        return 1
+    fi
+
+    install -d -o root -g root -m 755 "$SSH_LIB" || return 1
+    for f in keys serve run; do
+        render "$APP_DIR/installer/ssh/$f" "$SSH_LIB/ssh-$f.new" APP_DIR="$APP_DIR" DATA_DIR="$DATA_DIR"
+        chmod 755 "$SSH_LIB/ssh-$f.new" && mv -f "$SSH_LIB/ssh-$f.new" "$SSH_LIB/ssh-$f" || return 1
+    done
+
+    # outside sudoers.d until it is known to be good: a broken file there breaks sudo
+    tmp=$(mktemp)
+    printf '# Managed by Hub: Git over SSH signs in as %s, and this is all that user may do.\n%s ALL=(hub) NOPASSWD: %s/ssh-run\n' "$SSH_USER" "$SSH_USER" "$SSH_LIB" >"$tmp"
+    if ! visudo -c -q -f "$tmp" >>"$LOG" 2>&1; then rm -f "$tmp"; warn "sudo does not accept the rule of Hub (see $LOG)"; return 1; fi
+    install -o root -g root -m 440 "$tmp" "$SUDOERS_FILE"
+    rm -f "$tmp"
+
+    rm -f "$SSHD_CONF.previous"
+    if [ -f "$SSHD_CONF" ]; then cp -p "$SSHD_CONF" "$SSHD_CONF.previous"; fi
+    render "$APP_DIR/installer/templates/sshd.conf.tpl" "$SSHD_CONF" SSH_USER="$SSH_USER"
+    chmod 644 "$SSHD_CONF"
+    install -d -m 755 /run/sshd
+    if ! sshd -t >>"$LOG" 2>&1; then
+        if [ -f "$SSHD_CONF.previous" ]; then mv -f "$SSHD_CONF.previous" "$SSHD_CONF"; else rm -f "$SSHD_CONF"; fi
+        warn "sshd does not accept the configuration of Hub: it is as it was before (see $LOG)"
+        return 1
+    fi
+    rm -f "$SSHD_CONF.previous"
+    sshd_reload
+}
+
+cmd_ssh() {
+    local action=${1:-status} port
+    case "$action" in
+        enable)
+            log_header "ssh enable"
+            say "Git over SSH"
+            configure_ssh || die "Git over SSH is not on"
+            port=$(sshd -T 2>/dev/null | awk '/^port / {print $2; exit}')
+            set_env HUB_SSH true
+            set_env HUB_SSH_USER "$SSH_USER"
+            set_env HUB_SSH_PORT "${port:-22}"
+            reload_settings
+            note "✓ On. Each person adds a public key in Settings › SSH keys, then:"
+            if [ "${port:-22}" = 22 ]; then
+                note "  git clone $SSH_USER@$DOMAIN:project/repository.git"
+            else
+                note "  git clone ssh://$SSH_USER@$DOMAIN:$port/project/repository.git"
+            fi
+            note "To try a key:  ssh -T $([ "${port:-22}" = 22 ] || printf -- '-p %s ' "$port")$SSH_USER@$DOMAIN"
+            if sshd -T 2>/dev/null | grep -q -E '^(allowusers|allowgroups) '; then
+                warn "sshd lets in only some users on this server (AllowUsers or AllowGroups): add  $SSH_USER  to them."
+            fi
+            ;;
+        disable)
+            log_header "ssh disable"
+            set_env HUB_SSH false
+            reload_settings
+            rm -f "$SSHD_CONF" "$SUDOERS_FILE"
+            sshd_reload
+            note "✓ Off. The keys of the people stay in Hub, for the next time."
+            ;;
+        status)
+            if ssh_enabled; then printf '%-14s %s\n' "Git over SSH" "on: $SSH_USER@$DOMAIN"; else printf '%-14s %s\n' "Git over SSH" "off"; fi
+            printf '%-14s %s\n' "sshd" "$([ -f "$SSHD_CONF" ] && echo "knows about it ($SSHD_CONF)" || echo "does not know about it")"
+            printf '%-14s %s\n' "Keys" "$(sqlite3 -readonly "$DATA_DIR/database.sqlite" 'select count(*) from ssh_keys' 2>/dev/null || echo '?')"
+            ;;
+        *) die "usage: hub-admin ssh enable | disable | status" ;;
+    esac
 }
 
 # --------------------------------------------------------------- pipelines ---
@@ -602,8 +711,11 @@ case "${1:-help}" in
     restore)     shift; cmd_restore "$@" ;;
     user)        artisan hub:make-user ;;
     password)    [ -n "${2:-}" ] || die "usage: hub-admin password EMAIL"; artisan hub:reset-password "$2" ;;
+    reset-two-factor) [ -n "${2:-}" ] || die "usage: hub-admin reset-two-factor EMAIL"; artisan hub:reset-two-factor "$2" ;;
+    audit)       shift; artisan hub:audit "$@" ;;
     certificate) cmd_certificate ;;
     configure)   cmd_configure; report_health ;;
+    ssh)         shift; cmd_ssh "$@" ;;
     pipelines)   shift; cmd_pipelines "$@" ;;
     artisan)     shift; artisan "$@" ;;
     status)      cmd_status ;;

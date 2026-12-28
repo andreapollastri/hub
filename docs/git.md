@@ -1,40 +1,95 @@
-# Git over HTTPS
+# Clone and push
 
-Hub speaks Git's own smart HTTP protocol. The Git command line, an IDE, a deploy script: anything that clones from an HTTPS address works with it.
+There are two ways to the same repository, and the **Clone** button of its page walks you through both.
 
-## The address
+| | HTTPS | SSH |
+| --- | --- | --- |
+| Git signs in with | An access token | A key of your computer |
+| You do once | Paste it when Git asks | Add its public half to Hub |
+| Good for | Scripts, strict networks | A computer you use every day |
 
-```text
-https://hub.example.com/git/<project>/<repository>.git
-```
+Whichever you choose, your role decides what you can do. The password of your account opens the web pages and nothing else: **Git never takes it**.
 
-The **Clone** button of a repository shows it and copies it.
+## Over HTTPS
 
-## Signing in
+**1. Create a token.** The **Clone** button has *Create a token for this computer*. It is shown once: copy it.
 
-Git asks for a user name and a password. The password is an [access token](../README.md#access-tokens), never the password of your account. The user name can be anything.
+**2. Clone.** The user name can be anything; your e-mail address is a good one. The password is the token.
 
 ```sh
 git clone https://hub.example.com/git/acme-shop/shop-api.git
 ```
 
 ```text
-Username for 'https://hub.example.com': andrea
-Password for 'https://andrea@hub.example.com': hub_pat_…
+Username for 'https://hub.example.com': ada@example.com
+Password for 'https://ada%40example.com@hub.example.com': hub_pat_…
 ```
 
-To stop typing it, let Git keep the token in the keychain of your system:
+**3. Let Git remember it.** macOS and Windows do it by themselves. If yours does not, or on Linux:
 
 ```sh
 git config --global credential.helper osxkeychain   # macOS
 git config --global credential.helper manager       # Windows, Git Credential Manager
-git config --global credential.helper cache         # Linux: in memory, for a while
+git config --global credential.helper store         # Linux: in a file of your home folder, readable
 ```
 
-On a server, use a [deploy token](webhooks.md#deploy-tokens) instead: it reads one repository and nothing else, and it can be deleted without touching anybody's laptop. A script can pass it from the environment:
+If Git keeps sending an old token, make it forget that one, and it asks again:
+
+```sh
+printf 'protocol=https\nhost=hub.example.com\n\n' | git credential reject
+```
+
+### On a server or in a script
+
+On a server, use a [deploy token](webhooks.md#deploy-tokens): it reads one repository and nothing else, and it can be deleted without touching anybody's laptop. A script that needs more takes an access token of its own, *Read only* if it never pushes, and with an expiration. Pass either from the environment:
 
 ```sh
 git clone "https://deploy:${HUB_DEPLOY_TOKEN}@hub.example.com/git/acme-shop/shop-api.git"
+```
+
+## Over SSH
+
+**1. Find your public key**, or make one:
+
+```sh
+cat ~/.ssh/id_ed25519.pub       # is there one already?
+ssh-keygen -t ed25519           # if not
+```
+
+**2. Add it to Hub** in **Settings › SSH keys**: paste the line that starts with `ssh-ed25519`. The other file, the one without `.pub`, never leaves your computer.
+
+**3. Try it.** Hub answers with your name:
+
+```sh
+ssh -T git@hub.example.com
+```
+
+```text
+Hub: Hi Ada! The key "laptop" works. There is no shell here, only Git: git clone git@hub.example.com:project/repository.git
+```
+
+**4. Clone.** The command is in the **Clone** dialog, under **SSH**.
+
+```sh
+git clone git@hub.example.com:acme-shop/shop-api.git
+```
+
+![The Clone dialog on SSH: add your key once, then copy the command](img/shots/clone-ssh-1080.webp)
+
+The user name is always `git`: the key says who you are. If the server listens on another port the address has a longer form, `ssh://git@hub.example.com:2222/acme-shop/shop-api.git`, and the **Clone** button shows the right one.
+
+The first time, SSH asks whether you trust the server and shows its fingerprint. **Settings › SSH keys** lists the right ones: say yes only to one of those.
+
+Hub takes Ed25519, ECDSA and RSA keys of 2048 bits or more, and hardware keys (`ed25519-sk`, `ecdsa-sk`). A key belongs to one person.
+
+No **SSH** in the Clone dialog? This Hub does not answer over SSH yet: whoever looks after the server turns it on with [`hub-admin ssh enable`](production.md#git-over-ssh).
+
+### From HTTPS to SSH, and back
+
+A copy you have already does not need to be cloned again:
+
+```sh
+git remote set-url origin git@hub.example.com:acme-shop/shop-api.git
 ```
 
 ## Who can do what
@@ -51,18 +106,22 @@ git clone "https://deploy:${HUB_DEPLOY_TOKEN}@hub.example.com/git/acme-shop/shop
 | --- | --- |
 | `Authentication failed` | No token, a wrong one, or one that expired or was revoked |
 | `repository … not found` | The repository does not exist, or you are not a member of its project. Hub does not say which of the two. |
-| `The requested URL returned error: 403` | The token is fine, but its owner is a reporter in this project and cannot push, or it is a deploy token |
+| `The requested URL returned error: 403` | You are a reporter in this project, the token is *Read only*, or it is a deploy token: all three clone and fetch, and do not push |
+| `Permission denied (publickey)` | Hub does not know the key your computer offered. `ssh -v` shows which one it is, **Settings › SSH keys** the ones Hub knows |
+| `Hub: There is no such repository, or … is not a member of its project` | The same as *not found*, over SSH. The name in it is the one the key belongs to: check that it is you |
 
 ## Under the hood
 
-Hub answers three addresses per repository: `info/refs`, `git-upload-pack` for clones and fetches, and `git-receive-pack` for pushes. For each request it checks the token and the role, then runs `git http-backend` on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
+Over HTTPS, Hub answers three addresses per repository: `info/refs`, `git-upload-pack` for clones and fetches, and `git-receive-pack` for pushes. For each request it checks the token and the role, then runs `git http-backend` on the repository and streams the request in and the answer out, so a large clone or push does not pass through PHP's memory. Protocol version 2 and compressed requests go through as Git sends them.
 
-After a push, Hub records when it happened, starts the [pipelines](pipelines.md) and calls the [webhooks](webhooks.md). After the first push, it points the repository at a branch that exists.
+Over SSH, the OpenSSH of the server does the encryption and the keys. It asks Hub who a key belongs to, and Hub lets that key run one thing: its own command, which reads what Git asked for, checks the role and starts `git upload-pack` or `git receive-pack`. There is no shell, no file copy and no tunnel behind it.
+
+After a push, by either way, Hub records when it happened, starts the [pipelines](pipelines.md) and calls the [webhooks](webhooks.md). After the first push, it points the repository at a branch that exists.
 
 ## Large pushes
 
-A push travels through the web server and PHP, so their limits apply to it: [Production](production.md#the-web-server-nginx) lists the ones to raise.
+Over HTTPS a push travels through the web server and PHP, so their limits apply to it: [Production](production.md#the-web-server-nginx) lists the ones to raise. Over SSH there are none.
 
 ## Not yet
 
-Git over SSH, with keys, is next on the [roadmap](roadmap.md). Git LFS is not supported.
+Git LFS is not supported.

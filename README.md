@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests and releases decided by Hub.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests and releases decided by Hub.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -12,25 +12,27 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | --- | --- | --- |
 | **Projects** | A project keeps its repositories and its people together. Each member has one of four roles. | [Projects and roles](#projects-and-roles) |
 | **Repositories** | Bare Git repositories stored on your server, created from the project page. | [Repositories](#repositories) |
-| **Git over HTTPS** | Clone, fetch and push with an access token as the password. | [Git over HTTPS](docs/git.md) |
-| **Access tokens** | Personal tokens, shown once, stored as a hash, with an optional expiration. | [Access tokens](#access-tokens) |
+| **Git over HTTPS and SSH** | Clone, fetch and push with an access token as the password, or with an SSH key. | [Clone and push](docs/git.md) |
+| **Access tokens** | Personal tokens, shown once, stored as a hash, with a level and an optional expiration. | [Access tokens](#access-tokens) |
 | **Code browser** | Branches, directories with the last commit of every entry, files with syntax highlighting. | [Code browser and ZIP downloads](#code-browser-and-zip-downloads) |
 | **ZIP downloads** | Any branch, tag or commit as an archive. | [Code browser and ZIP downloads](#zip-downloads) |
 | **Web editor** | Edit a text file in the browser and commit to the current branch or to a new one. | [Web editor](#web-editor) |
 | **Pipelines** | A `.hub.yml` in the repository, and every push runs its stages: Composer, npm, tests, static analysis, a security scan. Each job in a fresh Docker container. | [Pipelines](docs/pipelines.md) |
 | **Secrets** | Values the pipelines of a project need, stored encrypted and never shown again. | [Secrets](docs/pipelines.md#secrets) |
+| **Two-factor and passkeys** | A code after the password, or a fingerprint in place of both. A Hub can ask everybody for one. | [Security](docs/security.md#the-second-factor) |
+| **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
 | **Mirror of the public registries** | A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served. | [Mirrored packages](docs/packages.md#mirrored-packages) |
 | **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
-| **API** | Projects, repositories, webhooks and deploy tokens, with an access token. | [API](docs/api.md) |
+| **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
 | **Cipi** | A server connected with a token deploys on every push. | [Deploying with Cipi](docs/cipi.md) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
 ### What is not built yet
 
-Git over SSH, pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, the audit log, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, protected branches, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -42,11 +44,15 @@ The interface is a Laravel application with Inertia and React, built from shadcn
 
 ### Git over HTTPS
 
-`git clone`, `fetch` and `push` talk to `/git/<project>/<repository>.git`. Hub checks the access token and the role of its owner, then hands the request to `git http-backend`, the HTTP server that ships with Git, and streams the answer back. Hub adds who you are and what you may do; the protocol is Git's own. [Git over HTTPS](docs/git.md) has the details.
+`git clone`, `fetch` and `push` talk to `/git/<project>/<repository>.git`. Hub checks the access token and the role of its owner, then hands the request to `git http-backend`, the HTTP server that ships with Git, and streams the answer back. Hub adds who you are and what you may do; the protocol is Git's own. [Clone and push](docs/git.md) has the details.
+
+### Git over SSH
+
+`git clone git@hub.example.com:<project>/<repository>.git` goes through the OpenSSH of the server. It asks Hub whose key it is, and that key can start one thing only: the command of Hub that checks the role and runs `git upload-pack` or `git receive-pack`. There is no shell behind it.
 
 ### Where repositories live
 
-Each repository is a bare Git repository under `storage/app/repositories`, or under the directory named in `HUB_REPOSITORIES_PATH`. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, and the hashes of the access tokens.
+Each repository is a bare Git repository under `storage/app/repositories`, or under the directory named in `HUB_REPOSITORIES_PATH`. Its folder is named after a random key, not after the project, so nothing on disk depends on a name. The database holds the rest: people, projects, members and their roles, the list of repositories, the hashes of the access tokens, the SSH keys and the security log.
 
 ### Pipelines
 
@@ -104,6 +110,9 @@ The installer leaves a command to look after Hub, `hub-admin`:
 | `sudo hub-admin restore FILE` | Puts back the database and the repositories of a backup |
 | `sudo hub-admin user` | Creates an account |
 | `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
+| `sudo hub-admin reset-two-factor EMAIL` | Lets in somebody who lost their phone and their recovery codes |
+| `sudo hub-admin audit` | The security log: who signed in, pushed, made a token |
+| `sudo hub-admin ssh enable` | Turns Git over SSH on, on a server that had Hub before it could do it |
 | `sudo hub-admin certificate` | Asks Let's Encrypt for the certificate, once the DNS is right |
 | `sudo hub-admin status` | What is installed and whether it answers |
 | `sudo hub-admin uninstall` | Removes Hub from the server, after a last backup |
@@ -148,14 +157,16 @@ For development, `composer run dev` starts the PHP server, the queue worker, the
 
 1. **New project**: a name, a description and the stack (Laravel, Symfony, WordPress, Composer package, other PHP). You become its owner.
 2. **New repository** on the project page. Leave *Start with a README* ticked, so it can be cloned right away.
-3. **Settings › Access tokens**: create a token and copy it. It is shown once.
-4. Clone with the address of the repository's **Clone** dialog. Git asks for a user name and a password: type any user name, and paste the token as the password.
+3. **Clone** on the page of the repository. The dialog has everything in order: *Create a token for this computer*, the command to copy, and what to answer when Git asks.
+4. Git asks for a user name and a password. The user name is your e-mail address, the password is **the token**, not the password of your account.
 
 ```sh
 git clone https://hub.example.com/git/acme-shop/shop-api.git
 ```
 
-![The Clone dialog of a repository, with its HTTPS address and a Copy button](docs/img/shots/clone-1080.webp)
+![The Clone dialog of a repository: HTTPS or SSH, and the steps of each in order](docs/img/shots/clone-1080.webp)
+
+Prefer SSH? Add your public key in **Settings › SSH keys** and choose **SSH** in the same dialog: [Clone and push](docs/git.md#over-ssh).
 
 Read [Production](docs/production.md) before real code goes on it.
 
@@ -174,9 +185,9 @@ A project keeps repositories and people together: one project per product, clien
 | Maintainer | Yes | Yes | Yes |
 | Owner | Yes | Yes | Yes |
 
-A role means the same thing everywhere: the browser, Git over HTTPS and the web editor ask the same question. Someone who is not a member of a project cannot tell that it exists: its pages and its repositories answer *not found*, never *forbidden*.
+A role means the same thing everywhere: the browser, Git over HTTPS and SSH, the API and the web editor ask the same question. Someone who is not a member of a project cannot tell that it exists: its pages and its repositories answer *not found*, never *forbidden*.
 
-Owners and maintainers can do the same things today. They are two roles because the settings still to come (members, protected branches, deployments) will belong to owners.
+Owners can do one thing more than maintainers: read the [security log](docs/security.md#the-security-log) of the project. The settings still to come (members, protected branches, deployments) will belong to them too.
 
 ### Adding people
 
@@ -212,23 +223,31 @@ Renaming, moving and deleting a repository or a project are not in the interface
 
 ## Access tokens
 
-Git over HTTPS signs in with a personal access token, never with the password of your account.
+An access token is a password for a program: Git on your laptop, a deploy script, another application. Git over HTTPS signs in with one, and **never with the password of your account**. If you use Git over SSH only, you do not need any.
 
 ![A new access token, shown once, above the form and the list of the tokens that exist](docs/img/shots/token-new-1080.webp)
 
+### What a token opens
+
+You choose one of three levels when you create it. Each one includes the one before:
+
+| Level | What it is for | What it does |
+| --- | --- | --- |
+| **Read only** | A script or a server that only reads | Clones, fetches, installs [packages](docs/packages.md) |
+| **Git** | Your computer | Clones, fetches and pushes, installs and publishes packages |
+| **Git and API** | Another application, such as [Studio](https://studio.web.ap.it/) | All of that, and the [API](docs/api.md) |
+
+Within its level a token does what you can do in your projects: it reads where you are a member and pushes where you are a developer or more. None of them signs in to the web interface. The tokens made before there were levels are *Git*.
+
 ### Creating a token
 
-**Settings › Access tokens**: a name that says where the token will live (a laptop, a server, a script) and an expiration of 7, 30, 90 or 365 days, or none. The token starts with `hub_pat_` and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
+For your computer, the quickest way is **Clone** on the page of a repository: it makes one on the spot. For everything else, **Settings › Access tokens**: a name that says where the token will live (a laptop, a server, a script), a level, and an expiration of 7, 30, 90 or 365 days, or none. The token starts with `hub_pat_` and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
 
-### What a token can do
-
-Everything you can do with Git in your projects: read where you are a member, push where you are a developer or more. The same token is what Composer and npm send to the [package registry](docs/packages.md): it installs the private packages of your projects and the mirrored ones, and publishes where you are a developer or more. With **Use the API too** ticked, the token also works for the [API](docs/api.md), with your role in each project. A token does not sign in to the web interface.
-
-For a server that deploys, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads one repository and nothing else.
+For a server that deploys one repository, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads that repository and nothing else, and it belongs to no person.
 
 ### Revoking
 
-**Revoke** deletes a token at once, and the next Git request that carries it is refused. The list says when each token was last used, so the ones nobody uses are easy to find. An expired token stops working by itself.
+**Revoke** deletes a token at once, and the next Git request that carries it is refused. The list says when each token was last used, so the ones nobody uses are easy to find. An expired token stops working by itself. Changing the password of your account does not revoke its tokens.
 
 ## Code browser and ZIP downloads
 
@@ -291,6 +310,11 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_REGISTRATION` | `true` | Whether whoever reaches the sign-in page can create an account. The installer sets it to `false` unless you ask for it; accounts are then made with `hub-admin user`, or `php artisan hub:make-user`. |
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
+| `HUB_REQUIRE_TWO_FACTOR` | `false` | Whether every account needs a second factor or a passkey: [Security](docs/security.md#for-everybody) |
+| `HUB_AUDIT_DAYS` | `365` | How many days the lines of the [security log](docs/security.md#the-security-log) are kept. `0` keeps them forever |
+| `HUB_SSH` | `false` | Whether Hub answers [over SSH](docs/git.md#over-ssh). `hub-admin ssh enable` sets it, with what the server needs |
+| `HUB_SSH_HOST`, `HUB_SSH_PORT`, `HUB_SSH_USER` | the host of `APP_URL`, `22`, `git` | What the SSH addresses are made of |
+| `HUB_API_PER_MINUTE` | `300` | How many requests a minute a person can make to the [API](docs/api.md) |
 | `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether [webhooks](docs/webhooks.md#addresses-hub-does-not-call) may call private addresses |
 | `HUB_WEBHOOKS_TIMEOUT` | `10` | Seconds the call of a webhook may take |
 | `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it, with Docker and the runner. The [other settings of pipelines](docs/pipelines.md#settings) are with them. |
@@ -326,9 +350,13 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | --- | --- |
 | `app/Services/Git/GitRepository.php` | Everything that talks to the `git` command line |
 | `app/Http/Controllers/GitHttpController.php` | Git over HTTPS: the token, the role, the hand-off to `git http-backend` |
+| `app/Services/Ssh/`, `app/Console/Commands/SshServe.php`, `installer/ssh/` | Git over SSH: the keys, what a key may ask for, and what sshd runs |
+| `app/Services/Git/PushRecorder.php` | What happens after a push, whichever way it came |
+| `app/Http/Controllers/Api/`, `app/Http/Resources/`, `routes/api.php` | The API |
+| `app/Services/Webhooks/`, `app/Jobs/CallWebhooks.php` | What Hub sends when a branch moves, the addresses it does not call, and the calls after a push over SSH |
+| `app/Services/Security/` | The second factor and the sessions |
+| `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php` | The security log, and everything it can record |
 | `app/Http/Controllers/Repository*.php` | The code browser, ZIP downloads and the web editor |
-| `app/Http/Controllers/Api` | The API |
-| `app/Services/Webhooks` | What Hub sends when a branch moves, and the addresses it does not call |
 | `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens, deploy tokens, webhooks |
 | `routes/web.php`, `routes/git.php`, `routes/api.php` | The routes of the browser, of Git and of the API |
 | `resources/js/pages` | The Inertia pages (React, shadcn/ui components) |

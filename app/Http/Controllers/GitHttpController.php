@@ -7,9 +7,8 @@ use App\Models\DeployToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
-use App\Services\Packages\Composer\ComposerPackages;
-use App\Services\Pipelines\PipelineTrigger;
-use App\Services\Webhooks\WebhookSender;
+use App\Services\Audit\AuditLog;
+use App\Services\Git\PushRecorder;
 use App\Support\TokenAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -45,8 +44,13 @@ class GitHttpController extends Controller
     {
         $credential = $this->authenticate($request);
 
+        // Git shows these lines to the person, after "remote:". It is where most of them learn what a token is.
         if ($credential === null) {
-            return $this->plain('Sign in with an access token as the password.', 401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
+            return $this->plain($request->getPassword() === null || $request->getPassword() === ''
+                ? 'Git signs in to Hub with an access token as the password: '.route('tokens.index')
+                : "This is not a valid access token: it is unknown, revoked or expired.\n"
+                    ."The password of your Hub account does not work here. Create a token and use it as the password:\n".route('tokens.index'),
+                401, ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
 
         $project = Project::where('slug', $projectSlug)->first();
@@ -54,23 +58,37 @@ class GitHttpController extends Controller
 
         if ($credential instanceof DeployToken) {
             if ($repository === null || $credential->repository_id !== $repository->id) {
-                return $this->plain('Repository not found.', 404);
+                return $this->plain('There is no such repository, or this deploy token is not for it.', 404);
             }
 
-            return $write
-                ? $this->plain('A deploy token can read this repository, not push to it.', 403)
-                : $this->backend($request, $repository, null, $suffix, false);
+            if ($write) {
+                return $this->plain('A deploy token reads this repository: it does not push to it.', 403);
+            }
+
+            if ($request->isMethod('POST')) {
+                app(AuditLog::class)->fetched($repository, $credential);
+            }
+
+            return $this->backend($request, $repository, null, $suffix, false);
         }
 
         $user = $credential->user;
         $role = $project?->roleOf($user);
 
         if ($repository === null || $role === null) {
-            return $this->plain('Repository not found.', 404);
+            return $this->plain('There is no such repository, or '.$user->email.' is not a member of its project.', 404);
         }
 
         if ($write && ! $role->canWrite()) {
-            return $this->plain('Your role in this project does not allow pushing.', 403);
+            return $this->plain('You are a '.strtolower($role->label()).' of '.$project->name.': you can clone and fetch, not push.', 403);
+        }
+
+        if ($write && ! $credential->access->canPush()) {
+            return $this->plain('This access token ("'.$credential->name.'") only reads. To push, use one for Git: '.route('tokens.index'), 403);
+        }
+
+        if (! $write && $request->isMethod('POST')) {
+            app(AuditLog::class)->fetched($repository, $user);
         }
 
         return $this->backend($request, $repository, $user, $suffix, $write && $request->isMethod('POST'));
@@ -110,7 +128,7 @@ class GitHttpController extends Controller
         ]);
 
         // Where every branch and tag is before a push, to see afterwards which ones it moved.
-        $before = $pushed && (PipelineTrigger::enabled() || $repository->webhooks()->exists()) ? $repository->git()->refs() : null;
+        $before = $pushed ? $repository->git()->refs() : [];
 
         $process->setInput($request->getContent(true));
         $process->setTimeout(3600);
@@ -170,18 +188,7 @@ class GitHttpController extends Controller
             }
 
             if ($pushed) {
-                $head = $repository->git()->ensureHead();
-                $repository->forceFill(['pushed_at' => now(), 'default_branch' => $head ?? $repository->default_branch])->save();
-
-                // A repository that is published as a Composer package gets its new tags and branches as versions.
-                rescue(fn () => app(ComposerPackages::class)->pushed($repository));
-
-                if ($before !== null) {
-                    // The push is done and answered: a pipeline that cannot start must not turn it into an error.
-                    $after = $repository->git()->refs();
-                    rescue(fn () => app(PipelineTrigger::class)->pushed($repository, $user, $before, $after));
-                    app(WebhookSender::class)->pushedAfterResponse($repository, $user, $before, $after);
-                }
+                app(PushRecorder::class)->record($repository, $user, $before);
             }
         }, $status, $headers);
     }

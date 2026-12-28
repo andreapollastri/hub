@@ -20,7 +20,7 @@ $section = $isDocs && $index !== false ? $flat[$index]['section'] : null;
 $header = [
     ['/docs/', 'Docs'],
     ['/docs/installation/', 'Install'],
-    ['/docs/git/', 'Git over HTTPS'],
+    ['/docs/git/', 'Clone and push'],
     ['/docs/projects/', 'Roles'],
     ['/docs/security/', 'Security'],
     ['/docs/roadmap/', 'Roadmap'],
@@ -28,7 +28,7 @@ $header = [
 $ld = [
     '@context' => 'https://schema.org',
     '@graph' => array_values(array_filter([
-        ['@type' => 'WebSite', '@id' => SITE.'/#website', 'url' => SITE.'/', 'name' => 'Hub', 'description' => 'A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS, a code browser and a web editor.', 'inLanguage' => 'en', 'publisher' => ['@id' => 'https://web.ap.it/#andrea']],
+        ['@type' => 'WebSite', '@id' => SITE.'/#website', 'url' => SITE.'/', 'name' => 'Hub', 'description' => 'A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS and SSH, a code browser and a web editor.', 'inLanguage' => 'en', 'publisher' => ['@id' => 'https://web.ap.it/#andrea']],
         ['@type' => 'Person', '@id' => 'https://web.ap.it/#andrea', 'name' => 'Andrea Pollastri', 'url' => 'https://web.ap.it', 'sameAs' => ['https://github.com/andreapollastri']],
         $path === '/' ? array_filter(['@type' => 'SoftwareApplication', 'name' => 'Hub', 'url' => SITE.'/', 'applicationCategory' => 'DeveloperApplication', 'operatingSystem' => 'Linux', 'softwareVersion' => VERSION ?: null, 'license' => LICENSE_URL ?: null, 'description' => $page['description'], 'image' => $og, 'screenshot' => SITE.media('/img/shots/code.webp'), 'downloadUrl' => REPO, 'codeRepository' => REPO, 'programmingLanguage' => 'PHP', 'author' => ['@id' => 'https://web.ap.it/#andrea'], 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD']]) : null,
         $isDocs ? ['@type' => 'TechArticle', 'headline' => $h1Text, 'description' => $page['description'], 'url' => $url, 'image' => $og, 'inLanguage' => 'en', 'dateModified' => date('Y-m-d'), 'author' => ['@id' => 'https://web.ap.it/#andrea'], 'isPartOf' => ['@id' => SITE.'/#website'], 'about' => ['@type' => 'SoftwareApplication', 'name' => 'Hub']] : null,
@@ -155,7 +155,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
         <a class="brand" href="/"><?= logo() ?><span>Hub</span></a>
         <p>A private Git platform for PHP teams, on a server you own.<br>Open source. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
       </div>
-      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Git over HTTPS</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
+      <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
       <div><h4>Project</h4><ul><li><a href="<?= REPO ?>/tree/<?= BRANCH ?>">GitHub</a></li><li><a href="/preview/">Design preview</a></li><li><a href="<?= REPO ?>/issues">Issues</a></li></ul></div>
     </div>

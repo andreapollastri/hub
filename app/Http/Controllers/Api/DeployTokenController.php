@@ -34,7 +34,7 @@ class DeployTokenController extends Controller
     {
         $this->projectRole($request, $project, 'manage');
 
-        $repository->deployTokens()->whereKey($token)->firstOrFail()->delete();
+        $repository->deployTokens()->findOrFail($token)->revoke($request->user());
 
         return response()->noContent();
     }

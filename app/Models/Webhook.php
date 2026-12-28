@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,7 +17,7 @@ class Webhook extends Model
     /** The most a repository can have. */
     public const LIMIT = 20;
 
-    protected $fillable = ['url', 'secret'];
+    protected $fillable = ['url', 'secret', 'branch'];
 
     protected $hidden = ['secret'];
 
@@ -42,6 +44,40 @@ class Webhook extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Add one, from the page of the repository and from the API alike, with
+     * the fields WebhookRequest has checked.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function add(Repository $repository, User $user, array $data): self
+    {
+        $webhook = $repository->webhooks()->make($data);
+        $webhook->created_by = $user->id;
+        $webhook->save();
+        app(AuditLog::class)->record(AuditAction::WebhookAdded, $user, $repository, $webhook->host());
+
+        return $webhook;
+    }
+
+    public function remove(User $user): void
+    {
+        $this->delete();
+        app(AuditLog::class)->record(AuditAction::WebhookRemoved, $user, $this->repository, $this->host());
+    }
+
+    /** Whether a push that moved this ref ("refs/heads/main") is for it. */
+    public function wants(string $ref): bool
+    {
+        return $this->branch === null || $ref === 'refs/heads/'.$this->branch;
+    }
+
+    /** Where it goes, without the rest of the address: that can hold a key, and the security log holds none. */
+    private function host(): string
+    {
+        return (string) parse_url($this->url, PHP_URL_HOST);
     }
 
     /**

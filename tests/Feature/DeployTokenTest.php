@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ProjectRole;
+use App\Models\AuditEvent;
 use App\Models\DeployToken;
 use App\Models\Project;
 use App\Models\Repository;
@@ -86,5 +87,20 @@ class DeployTokenTest extends TestCase
 
         $this->delete($page.'/deploy-tokens/'.$token->id)->assertRedirect($page);
         $this->assertSame(0, DeployToken::count());
+    }
+
+    public function test_the_security_log_has_who_made_it_and_what_it_read(): void
+    {
+        [$token, $plain] = DeployToken::issue($this->repository, $this->owner, 'cipi:shop');
+        $fetch = fn () => $this->call('POST', '/git/shop/api.git/git-upload-pack', server: ['HTTP_AUTHORIZATION' => 'Basic '.base64_encode('cipi:'.$plain), 'CONTENT_TYPE' => 'application/x-git-upload-pack-request'], content: '0000');
+        $fetch()->assertOk();
+        $fetch()->assertOk();
+        $this->actingAs($this->owner)->delete('/projects/shop/api/integrations/deploy-tokens/'.$token->id)->assertRedirect();
+
+        $this->assertSame([
+            ['deploy_token.created', $this->owner->name, 'cipi:shop'],
+            ['code.fetched', 'Deploy token cipi:shop', null],
+            ['deploy_token.revoked', $this->owner->name, 'cipi:shop'],
+        ], AuditEvent::where('repository_id', $this->repository->id)->oldest('id')->get()->map(fn (AuditEvent $e) => [$e->action->value, $e->actor, $e->subject])->all());
     }
 }

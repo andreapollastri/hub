@@ -25,12 +25,15 @@ An [access token](../README.md#access-tokens) works on a server too, but it carr
 
 ## Webhooks
 
-Hub calls a webhook when a branch or a tag of the repository is created, moves or is deleted: after a push, and after a commit from the web editor.
+Hub calls a webhook when a branch or a tag of the repository is created, moves or is deleted: after a push, over HTTPS or SSH, and after a commit from the web editor.
 
-**Integrations › Add a webhook** asks for two things, and both come from the tool that receives the call:
+![Integrations: the webhooks of a repository with the outcome of the last call, and the deploy tokens](img/shots/integrations-1080.webp)
+
+**Integrations › Add a webhook** asks for:
 
 - **Address**: it starts with `https://` and is on the public internet.
-- **Secret**: at least 16 characters. It signs every call. It is stored encrypted and never shown again.
+- **Secret**: at least 16 characters, from the tool that receives the call or made with **Generate**. It signs every call. It is stored encrypted and never shown again.
+- **Branch**, if you like: the webhook then hears of the pushes to that branch only.
 
 **Test** calls the address at once, with a `ping`, and the list shows what it answered. Next to every webhook is the outcome of its last call: the status, or why there was no answer.
 

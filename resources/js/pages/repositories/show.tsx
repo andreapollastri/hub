@@ -1,6 +1,6 @@
+import { CloneDialog } from '@/components/clone-dialog';
 import { CodeBlock } from '@/components/code-block';
 import {
-    CloneDialog,
     CommitBar,
     DownloadZipButton,
     IntegrationsButton,
@@ -13,8 +13,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { timeAgo, urls } from '@/lib/hub';
+import { type SharedData } from '@/types';
 import { type Commit, type RepositoryPageProps, type TreeEntry } from '@/types/hub';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { File, Folder, FolderGit2 } from 'lucide-react';
 
 interface Props extends RepositoryPageProps {
@@ -27,6 +28,9 @@ interface Props extends RepositoryPageProps {
 }
 
 export default function RepositoryShow({ project, repository, can, empty, branches, revision, path, entries, latest }: Props) {
+    // The way this person signs in from Git: the same choice the Clone dialog makes.
+    const { has_ssh_keys } = usePage<SharedData>().props;
+    const address = has_ssh_keys && repository.ssh_url ? repository.ssh_url : repository.clone_url;
     const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 
     return (
@@ -45,11 +49,8 @@ export default function RepositoryShow({ project, repository, can, empty, branch
                         <CardHeader>
                             <CardTitle className="text-base">This repository is empty</CardTitle>
                             <CardDescription>
-                                Push your first commit. Git asks for a password: use an{' '}
-                                <Link href={urls.tokens()} className="text-foreground font-medium underline underline-offset-4">
-                                    access token
-                                </Link>
-                                .
+                                Push your first commit. If Git has never signed in to this Hub from your computer, start from the Clone button: it
+                                shows how.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4">
@@ -59,7 +60,7 @@ export default function RepositoryShow({ project, repository, can, empty, branch
                                     <CodeBlock
                                         numbers={false}
                                         language="bash"
-                                        code={`git clone ${repository.clone_url}\ncd ${repository.slug}\necho "# ${repository.name}" > README.md\ngit add README.md\ngit commit -m "Initial commit"\ngit push -u origin ${repository.default_branch}`}
+                                        code={`git clone ${address}\ncd ${repository.slug}\necho "# ${repository.name}" > README.md\ngit add README.md\ngit commit -m "Initial commit"\ngit push -u origin ${repository.default_branch}`}
                                     />
                                 </div>
                             </div>
@@ -69,7 +70,7 @@ export default function RepositoryShow({ project, repository, can, empty, branch
                                     <CodeBlock
                                         numbers={false}
                                         language="bash"
-                                        code={`git remote add origin ${repository.clone_url}\ngit push -u origin ${repository.default_branch}`}
+                                        code={`git remote add origin ${address}\ngit push -u origin ${repository.default_branch}`}
                                     />
                                 </div>
                             </div>

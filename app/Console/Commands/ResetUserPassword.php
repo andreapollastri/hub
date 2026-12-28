@@ -3,10 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\ResolvesPassword;
+use App\Enums\AuditAction;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
+use App\Services\Security\Sessions;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ResetUserPassword extends Command
 {
@@ -18,7 +19,7 @@ class ResetUserPassword extends Command
 
     protected $description = 'Set a new password for an account and sign it out everywhere, when the reset e-mail cannot be sent';
 
-    public function handle(): int
+    public function handle(Sessions $sessions, AuditLog $audit): int
     {
         $user = User::where('email', strtolower((string) $this->argument('email')))->first();
 
@@ -36,20 +37,20 @@ class ResetUserPassword extends Command
 
         [$password, $generated] = $resolved;
 
-        $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+        $user->forceFill(['password' => $password])->save();
 
         // Whoever is signed in with the old password must not stay signed in
-        if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))
-                ->table(config('session.table', 'sessions'))
-                ->where('user_id', $user->id)
-                ->delete();
-        }
+        $sessions->endOthers($user);
+        $audit->record(AuditAction::PasswordReset, $user);
 
         $this->info("The password of {$user->email} is changed.");
 
-        if ($user->accessTokens()->exists()) {
-            $this->line('Its access tokens still work: revoke them in Settings › Access tokens if they may be known to others.');
+        if ($user->accessTokens()->exists() || $user->sshKeys()->exists()) {
+            $this->line('Its access tokens and SSH keys still work: revoke them in Settings if they may be known to others.');
+        }
+
+        if ($user->hasTwoFactor()) {
+            $this->line("It still asks for a second factor. If that is lost too: hub:reset-two-factor {$user->email}");
         }
 
         if ($generated) {

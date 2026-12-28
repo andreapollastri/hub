@@ -1,5 +1,6 @@
+import { CopyButton } from '@/components/copy-button';
 import InputError from '@/components/input-error';
-import { CodeButton, CopyButton, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
+import { CodeButton, repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ export default function RepositoryIntegrations({ project, repository, deploy_tok
                 <DeployTokens base={base} tokens={deploy_tokens} created={new_deploy_token} />
 
                 <p className="text-muted-foreground text-sm">
-                    A server with Cipi adds both by itself, once it has an access token that can use the API:{' '}
+                    A server with Cipi adds both by itself, once it has an access token for “Git and API”:{' '}
                     <a href={urls.docs('webhooks')} className="text-foreground font-medium underline underline-offset-4">
                         how to connect it
                     </a>
@@ -46,8 +47,11 @@ export default function RepositoryIntegrations({ project, repository, deploy_tok
     );
 }
 
+/** A secret nobody has to think of: 32 random bytes, written in hexadecimal. */
+const randomSecret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
 function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] }) {
-    const form = useForm({ url: '', secret: '' });
+    const form = useForm({ url: '', secret: '', branch: '' });
     const [calling, setCalling] = useState<number | null>(null);
 
     const submit: FormEventHandler = (event) => {
@@ -89,6 +93,7 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
                                     <div className="min-w-0 flex-1 basis-60">
                                         <p className="font-mono text-[13px] font-medium break-all">{webhook.url}</p>
                                         <p className="text-muted-foreground text-xs">
+                                            {webhook.branch ? `Branch ${webhook.branch} · ` : ''}
                                             Added {formatDate(webhook.created_at)}
                                             {webhook.created_by ? ` by ${webhook.created_by}` : ''} ·{' '}
                                             {webhook.delivered_at ? `Last call ${timeAgo(webhook.delivered_at)}` : 'Never called'}
@@ -114,7 +119,9 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
             <Card>
                 <CardHeader>
                     <CardTitle className="text-base">Add a webhook</CardTitle>
-                    <CardDescription>The address and the secret come from the tool that receives the call.</CardDescription>
+                    <CardDescription>
+                        The address comes from the tool that receives the call. So does the secret, or generate one and give it to the tool.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={submit} className="grid gap-4">
@@ -136,18 +143,36 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
                             <Label htmlFor="webhook-secret">Secret</Label>
                             <Input
                                 id="webhook-secret"
-                                type="password"
                                 value={form.data.secret}
                                 onChange={(e) => form.setData('secret', e.target.value)}
                                 className="font-mono text-[13px]"
-                                autoComplete="new-password"
+                                autoComplete="off"
+                                spellCheck={false}
                                 minLength={16}
                                 required
                             />
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="button" variant="outline" size="sm" onClick={() => form.setData('secret', randomSecret())}>
+                                    Generate
+                                </Button>
+                                {form.data.secret !== '' && <CopyButton text={form.data.secret} label="Copy secret" />}
+                            </div>
                             <p className="text-muted-foreground text-xs">
                                 Signs every call, so the receiver knows it comes from Hub. Never shown again.
                             </p>
                             <InputError message={form.errors.secret} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="webhook-branch">Branch</Label>
+                            <Input
+                                id="webhook-branch"
+                                value={form.data.branch}
+                                onChange={(e) => form.setData('branch', e.target.value)}
+                                placeholder="Every branch and tag"
+                                className="font-mono text-[13px]"
+                                autoComplete="off"
+                            />
+                            <InputError message={form.errors.branch} />
                         </div>
                         <Button disabled={form.processing}>Add webhook</Button>
                     </form>

@@ -4,12 +4,16 @@ namespace Tests\Feature\Packages;
 
 use App\Enums\Ecosystem;
 use App\Enums\ProjectRole;
+use App\Enums\TokenAccess;
+use App\Models\AccessToken;
+use App\Models\AuditEvent;
 use App\Models\Package;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
+use App\Services\Packages\Composer\Metadata;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Process;
 use Tests\Concerns\WithPackages;
@@ -95,14 +99,14 @@ class PrivatePackagesTest extends TestCase
         $this->assertSame([Package::PRIVATE, $this->project->id, $this->repository->id, 'v1.1.0', 'PHP client for the shop'], [$package->kind, $package->project_id, $package->repository_id, $package->latest_version, $package->description]);
         $this->assertEqualsCanonicalizing(['v1.0.0', 'v1.1.0', 'dev-main', 'dev-feature/retries'], $package->versions()->pluck('version')->all());
 
-        $stable = collect($this->composerMetadata('acme/shop-sdk', $headers)->assertOk()->json('packages')['acme/shop-sdk'])->keyBy('version');
+        $stable = collect(Metadata::expand($this->composerMetadata('acme/shop-sdk', $headers)->assertOk()->json('packages')['acme/shop-sdk']))->keyBy('version');
         $this->assertEqualsCanonicalizing(['v1.0.0', 'v1.1.0'], $stable->keys()->all());
         $this->assertSame('1.0.0.0', $stable['v1.0.0']['version_normalized']);
         $this->assertSame(['type' => 'zip', 'url' => "http://localhost/composer/dist/acme/shop-sdk/{$first}/v1.0.0.zip", 'reference' => $first, 'shasum' => ''], $stable['v1.0.0']['dist']);
         $this->assertSame(['type' => 'git', 'url' => 'http://localhost/git/shop/sdk.git', 'reference' => $first], $stable['v1.0.0']['source']);
         $this->assertSame(['psr-4' => ['Acme\\Sdk\\' => 'src/']], $stable['v1.0.0']['autoload']);
 
-        $dev = collect($this->get('/composer/p2/acme/shop-sdk~dev.json', $headers)->assertOk()->json('packages')['acme/shop-sdk'])->keyBy('version');
+        $dev = collect(Metadata::expand($this->get('/composer/p2/acme/shop-sdk~dev.json', $headers)->assertOk()->json('packages')['acme/shop-sdk']))->keyBy('version');
         $this->assertEqualsCanonicalizing(['dev-main', 'dev-feature/retries'], $dev->keys()->all());
         $this->assertSame($second, $dev['dev-main']['dist']['reference']);
         $this->assertTrue($dev['dev-main']['default-branch']);
@@ -272,5 +276,33 @@ class PrivatePackagesTest extends TestCase
         $this->assertSame(['1.0.0'], $package->versions()->pluck('version')->all());
         $this->get('/npm/@acme/ui-kit/-/ui-kit-1.1.0.tgz', $headers)->assertNotFound();
         $this->get('/npm/@acme%2fui-kit', $headers)->assertOk()->assertJsonMissingPath('dist-tags.latest');
+    }
+
+    public function test_a_token_that_only_reads_installs_and_does_not_publish(): void
+    {
+        $this->rules(['reserved' => ['@acme/*']]);
+        [$developer, $headers] = $this->member(ProjectRole::Developer, 'Bearer');
+        $this->publishNpm($headers, '@acme/ui-kit', '1.0.0')->assertCreated();
+
+        $readOnly = ['Authorization' => 'Bearer '.AccessToken::issue($developer, 'Web server', access: TokenAccess::Read)[1]];
+
+        $this->get('/npm/@acme%2fui-kit', $readOnly)->assertOk();
+        $this->publishNpm($readOnly, '@acme/ui-kit', '1.1.0')->assertForbidden()->assertJson(['error' => 'The token "Web server" is read only: it installs packages, it does not publish them.']);
+        $this->assertSame(['1.0.0'], Package::named(Ecosystem::Npm, '@acme/ui-kit')->versions()->pluck('version')->all());
+    }
+
+    public function test_the_security_log_says_who_published_and_removed_a_package(): void
+    {
+        $this->rules(['reserved' => ['@acme/*']]);
+        [$maintainer, $headers] = $this->member(ProjectRole::Maintainer, 'Bearer');
+        $this->publishNpm($headers, '@acme/ui-kit', '1.0.0')->assertCreated();
+        $this->actingAs($maintainer)->post('/packages', ['repository' => $this->repository->id]);
+        $this->delete('/packages/'.Package::named(Ecosystem::Npm, '@acme/ui-kit')->id);
+
+        $this->assertSame([
+            ['package.published', '@acme/ui-kit 1.0.0', 'registry', $this->project->id],
+            ['package.published', 'acme/shop-sdk', 'browser', $this->project->id],
+            ['package.removed', '@acme/ui-kit', 'browser', $this->project->id],
+        ], AuditEvent::where('action', 'like', 'package.%')->oldest('id')->get()->map(fn ($e) => [$e->action->value, $e->subject, $e->door, $e->project_id])->all());
     }
 }

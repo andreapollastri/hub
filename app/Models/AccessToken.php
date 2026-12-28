@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TokenAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -11,16 +12,16 @@ class AccessToken extends Model
 {
     public const PREFIX = 'hub_pat_';
 
-    protected $fillable = ['name', 'api', 'expires_at'];
+    protected $fillable = ['name', 'expires_at'];
 
     protected $hidden = ['token_hash'];
 
     protected function casts(): array
     {
         return [
-            'api' => 'boolean',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
+            'access' => TokenAccess::class,
         ];
     }
 
@@ -34,16 +35,17 @@ class AccessToken extends Model
 
     /**
      * Create a token for the user. The plain value is returned once and
-     * only its hash is stored. It works for Git, and for the API when asked to.
+     * only its hash is stored.
      *
      * @return array{0: self, 1: string}
      */
-    public static function issue(User $user, string $name, ?Carbon $expiresAt = null, bool $api = false): array
+    public static function issue(User $user, string $name, ?Carbon $expiresAt = null, TokenAccess $access = TokenAccess::Git): array
     {
         $plain = self::PREFIX.Str::random(40);
 
-        $token = new self(['name' => $name, 'api' => $api, 'expires_at' => $expiresAt]);
+        $token = new self(['name' => $name, 'expires_at' => $expiresAt]);
         $token->user_id = $user->id;
+        $token->access = $access;
         $token->token_hash = hash('sha256', $plain);
         $token->save();
 

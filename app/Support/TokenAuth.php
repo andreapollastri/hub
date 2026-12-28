@@ -3,22 +3,21 @@
 namespace App\Support;
 
 use App\Models\AccessToken;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
- * Finds the user behind an access token. Git and Composer send it as the
+ * Finds the access token of a request. Git and Composer send it as the
  * password of HTTP Basic (the user name is ignored; a token in the user name
- * with an empty password works too), npm sends it as a bearer token.
+ * with an empty password works too), npm and the API send it as a bearer token.
  */
 final class TokenAuth
 {
-    public static function user(Request $request): ?User
+    public static function token(Request $request): ?AccessToken
     {
         $token = AccessToken::findUsable(self::plain($request));
         $token?->touchLastUsed();
 
-        return $token?->user;
+        return $token;
     }
 
     /** What the client sent, not checked: Git also takes a deploy token here. */

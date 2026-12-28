@@ -2,89 +2,122 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ProjectRole;
-use App\Http\Controllers\Controller;
-use App\Models\PipelineRun;
+use App\Http\Resources\CommitResource;
+use App\Http\Resources\RefResource;
+use App\Http\Resources\RepositoryResource;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Services\RepositoryCreator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Pagination\Paginator;
 
-/**
- * The repositories a token reaches, their branches and their pipelines.
- */
 class RepositoryController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    /** Every repository the person reaches, project by project. */
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $projects = $request->user()->projects()->with(['repositories' => fn ($query) => $query->orderBy('slug')])->orderBy('projects.slug')->get();
+        $projects = $request->user()->projects()->get()->keyBy('id');
 
-        return response()->json(['data' => $projects->flatMap(fn (Project $project) => $project->repositories->map(
-            fn (Repository $repository) => $this->repository($repository->setRelation('project', $project), ProjectRole::from($project->pivot->role))
-        ))->values()]);
+        $page = Repository::query()
+            ->whereIn('project_id', $projects->keys())
+            ->orderBy(Project::select('slug')->whereColumn('projects.id', 'repositories.project_id'))->orderBy('slug')
+            ->simplePaginate($this->perPage($request, self::ALL))->withQueryString();
+
+        // The project that came through the person knows their role in it.
+        $page->each(fn (Repository $repository) => $repository->setRelation('project', $projects[$repository->project_id]));
+
+        return RepositoryResource::collection($page);
     }
 
-    public function show(Request $request, Project $project, Repository $repository): JsonResponse
-    {
-        $role = $this->projectRole($request, $project);
-
-        return response()->json(['data' => $this->repository($repository->setRelation('project', $project), $role)]);
-    }
-
-    public function branches(Request $request, Project $project, Repository $repository): JsonResponse
+    public function ofProject(Request $request, Project $project): AnonymousResourceCollection
     {
         $this->projectRole($request, $project);
-        $branches = [];
+        $mine = $this->mine($request, $project);
 
-        foreach ($repository->git()->refs() as $ref => $commit) {
-            if (str_starts_with($ref, 'refs/heads/')) {
-                $name = substr($ref, strlen('refs/heads/'));
-                $branches[] = ['name' => $name, 'commit' => $commit, 'default' => $name === $repository->default_branch];
-            }
-        }
+        $page = $project->repositories()->orderBy('slug')->simplePaginate($this->perPage($request, self::ALL))->withQueryString();
+        $page->each(fn (Repository $repository) => $repository->setRelation('project', $mine));
 
-        return response()->json(['data' => $branches]);
+        return RepositoryResource::collection($page);
+    }
+
+    public function store(Request $request, Project $project, RepositoryCreator $creator): JsonResponse
+    {
+        $this->projectRole($request, $project, 'manage');
+
+        $repository = $creator->create($project, $request->user(), $request->only('name', 'description', 'readme'));
+
+        return RepositoryResource::make($repository->setRelation('project', $this->mine($request, $project)))->response()->setStatusCode(201);
+    }
+
+    public function show(Request $request, Project $project, Repository $repository): RepositoryResource
+    {
+        $this->projectRole($request, $project);
+
+        return new RepositoryResource($repository->setRelation('project', $this->mine($request, $project)));
+    }
+
+    public function branches(Request $request, Project $project, Repository $repository): AnonymousResourceCollection
+    {
+        return $this->refs($request, $project, $repository, 'heads');
+    }
+
+    public function tags(Request $request, Project $project, Repository $repository): AnonymousResourceCollection
+    {
+        return $this->refs($request, $project, $repository, 'tags');
+    }
+
+    /** The history of a branch, a tag or a commit: ?ref=, the default branch without it. */
+    public function commits(Request $request, Project $project, Repository $repository): AnonymousResourceCollection
+    {
+        $this->projectRole($request, $project);
+
+        $data = $request->validate(['ref' => ['nullable', 'string', 'max:255'], 'page' => ['integer', 'min:1', 'max:1000000']]);
+        $git = $repository->git();
+        $ref = $data['ref'] ?? $repository->default_branch;
+        $commit = $git->resolveCommit($ref);
+
+        // An empty repository has no history; a name nobody knows is a mistake.
+        abort_if($commit === null && isset($data['ref']), 404, 'There is no branch, tag or commit with this name.');
+
+        $perPage = $this->perPage($request);
+        $page = (int) ($data['page'] ?? 1);
+        $commits = $commit === null ? [] : $git->commits($commit, $perPage + 1, ($page - 1) * $perPage);
+
+        return CommitResource::collection($this->paginate($request, $commits, $perPage, $page));
     }
 
     /**
-     * The last 50 runs, the newest first.
+     * @param  'heads'|'tags'  $kind
      */
-    public function pipelines(Request $request, Project $project, Repository $repository): JsonResponse
+    private function refs(Request $request, Project $project, Repository $repository, string $kind): AnonymousResourceCollection
     {
         $this->projectRole($request, $project);
 
-        $runs = $repository->pipelineRuns()->latest('number')->limit(50)->get();
+        $request->validate(['page' => ['integer', 'min:1', 'max:1000000']]);
+        $perPage = $this->perPage($request, self::ALL);
+        $page = $request->integer('page', 1);
+        $all = array_map(
+            fn (array $ref) => $ref + ($kind === 'heads' ? ['default' => $ref['name'] === $repository->default_branch] : []),
+            $repository->git()->refList($kind),
+        );
 
-        return response()->json(['data' => $runs->map(fn (PipelineRun $run) => [
-            'number' => $run->number,
-            'status' => $run->status->value,
-            'trigger' => $run->trigger,
-            'ref' => $run->ref,
-            'ref_type' => $run->ref_type,
-            'commit' => $run->commit_sha,
-            'subject' => $run->commit_subject,
-            'created_at' => $run->created_at->toIso8601ZuluString(),
-            'finished_at' => $run->finished_at?->toIso8601ZuluString(),
-            'html_url' => route('pipelines.show', [$project, $repository, $run->number]),
-        ])]);
+        return RefResource::collection($this->paginate($request, array_slice($all, ($page - 1) * $perPage, $perPage + 1), $perPage, $page));
     }
 
     /**
-     * @return array<string, mixed>
+     * @param  list<array<string, mixed>>  $items  one more than a page, when there is a next one
+     * @return Paginator<int, array<string, mixed>>
      */
-    private function repository(Repository $repository, ProjectRole $role): array
+    private function paginate(Request $request, array $items, int $perPage, int $page): Paginator
     {
-        return [
-            'full_name' => $repository->fullName(),
-            'project' => $repository->project->slug,
-            'name' => $repository->slug,
-            'description' => $repository->description,
-            'default_branch' => $repository->default_branch,
-            'pushed_at' => $repository->pushed_at?->toIso8601ZuluString(),
-            'clone_url' => $repository->cloneUrl(),
-            'html_url' => route('repositories.show', [$repository->project, $repository]),
-            'role' => $role->value,
-            'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
-        ];
+        return (new Paginator($items, $perPage, $page, ['path' => $request->url()]))->withQueryString();
+    }
+
+    /** The project as the person sees it, with their role on the pivot. */
+    private function mine(Request $request, Project $project): Project
+    {
+        return $request->user()->projects()->findOrFail($project->id);
     }
 }

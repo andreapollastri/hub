@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PackageRulesController;
@@ -19,6 +20,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::post('projects/{project}/repositories', [RepositoryController::class, 'store'])->name('repositories.store');
+
+    // No repository is called "-", so what is under it never hides one.
+    Route::get('projects/{project}/-/audit', [AuditController::class, 'index'])->name('audit.index');
+    Route::get('projects/{project}/-/audit.csv', [AuditController::class, 'export'])->name('audit.export');
 
     // "secrets" is a reserved repository name, so these never hide a repository.
     Route::get('projects/{project}/secrets', [SecretController::class, 'index'])->name('secrets.index');

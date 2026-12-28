@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\Ecosystem;
 use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageVersion;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
 use App\Services\Packages\Advisories;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Packages\Policy;
@@ -145,6 +147,7 @@ class PackageController extends Controller
         $event->user_id = $request->user()->id;
         $event->created_at = now();
         $event->save();
+        app(AuditLog::class)->record(AuditAction::PackageRemoved, $request->user(), $package->repository ?? $package->project, $package->name);
 
         return redirect('/packages?tab='.($package->isPrivate() ? 'private' : 'mirrored'));
     }

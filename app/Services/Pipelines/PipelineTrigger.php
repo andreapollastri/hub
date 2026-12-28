@@ -8,6 +8,7 @@ use App\Models\PipelineRun;
 use App\Models\Repository;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Starts pipelines: after a push, after a commit from the web editor, or
@@ -60,6 +61,37 @@ final class PipelineTrigger
         }
 
         return $runs;
+    }
+
+    /**
+     * The pipeline of a branch, because somebody asked for it.
+     */
+    public function byHand(Repository $repository, User $user, string $branch): PipelineRun
+    {
+        abort_unless(self::enabled(), 409, 'Pipelines are not enabled on this server.');
+
+        $git = $repository->git();
+
+        if (! in_array($branch, $git->branches(), true)) {
+            throw ValidationException::withMessages(['branch' => 'This branch does not exist.']);
+        }
+
+        return $this->start($repository, $user, $branch, 'branch', (string) $git->resolveCommit($branch), 'manual')
+            ?? throw ValidationException::withMessages(['branch' => 'This branch has no '.config('hub.pipelines.file').' file.']);
+    }
+
+    /**
+     * The same commit again, with the .hub.yml it has and the secrets of now.
+     */
+    public function again(PipelineRun $run, User $user): PipelineRun
+    {
+        abort_unless(self::enabled(), 409, 'Pipelines are not enabled on this server.');
+        abort_if($run->repository->git()->resolveCommit($run->commit_sha) !== $run->commit_sha, 404);
+
+        $again = $this->start($run->repository, $user, $run->ref, $run->ref_type, $run->commit_sha, 'rerun');
+        abort_if($again === null, 404);
+
+        return $again;
     }
 
     /**

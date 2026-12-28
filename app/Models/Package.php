@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
 use App\Enums\Ecosystem;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -173,5 +175,9 @@ class Package extends Model
         $event->user_id = $user?->id;
         $event->created_at = now();
         $event->save();
+
+        if ($this->isPrivate() && ($entry = [PackageEvent::PUBLISHED => AuditAction::PackagePublished, PackageEvent::REMOVED => AuditAction::PackageRemoved][$action] ?? null) !== null) {
+            app(AuditLog::class)->record($entry, $user, $this->repository ?? $this->project, trim($this->name.' '.$version));
+        }
     }
 }

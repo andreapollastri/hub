@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Services\Audit\AuditLog;
 use App\Services\Git\GitRepository;
+use App\Services\RepositoryCreator;
+use App\Services\Ssh\SshAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,43 +20,11 @@ use Symfony\Component\Process\Process;
 
 class RepositoryController extends Controller
 {
-    public function store(Request $request, Project $project): RedirectResponse
+    public function store(Request $request, Project $project, RepositoryCreator $creator): RedirectResponse
     {
         $this->projectRole($request, $project, 'manage');
 
-        $request->merge(['slug' => Str::lower(trim((string) $request->input('name')))]);
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:60'],
-            'slug' => [
-                'regex:/^[a-z0-9][a-z0-9._-]*$/',
-                'not_regex:/\.git$/',
-                Rule::notIn(Repository::RESERVED_SLUGS),
-                Rule::unique('repositories', 'slug')->where('project_id', $project->id),
-            ],
-            'description' => ['nullable', 'string', 'max:200'],
-            'readme' => ['boolean'],
-        ], [
-            'slug.regex' => 'Use lowercase letters, digits, dots, dashes and underscores, starting with a letter or digit.',
-            'slug.not_regex' => 'The name cannot end in .git.',
-            'slug.not_in' => 'This name is reserved.',
-            'slug.unique' => 'This project already has a repository with this name.',
-        ]);
-
-        $repository = $project->repositories()->create([
-            'name' => $data['slug'],
-            'slug' => $data['slug'],
-            'description' => $data['description'] ?? null,
-            'default_branch' => 'main',
-        ]);
-
-        $git = GitRepository::init($repository->storagePath(), $repository->default_branch);
-
-        if ($request->boolean('readme')) {
-            $readme = '# '.$repository->name."\n".($repository->description ? "\n".$repository->description."\n" : '');
-            $git->commitFile($repository->default_branch, null, 'README.md', $readme, 'Initial commit', $request->user()->name, $request->user()->email);
-            $repository->forceFill(['pushed_at' => now()])->save();
-        }
+        $repository = $creator->create($project, $request->user(), $request->only('name', 'description', 'readme'));
 
         return to_route('repositories.show', [$project, $repository]);
     }
@@ -140,7 +110,7 @@ class RepositoryController extends Controller
     /**
      * Download a branch, tag or commit as a ZIP.
      */
-    public function archive(Request $request, Project $project, Repository $repository, string $ref): StreamedResponse
+    public function archive(Request $request, Project $project, Repository $repository, string $ref, AuditLog $audit): StreamedResponse
     {
         $this->projectRole($request, $project);
         $git = $repository->git();
@@ -150,6 +120,7 @@ class RepositoryController extends Controller
 
         $name = $repository->slug.'-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $ref);
         $process = $git->archive($commit, $name);
+        $audit->record(AuditAction::Downloaded, $request->user(), $repository, $ref);
 
         return response()->streamDownload(function () use ($process) {
             $process->start();
@@ -214,7 +185,8 @@ class RepositoryController extends Controller
                 'slug' => $repository->slug,
                 'description' => $repository->description,
                 'default_branch' => $repository->default_branch,
-                'clone_url' => $repository->cloneUrl(),
+                'clone_url' => $repository->setRelation('project', $project)->cloneUrl(),
+                'ssh_url' => SshAccess::cloneUrl($repository),
             ],
             'can' => ['write' => $role->canWrite(), 'manage' => $role->canManage()],
         ];

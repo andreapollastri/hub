@@ -22,14 +22,14 @@ return (static function (): array {
         'Installation' => ['/docs/installation/', 'Installation', 'From an empty folder to the first push.'],
         'Projects and roles' => ['/docs/projects/', 'Projects and roles', 'Repositories and people, kept together, with four roles.'],
         'Repositories' => ['/docs/repositories/', 'Repositories', 'Creating one, its name, its default branch.'],
-        'file:docs/git.md' => ['/docs/git/', 'Git over HTTPS', 'Clone, fetch and push with an access token as the password.'],
-        'Access tokens' => ['/docs/tokens/', 'Access tokens', 'Shown once, stored as a hash, with an expiration, revoked in one click.'],
+        'file:docs/git.md' => ['/docs/git/', 'Clone and push', 'Over HTTPS with an access token, or over SSH with a key, step by step.'],
+        'Access tokens' => ['/docs/tokens/', 'Access tokens', 'A password for a program: shown once, stored as a hash, with a level and an expiration, revoked in one click.'],
         'Code browser and ZIP downloads' => ['/docs/code/', 'Code browser and ZIP downloads', 'Branches, the last commit of every entry, highlighted files, and any revision as an archive.'],
         'Web editor' => ['/docs/editor/', 'Web editor', 'Edit a file in the browser and commit to the current branch or to a new one.'],
         'file:docs/pipelines.md' => ['/docs/pipelines/', 'Pipelines', 'A <code>.hub.yml</code> in the repository, and every push runs its stages, each job in a fresh Docker container.'],
         'file:docs/packages.md' => ['/docs/packages/', 'Packages', 'A private registry for Composer and npm: your own packages, and a mirror of the public ones that scans every archive before it serves it.'],
         'file:docs/webhooks.md' => ['/docs/webhooks/', 'Webhooks and deploy tokens', 'How a server reads one repository, and how Hub tells it that the code changed.'],
-        'file:docs/api.md' => ['/docs/api/', 'API', 'Projects, repositories, webhooks and deploy tokens, with an access token.'],
+        'file:docs/api.md' => ['/docs/api/', 'API', 'Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.'],
         'Configuration' => ['/docs/configuration/', 'Configuration', 'The settings of Hub in <code>.env</code>.'],
         'file:docs/production.md' => ['/docs/production/', 'Production', 'The web server, large pushes, the directory of the repositories, backups, pipelines, and who can register.'],
         'file:docs/security.md' => ['/docs/security/', 'Security', 'What Hub protects today, how, and the known gaps.'],
@@ -251,9 +251,9 @@ return (static function (): array {
                 if ($path === '/docs/') {
                     echo cards([
                         ['/docs/installation/', 'Install it', 'PHP, Git and Node: one command sets it up, the next one starts it.', 'terminal'],
-                        ['/docs/git/', 'Clone and push', 'Standard Git over HTTPS, with an access token as the password.', 'git'],
+                        ['/docs/git/', 'Clone and push', 'Over HTTPS with an access token, or over SSH with a key.', 'git'],
                         ['/docs/projects/', 'Give out roles', 'Reporter, developer, maintainer, owner: per project and per person.', 'users'],
-                        ['/docs/security/', 'Know what is protected', 'Hashed tokens, checks on every request, and the list of known gaps.', 'shield'],
+                        ['/docs/security/', 'Know what is protected', 'A second factor, passkeys, a security log, and the list of known gaps.', 'shield'],
                     ]);
                 }
                 echo $html;

@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
+use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use App\Models\DeployToken;
 use App\Models\PipelineRun;
@@ -16,6 +17,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
+/**
+ * What the clients that exist read: Cipi and its panel. New fields may come,
+ * these must stay as they are.
+ */
 class ApiTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,7 +38,7 @@ class ApiTest extends TestCase
             ->commitFile('main', null, 'README.md', "# api\n", 'Initial commit', 'Ada', 'ada@example.test');
     }
 
-    private function as(?ProjectRole $role, bool $api = true): static
+    private function as(?ProjectRole $role, TokenAccess $access = TokenAccess::Api): static
     {
         $user = User::factory()->create(['name' => 'Sara', 'email' => fake()->unique()->safeEmail()]);
 
@@ -41,14 +46,17 @@ class ApiTest extends TestCase
             $this->repository->project->addMember($user, $role);
         }
 
-        return $this->withToken(AccessToken::issue($user, 'cipi', null, $api)[1]);
+        return $this->withToken(AccessToken::issue($user, 'cipi', null, $access)[1]);
     }
 
     public function test_a_token_is_needed_and_must_be_made_for_the_api(): void
     {
         $this->getJson('/api/v1/user')->assertUnauthorized()->assertHeader('WWW-Authenticate', 'Bearer realm="Hub"');
         $this->withToken('hub_pat_not-a-real-token')->getJson('/api/v1/user')->assertUnauthorized();
-        $this->as(ProjectRole::Owner, api: false)->getJson('/api/v1/user')->assertForbidden()->assertJsonPath('message', 'This access token is for Git and packages. Create one that can use the API too, in Settings › Access tokens.');
+
+        foreach ([TokenAccess::Read, TokenAccess::Git] as $access) {
+            $this->as(ProjectRole::Owner, $access)->getJson('/api/v1/user')->assertForbidden()->assertJsonPath('message', 'This token opens Git and packages only. Create one for "Git and API" at '.route('tokens.index'));
+        }
 
         // Without one, what exists and what does not answer the same, as JSON even when nobody asked for it.
         $this->flushHeaders();
@@ -75,14 +83,14 @@ class ApiTest extends TestCase
     {
         Project::factory()->create(['slug' => 'other'])->repositories()->create(['name' => 'hidden', 'slug' => 'hidden']);
 
-        $this->as(ProjectRole::Reporter)->getJson('/api/v1/repositories')->assertOk()->assertExactJson(['data' => [[
+        $this->as(ProjectRole::Reporter)->getJson('/api/v1/repositories')->assertOk()->assertJsonCount(1, 'data')->assertJson(['data' => [[
             'full_name' => 'shop/api', 'project' => 'shop', 'name' => 'api', 'description' => 'The API', 'default_branch' => 'main', 'pushed_at' => null,
             'clone_url' => url('/git/shop/api.git'), 'html_url' => url('/projects/shop/api'), 'role' => 'reporter', 'can' => ['write' => false, 'manage' => false],
         ]]]);
 
         $commit = $this->repository->git()->resolveCommit('main');
         $this->getJson('/api/v1/repositories/shop/api')->assertOk()->assertJsonPath('data.full_name', 'shop/api');
-        $this->getJson('/api/v1/repositories/shop/api/branches')->assertOk()->assertExactJson(['data' => [['name' => 'main', 'commit' => $commit, 'default' => true]]]);
+        $this->getJson('/api/v1/repositories/shop/api/branches')->assertOk()->assertJsonCount(1, 'data')->assertJson(['data' => [['name' => 'main', 'commit' => $commit, 'default' => true]]]);
     }
 
     public function test_what_is_not_yours_answers_as_what_does_not_exist(): void
@@ -162,6 +170,6 @@ class ApiTest extends TestCase
     {
         $this->as(ProjectRole::Reporter);
 
-        $this->getJson('/api/v1/user')->assertOk()->assertHeader('X-RateLimit-Limit', '120');
+        $this->getJson('/api/v1/user')->assertOk()->assertHeader('X-RateLimit-Limit', '300');
     }
 }

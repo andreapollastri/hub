@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireTwoFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,14 +35,16 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             HandleInertiaRequests::class,
+            RequireTwoFactor::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
 
-        // One answer for what does not exist and for what is not yours, so names do not leak.
-        $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->is('api/*')
-            ? response()->json(['message' => 'Not found.'], 404)
+        // The default message names what was not found, and so tells a project that
+        // does not exist from one that is only somebody else's.
+        $exceptions->render(fn (NotFoundHttpException $e, Request $request) => ($request->is('api/*') || $request->expectsJson())
+            ? response()->json(['message' => $e->getPrevious() !== null || $e->getMessage() === '' ? 'Not found.' : $e->getMessage()], 404)
             : null);
     })->create();

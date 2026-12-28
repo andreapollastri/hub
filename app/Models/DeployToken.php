@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AuditAction;
+use App\Services\Audit\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -60,6 +62,7 @@ class DeployToken extends Model
         $token->created_by = $user?->id;
         $token->token_hash = hash('sha256', $plain);
         $token->save();
+        app(AuditLog::class)->record(AuditAction::DeployTokenCreated, $user, $repository, $name);
 
         return [$token, $plain];
     }
@@ -70,6 +73,12 @@ class DeployToken extends Model
     public static function findUsable(string $plain): ?self
     {
         return str_starts_with($plain, self::PREFIX) ? self::where('token_hash', hash('sha256', $plain))->first() : null;
+    }
+
+    public function revoke(User $user): void
+    {
+        $this->delete();
+        app(AuditLog::class)->record(AuditAction::DeployTokenRevoked, $user, $this->repository, $this->name);
     }
 
     public function touchLastUsed(): void

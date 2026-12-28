@@ -6,7 +6,7 @@ The first half of this page works today. The second, [Hub in charge of the relea
 
 ## Connect a server
 
-1. In Hub, **Settings › Access tokens**: create a token for the server, with **Use the API too** ticked. Its owner must be an owner or a maintainer of the projects the server will deploy.
+1. In Hub, **Settings › Access tokens**: create a token for the server, of the level **Git and API**. Its owner must be an owner or a maintainer of the projects the server will deploy.
 2. On the server, tell Cipi where Hub is and give it the token:
 
 ```sh

@@ -11,7 +11,7 @@ A project that points Composer and npm at Hub, and at nothing else, gets every d
 
 ## Using the registry
 
-Both registries want an [access token](../README.md#access-tokens) of your account. The same token works for Git.
+Both registries want an [access token](../README.md#access-tokens) of your account. The same token works for Git. A token of the level *Read only* installs and does not publish: it is the one for a server, a pipeline or a colleague who only runs `composer install`.
 
 ### Composer
 
@@ -50,7 +50,7 @@ The first line writes an `.npmrc` in the project: commit it. The second writes t
 
 ### In a pipeline
 
-A [pipeline](pipelines.md) installs through Hub like any other machine. Create a token for it, store it as a [secret](pipelines.md#secrets) of the project named `COMPOSER_AUTH`, with this value, and list the secret in `.hub.yml`:
+A [pipeline](pipelines.md) installs through Hub like any other machine. Create a *Read only* token for it, store it as a [secret](pipelines.md#secrets) of the project named `COMPOSER_AUTH`, with this value, and list the secret in `.hub.yml`:
 
 ```json
 {"http-basic": {"hub.example.com": {"username": "token", "password": "YOUR_ACCESS_TOKEN"}}}
@@ -258,7 +258,7 @@ Hub fetches archives only over HTTPS and only from public addresses. The address
 ## What is not built yet
 
 - A token made by Hub for each pipeline run and for each Cipi server. Today a pipeline uses a token you store as a secret.
-- Tokens that can only read packages, or only some of them.
+- Tokens that open only packages and not Git, or only some packages.
 - Private packages that wait for their pipeline to pass before a tag becomes a version.
 - `npm login`, `npm unpublish`, `npm dist-tag` and `npm search` from the command line. Tokens are made in the browser, versions are removed from the page of the package.
 - A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.

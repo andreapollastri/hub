@@ -36,6 +36,7 @@ class IntegrationController extends Controller
             'webhooks' => $repository->webhooks()->with('createdBy:id,name')->latest('id')->get()->map(fn (Webhook $webhook) => [
                 'id' => $webhook->id,
                 'url' => $webhook->url,
+                'branch' => $webhook->branch,
                 'created_at' => $webhook->created_at->timestamp,
                 'created_by' => $webhook->createdBy?->name,
                 'delivered_at' => $webhook->delivered_at?->timestamp,
@@ -59,16 +60,14 @@ class IntegrationController extends Controller
     {
         $this->projectRole($request, $project, 'manage');
 
-        $repository->deployTokens()->whereKey($token)->firstOrFail()->delete();
+        $repository->deployTokens()->findOrFail($token)->revoke($request->user());
 
         return to_route('integrations.index', [$project, $repository]);
     }
 
     public function storeWebhook(WebhookRequest $request, Project $project, Repository $repository): RedirectResponse
     {
-        $webhook = $repository->webhooks()->make($request->validated());
-        $webhook->created_by = $request->user()->id;
-        $webhook->save();
+        Webhook::add($repository, $request->user(), $request->validated());
 
         return to_route('integrations.index', [$project, $repository]);
     }
@@ -77,7 +76,7 @@ class IntegrationController extends Controller
     {
         $this->projectRole($request, $project, 'manage');
 
-        $repository->webhooks()->whereKey($webhook)->firstOrFail()->delete();
+        $repository->webhooks()->findOrFail($webhook)->remove($request->user());
 
         return to_route('integrations.index', [$project, $repository]);
     }

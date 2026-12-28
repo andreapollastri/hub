@@ -11,6 +11,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The repositories | `/var/lib/hub/repositories` |
 | The packages: mirrored documents and archives, private npm packages | `/var/lib/hub/packages` |
 | Backups | `/var/backups/hub` |
+| Git over SSH | `/etc/ssh/sshd_config.d/60-hub.conf`, `/usr/local/lib/hub`, `/etc/sudoers.d/hub-ssh` and the user `git` |
 | What `hub-admin` needs to know | `/etc/hub/hub.conf` |
 | The web server | nginx: the site `hub`, whose rules are in `/etc/nginx/snippets/hub-app.conf` |
 | The certificate | Let's Encrypt, asked for by certbot, which renews it by itself and reloads nginx |
@@ -31,7 +32,10 @@ The installer leaves one command to look after Hub.
 | `sudo hub-admin restore FILE` | Puts back the database, the repositories and the packages of a backup |
 | `sudo hub-admin user` | Creates an account: asks for a name, an e-mail and a password |
 | `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
+| `sudo hub-admin reset-two-factor EMAIL` | Takes the second factor and the passkeys off an account, for somebody who lost their phone and their recovery codes |
+| `sudo hub-admin audit` | The [security log](security.md#the-security-log) of the last week. `--days`, `--person`, `--project` and `--action` choose, `--json` is for another program |
 | `sudo hub-admin certificate` | Asks Let's Encrypt for the certificate, once the DNS is right |
+| `sudo hub-admin ssh enable` | Turns [Git over SSH](#git-over-ssh) on. `disable` turns it off, `status` says how it is |
 | `sudo hub-admin configure` | Writes the nginx and PHP-FPM configuration again and reloads them |
 | `sudo hub-admin pipelines enable` | Installs Docker, starts the runner and turns [pipelines](#pipelines) on. `disable` turns them off, `build` builds an image, `status` says how they are |
 | `sudo hub-admin artisan …` | Runs `php artisan` as the Hub user, with the settings of `.env` and nothing of your shell |
@@ -69,6 +73,25 @@ sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
 ```
 
 It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub. The same command moves Hub to another server: install Hub there, copy an archive over, restore it.
+
+An archive does not hold the `.env` of the application, and so not its `APP_KEY`. On a new server copy that line over too: without it the secrets of the pipelines and of the webhooks cannot be read, and an authenticator app is no longer recognised (the recovery codes are, and so is `hub-admin reset-two-factor`).
+
+## Git over SSH
+
+A new installation has it on, unless you set `HUB_SSH=no`. On a server that has had Hub for longer, turn it on when you want to:
+
+```sh
+sudo hub-admin ssh enable
+```
+
+It creates the user `git`, which owns nothing and has no password, and tells sshd to ask Hub about the keys of that user, in a file of its own. It checks the result before it reloads sshd, and puts everything back if sshd does not like it. Nothing changes for the other users of the server, and nothing in your way of signing in to it.
+
+- **The port** is the one sshd listens on. If it is not 22, the addresses Hub shows have it in them.
+- **A firewall** must let that port through, for the people who clone too.
+- **`AllowUsers` or `AllowGroups`** in your sshd configuration keep everybody else out: add `git` to them. `hub-admin ssh enable` tells you when they are there.
+- **Another host name for SSH**, when the domain of the web pages goes through a CDN: `HUB_SSH_HOST` in `.env`, then `sudo hub-admin artisan optimize`.
+
+`sudo hub-admin ssh disable` takes the file away and leaves the keys in Hub.
 
 ## Packages
 
@@ -114,7 +137,7 @@ and then add each person to their projects. There is no screen for it yet: [Addi
 
 ## Mail
 
-Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in `/opt/hub/app/.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`), then run `sudo hub-admin artisan optimize`. Until then, `sudo hub-admin password EMAIL` sets a new password from the server. It also signs that account out everywhere; its access tokens keep working, so revoke them if they may be known to someone else.
+Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in `/opt/hub/app/.env` (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`), then run `sudo hub-admin artisan optimize`. Until then, `sudo hub-admin password EMAIL` sets a new password from the server. It also signs that account out everywhere; its access tokens and SSH keys keep working, so revoke them if they may be known to someone else, and it still asks for the second factor if there is one.
 
 ## HTTPS
 
@@ -173,6 +196,8 @@ php artisan optimize
 
 - The user that runs PHP owns `storage/` and the directory of the repositories, which you point `HUB_REPOSITORIES_PATH` at when it is outside the application
 - A mailer in `.env`, for password resets
+- For Git over SSH: OpenSSH on the server, and what `hub-admin ssh enable` writes. `installer/templates/sshd.conf.tpl` and `installer/ssh/` have the three small scripts and say what each one is for. Then `HUB_SSH=true`
+- For the webhooks of a push over SSH: `php artisan queue:work --queue=webhooks --stop-when-empty`, which the script in `installer/ssh/run` starts after each push. The ones of a push over HTTPS need nothing
 - For pipelines: Docker, `HUB_PIPELINES=true`, and a process that runs `php artisan queue:work --queue=pipelines --tries=1 --timeout=0` as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: `installer/templates/hub-runner.service.tpl` shows how.
 
 ### The web server: nginx

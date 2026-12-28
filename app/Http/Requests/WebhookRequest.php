@@ -23,6 +23,8 @@ class WebhookRequest extends ManageRepositoryRequest
             }],
             // Whoever receives the call checks the signature with it: a short one can be guessed.
             'secret' => ['required', 'string', 'min:16', 'max:255'],
+            // Only the pushes to this branch. Without it, every branch and tag.
+            'branch' => ['nullable', 'string', 'max:200'],
         ];
     }
 }

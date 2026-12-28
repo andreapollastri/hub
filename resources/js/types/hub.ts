@@ -35,6 +35,8 @@ export interface RepositoryInfo {
     description: string | null;
     default_branch: string;
     clone_url: string;
+    /** Null when this Hub does not answer over SSH. */
+    ssh_url: string | null;
 }
 
 export interface Member {
@@ -74,15 +76,45 @@ export interface RepositoryPageProps {
     can: Abilities;
 }
 
+export interface TokenAccessOption extends Option {
+    purpose: string;
+    description: string;
+}
+
 export interface AccessTokenInfo {
     id: number;
     name: string;
-    /** Works for the API too, not only for Git. */
-    api: boolean;
+    /** What it opens: "Read only", "Git" or "Git and API". */
+    access: string;
     created_at: number;
     last_used_at: number | null;
     expires_at: number | null;
     expired: boolean;
+}
+
+export interface SshKeyInfo {
+    id: number;
+    name: string;
+    type: string;
+    fingerprint: string;
+    created_at: number;
+    last_used_at: number | null;
+}
+
+/** One line of the security log. */
+export interface AuditEventInfo {
+    id: number;
+    at: number;
+    action: string;
+    /** Worth a second look: a failed sign-in, a push that took commits away. */
+    warning: boolean;
+    actor: string | null;
+    project: { name: string; slug: string } | null;
+    repository: string | null;
+    subject: string | null;
+    door: string;
+    ip: string | null;
+    agent: string | null;
 }
 
 export type PipelineStatus = 'queued' | 'pending' | 'running' | 'passed' | 'failed' | 'canceled' | 'skipped';
@@ -151,6 +183,8 @@ export interface DeployTokenInfo {
 export interface WebhookInfo {
     id: number;
     url: string;
+    /** The only branch it hears of, or null for every branch and tag. */
+    branch: string | null;
     created_at: number;
     created_by: string | null;
     delivered_at: number | null;
