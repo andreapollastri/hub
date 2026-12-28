@@ -11,7 +11,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The repositories | `/var/lib/hub/repositories` |
 | The packages: mirrored documents and archives, private npm packages | `/var/lib/hub/packages` |
 | What the pipelines leave to be downloaded | `/var/lib/hub/pipelines` |
-| The worker | The `hub-worker` service: webhooks, mail, and what runs by the clock. `journalctl -u hub-worker -n 50` says what it has been doing |
+| The worker | The `hub-worker` service: webhooks, mail, deployments, and what runs by the clock. `journalctl -u hub-worker -n 50` says what it has been doing |
 | Backups | `/var/backups/hub` |
 | Git over SSH | `/etc/ssh/sshd_config.d/60-hub.conf`, `/usr/local/lib/hub`, `/etc/sudoers.d/hub-ssh` and the user `git` |
 | What `hub-admin` needs to know | `/etc/hub/hub.conf` |
@@ -178,7 +178,7 @@ php artisan optimize
 - The user that runs PHP owns `storage/` and the directory of the repositories, which you point `HUB_REPOSITORIES_PATH` at when it is outside the application
 - A mailer in `.env`, for password resets
 - For Git over SSH: OpenSSH on the server, and what `hub-admin ssh enable` writes. `installer/templates/sshd.conf.tpl` and `installer/ssh/` have the three small scripts and say what each one is for. Then `HUB_SSH=true`
-- The worker, `php artisan hub:worker`, kept alive by systemd or Supervisor as the user of the application: `installer/templates/hub-worker.service.tpl` is the unit. It sends webhooks and mail, and starts what runs by the clock
+- The worker, `php artisan hub:worker`, kept alive by systemd or Supervisor as the user of the application: `installer/templates/hub-worker.service.tpl` is the unit. It sends webhooks and mail, follows the deployments, and starts what runs by the clock
 - For pipelines: Docker, `HUB_PIPELINES=true`, and `php artisan hub:runner`, kept alive in the same way as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: `installer/templates/hub-runner.service.tpl` shows how.
 
 ### The web server: nginx

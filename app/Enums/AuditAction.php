@@ -57,6 +57,12 @@ enum AuditAction: string
     case FindingReopened = 'security.finding_reopened';
     case SecretAllowed = 'security.secret_allowed';
     case SecretsRuleChanged = 'security.secrets_rule_changed';
+    case DeploymentAsked = 'deployment.asked';
+    case DeploymentApproved = 'deployment.approved';
+    case DeploymentRejected = 'deployment.rejected';
+    case RolledBack = 'deployment.rolled_back';
+    case EnvironmentChanged = 'deployment.environment_changed';
+    case ApplicationCreated = 'deployment.application_created';
     case SecretSet = 'secret.set';
     case SecretDeleted = 'secret.deleted';
     case WebhookAdded = 'webhook.added';
@@ -71,6 +77,9 @@ enum AuditAction: string
     case Fetched = 'code.fetched';
     case Downloaded = 'code.downloaded';
 
+    case ServerAdded = 'server.cipi_added';
+    case ServerChanged = 'server.cipi_changed';
+    case ServerRemoved = 'server.cipi_removed';
     case PeopleRulesChanged = 'server.people_changed';
     case BackupStarted = 'server.backup_started';
     case BackupsChanged = 'server.backups_changed';
@@ -129,6 +138,12 @@ enum AuditAction: string
             self::FindingReopened => 'Security finding opened again',
             self::SecretAllowed => 'Secret pushed on purpose',
             self::SecretsRuleChanged => 'Rule about secrets in a push changed',
+            self::DeploymentAsked => 'Deploy asked for',
+            self::DeploymentApproved => 'Deploy approved',
+            self::DeploymentRejected => 'Deploy rejected',
+            self::RolledBack => 'Rollback asked for',
+            self::EnvironmentChanged => 'Environment changed',
+            self::ApplicationCreated => 'Application created on a server',
             self::SecretSet => 'Secret set',
             self::SecretDeleted => 'Secret deleted',
             self::WebhookAdded => 'Webhook added',
@@ -142,6 +157,9 @@ enum AuditAction: string
             self::ForcePushed => 'Force-pushed or deleted',
             self::Fetched => 'Cloned or fetched',
             self::Downloaded => 'Downloaded as a ZIP',
+            self::ServerAdded => 'Cipi server added',
+            self::ServerChanged => 'Cipi server changed',
+            self::ServerRemoved => 'Cipi server removed',
             self::PeopleRulesChanged => 'Who can come in changed',
             self::BackupStarted => 'Backup started',
             self::BackupsChanged => 'Backups changed',

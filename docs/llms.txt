@@ -26,9 +26,10 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 ## Automation
 
 - [Pipelines](https://hub.web.ap.it/docs/pipelines/): A .hub.yml in the repository, and every push runs its stages, each job in a fresh Docker container.
+- [Deployments](https://hub.web.ap.it/docs/deployments/): Environments, approvals, health checks, rollbacks and a preview for each pull request.
+- [Deploying with Cipi](https://hub.web.ap.it/docs/cipi/): Connect a server with a token, and a push deploys.
 - [Webhooks and deploy tokens](https://hub.web.ap.it/docs/webhooks/): How a server reads one repository, and how Hub tells it that the code changed.
 - [API](https://hub.web.ap.it/docs/api/): Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.
-- [Deploying with Cipi](https://hub.web.ap.it/docs/cipi/): Connect a server with a token, and a push deploys. What comes next is a design.
 
 ## Packages
 

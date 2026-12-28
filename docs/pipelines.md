@@ -37,7 +37,7 @@ The format is Hub's own, and it is made for PHP: a stage is a list of steps, and
 | `stages` | The stages, in the order they run. Each one is a list of [steps](#steps). The names are yours. | see above |
 | `schedule` | When it runs by itself: see [by the clock](#by-the-clock) | `schedule: 0 3 * * *` |
 | `artifacts` | What stays to be [downloaded](#artifacts) after the run | `artifacts: { app: dist/app.zip }` |
-| `deploy` | Read and checked, and **not run yet**: see [what is not there yet](#what-is-not-there-yet) | |
+| `deploy` | Where the code goes when the pipeline passed: see [Deployments](deployments.md) | `deploy: { production: { target: cipi://prod-01/shop } }` |
 
 A file with a mistake does not fail in silence: the push still gets a run, already failed, that lists every problem found in the file.
 
@@ -168,7 +168,7 @@ They stay for 14 days, or for the `days` you write (90 at most), and one run can
 
 ## Webhooks
 
-A [webhook](webhooks.md#pipelines-and-pull-requests) of the repository can hear of pipelines: it is called when one starts and when it is over, with its state.
+A [webhook](webhooks.md#pipelines-deployments-and-pull-requests) of the repository can hear of pipelines: it is called when one starts and when it is over, with its state.
 
 ## Services
 
@@ -235,7 +235,6 @@ In `.env`, followed by `sudo hub-admin artisan optimize` and `sudo systemctl res
 
 ## What is not there yet
 
-- **Deployments.** The `deploy:` section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: [releases decided by Hub](cipi.md#hub-in-charge-of-the-release) are designed, not built. A push can deploy already, [with a webhook](cipi.md). The page of a run says so.
 - **Runners on other machines**: the jobs run on the server Hub is on. Size it for them.
 
 The [roadmap](roadmap.md) says what comes next.

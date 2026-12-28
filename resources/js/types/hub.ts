@@ -361,8 +361,8 @@ export interface PipelineRunDetail extends PipelineRunSummary {
     artifacts: PipelineArtifact[];
     services: string[];
     secrets: string[];
-    /** Environments of the deploy section: read, and not deployed yet. */
-    deploy: string[];
+    /** What was sent somewhere of the same commit. */
+    deployments: DeploymentSummary[];
     /** Queued for a while: the runner may not be running. */
     stalled: boolean;
     jobs: PipelineJob[];
@@ -385,7 +385,7 @@ export interface DeployTokenInfo {
     last_used_at: number | null;
 }
 
-export type WebhookEvent = 'push' | 'pipeline' | 'pull_request';
+export type WebhookEvent = 'push' | 'pipeline' | 'pull_request' | 'deployment';
 
 export interface WebhookInfo {
     id: number;
@@ -632,4 +632,141 @@ export interface BackedUpRepository {
     path: string;
     saved_at: string;
     here: string | null;
+}
+
+export type DeploymentStatus =
+    | 'checking'
+    | 'waiting'
+    | 'queued'
+    | 'running'
+    | 'succeeded'
+    | 'failed'
+    | 'rolled_back'
+    | 'blocked'
+    | 'rejected'
+    | 'canceled'
+    | 'superseded';
+
+export interface DeploymentSummary {
+    number: number;
+    kind: 'deploy' | 'rollback';
+    status: DeploymentStatus;
+    label: string;
+    environment: string;
+    /** The pull request it is a preview of. */
+    pull: { number: number; title: string } | null;
+    commit: { sha: string; short: string; subject: string };
+    ref: string | null;
+    by: string | null;
+    /** It went because of a push, and nobody asked. */
+    automatic: boolean;
+    decided_by: string | null;
+    decided_at: number | null;
+    note: string | null;
+    pipeline: number | null;
+    /** As the server calls it. */
+    release: string | null;
+    site: string | null;
+    error: string | null;
+    created_at: number;
+    finished_at: number | null;
+    duration: number | null;
+    over: boolean;
+}
+
+export interface DeploymentStep {
+    key: string;
+    label: string;
+    state: 'running' | 'done' | 'failed' | 'skipped';
+    text: string | null;
+    at: number;
+    until: number | null;
+    log: string | null;
+}
+
+export interface DeploymentDetail extends DeploymentSummary {
+    steps: DeploymentStep[];
+    server: string;
+    app: string | null;
+    cancelable: boolean;
+    paused: boolean;
+}
+
+export interface EnvironmentInfo {
+    name: string;
+    comes_from: string;
+    default_branch: string;
+    server: string;
+    app: string;
+    domain: string | null;
+    php: string | null;
+    error: string | null;
+    /** The server is there, and the application is not. */
+    missing: boolean;
+    creating: boolean;
+    checked_at: number | null;
+    /** One application for each pull request. */
+    pulls: boolean;
+    approval: boolean;
+    always_ask: boolean;
+    file_asks: boolean;
+    health: string | null;
+    smoke: string | null;
+    rollback: boolean;
+    env: string[];
+    paused: { at: number; by: string | null; why: string | null } | null;
+    gone: boolean;
+    live: {
+        release: string;
+        at: number | null;
+        number: number | null;
+        by: string | null;
+        commit: { sha: string; short: string; subject: string } | null;
+        behind: number | null;
+    } | null;
+    latest: DeploymentSummary | null;
+    back_to: { release: string; short: string; subject: string } | null;
+    previews: {
+        number: number;
+        title: string;
+        url: string | null;
+        app: string;
+        short: string | null;
+        at: number | null;
+        closing: boolean;
+        error: string | null;
+    }[];
+}
+
+export interface ServerInfo {
+    id: number;
+    name: string;
+    url: string;
+    version: string | null;
+    error: string | null;
+    tells: boolean;
+    checked_at: number | null;
+    heard_at: number | null;
+    all_projects: boolean;
+    projects: { id: number; name: string }[];
+    environments: {
+        repository: string;
+        name: string;
+        app: string;
+        domain: string | null;
+        php: string | null;
+        error: string | null;
+        /** How many there are now. Null for an environment that is not for the pull requests. */
+        previews: number | null;
+        live_at: number | null;
+    }[];
+}
+
+/** The application of a pull request. */
+export interface PreviewInfo {
+    url: string | null;
+    commit: string | null;
+    /** What is live there is the last commit of the pull request. */
+    current: boolean;
+    latest: DeploymentSummary | null;
 }

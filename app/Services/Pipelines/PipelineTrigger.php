@@ -73,7 +73,7 @@ final class PipelineTrigger
 
         $git = $repository->git();
 
-        if (! in_array($branch, $git->branches(), true)) {
+        if (! in_array($branch, $repository->branches(), true)) {
             throw ValidationException::withMessages(['branch' => 'This branch does not exist.']);
         }
 

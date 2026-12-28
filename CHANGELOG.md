@@ -37,9 +37,18 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **[Test results and remarks](docs/pipelines.md#test-results-and-remarks)** outside the log: the tests that failed with their line, and what PHPStan and Pint say, on the page of the run and next to the lines of a pull request.
 - **[Artifacts](docs/pipelines.md#artifacts)**: files to download from a run, for as many days as the file says.
 - **More runs at the same time**: `sudo hub-admin pipelines runs 3`.
-- **Webhooks for pipelines and pull requests**, for the webhooks that ask for them. The ones there are keep hearing of pushes alone.
+- **Webhooks for pipelines, deployments and pull requests**, for the webhooks that ask for them. The ones there are keep hearing of pushes alone.
 - The lines of a file have an address: `#L12` leads to one and marks it.
 - Fixed: two processes writing to the database at the same moment could fail with "database is locked".
+
+### Deployments
+
+- **[Deployments](docs/deployments.md)** through [Cipi](https://cipi.sh/): the `deploy:` section of `.hub.yml`, which was only read until now, sends commits to its environments. A commit goes when its pipeline passed and the scan found nothing high or worse, waits for an approval where the environment asks, and is taken back if it does not answer afterwards.
+- **Previews**: an application for each open pull request, removed when it closes.
+- By hand: deploy a commit, roll back, pause an environment. What is live, since when and how many commits behind, for one repository and for all of them.
+- The variables of an environment, with the secrets of the project, are written in its `.env`.
+- **Cipi servers**, for administrators: their tokens, and the projects that may deploy there.
+- **To know before updating**: a `.hub.yml` that has a `deploy:` section goes on deploying nothing until an administrator adds its server. From then on it does, and its applications follow a branch of Hub, `hub/<environment>`, that nobody else writes to.
 
 ### The server
 

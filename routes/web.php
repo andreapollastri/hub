@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CommitController;
+use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\RepositoryFileController;
 use App\Http\Controllers\RepositorySettingsController;
 use App\Http\Controllers\SecretController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\ServerController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Middleware\RequireAdmin;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +94,12 @@ Route::middleware(['auth'])->group(function () {
                 Route::put('projects/{project}', [PeopleController::class, 'membership'])->withoutScopedBindings()->name('membership');
             });
 
+            Route::get('servers', [ServerController::class, 'index'])->name('servers.index');
+            Route::post('servers', [ServerController::class, 'store'])->name('servers.store');
+            Route::put('servers/{server}', [ServerController::class, 'update'])->whereNumber('server')->name('servers.update');
+            Route::delete('servers/{server}', [ServerController::class, 'destroy'])->whereNumber('server')->name('servers.destroy');
+            Route::post('servers/{server}/check', [ServerController::class, 'check'])->whereNumber('server')->middleware('throttle:20,1')->name('servers.check');
+
             Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
             Route::post('backups', [BackupController::class, 'start'])->name('backups.start');
             Route::put('backups/settings', [BackupController::class, 'settings'])->name('backups.settings');
@@ -105,6 +113,9 @@ Route::middleware(['auth'])->group(function () {
             Route::post('backups/destinations/{destination}/restore', [BackupController::class, 'restore'])->name('backups.restore');
         });
     });
+
+    // Where the code runs, in all the projects of a person
+    Route::get('deployments', [DeploymentController::class, 'overview'])->name('deployments.overview');
 
     // What is wrong in the code, in all the projects of a person
     Route::get('security', [SecurityController::class, 'index'])->name('security.index');
@@ -178,6 +189,19 @@ Route::middleware(['auth'])->group(function () {
         Route::post('security/scan', [SecurityController::class, 'scan'])->middleware('throttle:20,1')->name('repositories.security.scan');
         Route::put('security/findings/{fingerprint}', [SecurityController::class, 'dismiss'])->name('repositories.security.dismiss');
         Route::delete('security/findings/{fingerprint}', [SecurityController::class, 'reopen'])->name('repositories.security.reopen');
+
+        Route::prefix('deployments')->name('deployments.')->group(function () {
+            Route::get('/', [DeploymentController::class, 'index'])->name('index');
+            Route::post('/', [DeploymentController::class, 'store'])->name('store');
+            Route::get('{number}', [DeploymentController::class, 'show'])->whereNumber('number')->name('show');
+            Route::post('{number}/approve', [DeploymentController::class, 'approve'])->whereNumber('number')->name('approve');
+            Route::post('{number}/reject', [DeploymentController::class, 'reject'])->whereNumber('number')->name('reject');
+            Route::post('{number}/cancel', [DeploymentController::class, 'cancel'])->whereNumber('number')->name('cancel');
+            Route::put('environments/{environment}', [DeploymentController::class, 'update'])->name('environment');
+            Route::post('environments/{environment}/check', [DeploymentController::class, 'check'])->middleware('throttle:20,1')->name('check');
+            Route::post('environments/{environment}/rollback', [DeploymentController::class, 'rollback'])->name('rollback');
+            Route::post('environments/{environment}/application', [DeploymentController::class, 'createApp'])->name('application');
+        });
 
         Route::get('pipelines', [PipelineController::class, 'index'])->name('pipelines.index');
         Route::post('pipelines', [PipelineController::class, 'store'])->name('pipelines.store');

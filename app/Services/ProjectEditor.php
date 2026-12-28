@@ -8,6 +8,7 @@ use App\Models\FormerAddress;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Deployments\Previews;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -79,6 +80,7 @@ final class ProjectEditor
 
         foreach ($repositories as $repository) {
             $this->repositories->stopPipelines($repository);
+            app(Previews::class)->forget($repository);
         }
 
         // Written before, while the project has an id for the line to point to

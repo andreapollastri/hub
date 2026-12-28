@@ -22,10 +22,10 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **[Security scans](security-scans.md)** of the code after every push and every night: keys, dependencies with a known problem, risky lines. A push with a key is refused, and a protected branch takes nothing dangerous
 - **[Notifications](notifications.md)** by email about reviews, pull requests, pipelines and security, chosen by each person
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
-- **Webhooks**, signed, in the format of GitHub, for pushes, pipelines and pull requests
+- **Webhooks**, signed, in the format of GitHub, for pushes, pipelines, deployments and pull requests
 - **Deploy tokens**, which read one repository, for the servers that deploy it
 - **An [API](api.md)** for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
-- **Cipi**: a server connected with a token deploys an application [on every push](cipi.md)
+- **[Deployments](deployments.md)** through [Cipi](cipi.md): environments in the `.hub.yml`, a commit that goes out when its pipeline and its scan are good, approvals, a health check with the release of before back if it fails, a preview for each pull request. Or simply [on every push](cipi.md#create-an-application), with a webhook
 - A [security log](security.md#the-security-log) of accounts, projects and code, for each person, each project and the server, with a retention period
 - **[Updates](updates.md)** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
 - **[Backups](backups.md)** every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
@@ -38,14 +38,6 @@ All of it is covered by tests, the Git transport, the pipelines and the registry
 ## Planned
 
 What follows is designed, not built. The pictures come from the [design preview](https://hub.web.ap.it/preview/), a navigable mock with sample data.
-
-#### Deployments through Cipi
-
-Zero-downtime releases on your own servers, as the last stage of a pipeline: the `deploy:` section of `.hub.yml`, which is read and checked today and deploys nothing yet. What works today is simpler: a push deploys, [with a webhook](cipi.md#connect-a-server). In the design, nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. [Deploying with Cipi](cipi.md#hub-in-charge-of-the-release) describes it.
-
-![Design preview of a pipeline run with its deployments: staging, an approval, production](img/shots/preview-pipeline-1080.webp)
-
-![Design preview of the deployments: production, staging and a preview environment, each with its release](img/shots/preview-deployments-1080.webp)
 
 #### GitHub sync, and the rest of the API
 

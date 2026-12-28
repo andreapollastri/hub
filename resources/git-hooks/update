@@ -24,7 +24,7 @@ while IFS="$tab" read -r pattern push create force delete who; do
         continue
     fi
     if none "$2"; then
-        [ "$create" = 1 ] || refuse "only owners and maintainers create it."
+        [ "$create" = 1 ] || case "$who" in Hub*) refuse "$who" ;; *) refuse "only owners and maintainers create it." ;; esac
         continue
     fi
     [ "$push" = 1 ] || refuse "$who Push to another branch and open a pull request."

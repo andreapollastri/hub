@@ -56,9 +56,15 @@ class BranchRule extends Model
         return $least === self::NOBODY ? 'nobody pushes to it.' : self::who($least).' push to it.';
     }
 
+    /** The rule nobody wrote is the one of the branches Hub moves. */
+    public function whoPushes(): string
+    {
+        return $this->exists ? self::pushers($this->push) : 'Hub keeps it for its deployments.';
+    }
+
     public static function mergers(string $least): string
     {
-        return self::who($least).' merge into it.';
+        return $least === self::NOBODY ? 'nobody merges into it.' : self::who($least).' merge into it.';
     }
 
     private static function who(string $least): string

@@ -9,6 +9,7 @@ use App\Models\PullRequest;
 use App\Models\PullRequestComment;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Deployments\DeploymentView;
 use App\Services\Git\Diff;
 use App\Services\PullRequests\PullRequests;
 use App\Services\PullRequests\PullRequestView;
@@ -50,7 +51,7 @@ class PullRequestController extends Controller
     {
         $role = $this->projectRole($request, $project, 'write');
         $git = $repository->git();
-        $branches = $git->branches();
+        $branches = $repository->branches();
         $pick = fn (string $name, ?string $else) => in_array($request->query($name), $branches, true) ? $request->query($name) : $else;
         $target = $pick('target', in_array($repository->default_branch, $branches, true) ? $repository->default_branch : ($branches[0] ?? null));
         $source = $pick('source', null);
@@ -98,6 +99,7 @@ class PullRequestController extends Controller
         return Inertia::render('pulls/show', RepositoryController::shared($project, $repository, $role) + [
             'tab' => $tab,
             'pull' => $view->head(),
+            'preview' => DeploymentView::preview($pull),
             'pipeline' => ($run = $pull->pipeline()) === null ? null : PullRequestView::pipeline($run) + ['notes' => $run->notes()->count()],
             'may' => [
                 'edit' => $role->canManage() || ($role->canWrite() && $pull->user_id === $request->user()->id),
@@ -116,7 +118,7 @@ class PullRequestController extends Controller
                 'merge' => $view->merge($this->pulls),
                 'reviewers' => $view->reviewers(),
                 'people' => $role->canWrite() ? $this->people($project, $pull->author) : [],
-                'branches' => $pull->isOpen() && $role->canWrite() ? $repository->git()->branches() : [],
+                'branches' => $pull->isOpen() && $role->canWrite() ? $repository->branches() : [],
             ],
         });
     }

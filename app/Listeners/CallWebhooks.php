@@ -2,13 +2,14 @@
 
 namespace App\Listeners;
 
+use App\Events\DeploymentChanged;
 use App\Events\PipelineFinished;
 use App\Events\PipelineStarted;
 use App\Events\PullRequestChanged;
 use App\Services\Webhooks\WebhookSender;
 
 /**
- * Pipelines and pull requests, for the webhooks that asked to hear of them.
+ * Pipelines, deployments and pull requests, for the webhooks that asked to hear of them.
  */
 class CallWebhooks
 {
@@ -29,6 +30,11 @@ class CallWebhooks
     public function handleFinished(PipelineFinished $event): void
     {
         $this->webhooks->pipeline($event->run, 'finished');
+    }
+
+    public function handleDeployment(DeploymentChanged $event): void
+    {
+        $this->webhooks->deployment($event->deployment, $event->what);
     }
 
     public function handlePullRequest(PullRequestChanged $event): void

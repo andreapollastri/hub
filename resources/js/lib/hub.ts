@@ -18,6 +18,7 @@ export const urls = {
     pipelineLog: (project: string, repository: string, run: number, step: number) => `${repo(project, repository)}/pipelines/${run}/steps/${step}`,
     pipelineArtifact: (project: string, repository: string, run: number, artifact: number) =>
         `${repo(project, repository)}/pipelines/${run}/artifacts/${artifact}`,
+    deployments: (project: string, repository: string) => `${repo(project, repository)}/deployments`,
     commits: (project: string, repository: string, ref: string) => `${repo(project, repository)}/commits/${encodePath(ref)}`,
     commit: (project: string, repository: string, sha: string) => `${repo(project, repository)}/commit/${sha}`,
     pulls: (project: string, repository: string) => `${repo(project, repository)}/pulls`,
@@ -37,6 +38,7 @@ export const urls = {
     activity: () => '/settings/activity',
     people: () => '/people',
     person: (id: number) => `/people/${id}`,
+    servers: () => '/servers',
     updates: () => '/updates',
     backups: () => '/backups',
     backupDestination: (id: number) => `/backups/destinations/${id}`,

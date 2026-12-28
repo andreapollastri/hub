@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Archive, ArrowUpCircle, FolderGit2, Package, ShieldCheck, Users } from 'lucide-react';
+import { Archive, ArrowUpCircle, FolderGit2, Package, Rocket, Server, ShieldCheck, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -18,6 +18,11 @@ const mainNavItems: NavItem[] = [
         icon: Package,
     },
     {
+        title: 'Deployments',
+        url: '/deployments',
+        icon: Rocket,
+    },
+    {
         title: 'Security',
         url: '/security',
         icon: ShieldCheck,
@@ -30,6 +35,11 @@ const serverNavItems = (backupsInTrouble: boolean): NavItem[] => [
         title: 'People',
         url: '/people',
         icon: Users,
+    },
+    {
+        title: 'Cipi servers',
+        url: '/servers',
+        icon: Server,
     },
     {
         title: 'Backups',

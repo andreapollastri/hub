@@ -75,7 +75,7 @@ A `POST` with a JSON body, one for each branch or tag that moved, ten at most fo
 }
 ```
 
-#### Pipelines and pull requests
+#### Pipelines, deployments and pull requests
 
 A webhook that asked for them gets a `pipeline` when a run enters the queue (`"action": "started"`) and when it is over (`"finished"`, with the `status` it ended with):
 
@@ -99,7 +99,33 @@ A webhook that asked for them gets a `pipeline` when a run enters the queue (`"a
 }
 ```
 
-and a `pull_request`, with `pull_request` in the shape of GitHub (`number`, `title`, `state`, `merged`, `draft`, `head`, `base`, `html_url`) and one of these as its `action`: `opened`, `updated` (new commits), `edited`, `drafted`, `ready`, `reviewed` (with `review.state`), `commented`, `merged`, `closed`, `reopened`.
+A `deployment` says `waiting` when it needs an approval, `started` when the server begins, and `finished`:
+
+```json
+{
+    "action": "finished",
+    "deployment": {
+        "number": 7,
+        "kind": "deploy",
+        "status": "rolled_back",
+        "environment": "staging",
+        "pull_request": null,
+        "commit": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+        "subject": "Add a file",
+        "release": "12",
+        "url": "https://staging.shop.example.com",
+        "duration": 48,
+        "error": "The new release does not work: /up answers HTTP 500.",
+        "html_url": "https://hub.example.com/projects/acme-shop/shop-api/deployments/7"
+    },
+    "repository": { "full_name": "acme-shop/shop-api", "…": "as above" },
+    "sender": { "name": "Sara Conti" }
+}
+```
+
+The `status` at the end is `succeeded`, `failed`, `rolled_back`, `blocked` (by the pipeline or the scan), `rejected` or `canceled`. `kind` is `deploy` or `rollback`.
+
+A `pull_request` has `pull_request` in the shape of GitHub (`number`, `title`, `state`, `merged`, `draft`, `head`, `base`, `html_url`) and one of these as its `action`: `opened`, `updated` (new commits), `edited`, `drafted`, `ready`, `reviewed` (with `review.state`), `commented`, `merged`, `closed`, `reopened`.
 
 For a branch that was created, `before` is forty zeros; for one that was deleted, `after` is, and `head_commit` is `null`. The body carries names and no email address.
 

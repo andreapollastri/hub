@@ -57,7 +57,7 @@
           <h5>Code</h5>
       <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pull-requests/">Pull requests</a></li><li><a href="/docs/security-scans/">Security scans</a></li><li><a href="/docs/notifications/">Notifications</a></li></ul>
           <h5>Automation</h5>
-      <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/webhooks/">Webhooks and deploy tokens</a></li><li><a href="/docs/api/" aria-current="page">API</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li></ul>
+      <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/deployments/">Deployments</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li><li><a href="/docs/webhooks/">Webhooks and deploy tokens</a></li><li><a href="/docs/api/" aria-current="page">API</a></li></ul>
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
@@ -116,7 +116,7 @@
 <h2 id="when-hub-says-no">When Hub says no<a class="anchor" href="#when-hub-says-no" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Answer</th><th>Why</th></tr></thead><tbody><tr><td><code>401</code></td><td>No token, a wrong one, or one that expired or was revoked</td></tr><tr><td><code>403</code></td><td>The token does not open the API, or your role in the project does not allow this</td></tr><tr><td><code>404</code></td><td>It does not exist, or you are not a member of its project. Hub does not say which of the two</td></tr><tr><td><code>422</code></td><td>Something in the request is not right: <code>errors</code> says what, field by field</td></tr><tr><td><code>429</code></td><td>More than 300 requests in a minute (<code>HUB_API_PER_MINUTE</code>). <code>Retry-After</code> says how many seconds to wait</td></tr></tbody></table></div>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/webhooks/"><small>← Previous</small>Webhooks and deploy tokens</a>      <a class="next" href="/docs/cipi/"><small>Next →</small>Deploying with Cipi</a>    </nav>
+      <a class="prev" href="/docs/webhooks/"><small>← Previous</small>Webhooks and deploy tokens</a>      <a class="next" href="/docs/packages/"><small>Next →</small>Packages</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>

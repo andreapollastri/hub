@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PipelineStatus;
+use App\Models\Deployment;
 use App\Models\PipelineArtifact;
 use App\Models\PipelineJob;
 use App\Models\PipelineNote;
@@ -11,6 +12,7 @@ use App\Models\PipelineSchedule;
 use App\Models\PipelineStep;
 use App\Models\Project;
 use App\Models\Repository;
+use App\Services\Deployments\DeploymentView;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
 use App\Services\Pipelines\PipelineTrigger;
@@ -35,7 +37,7 @@ class PipelineController extends Controller
     {
         $role = $this->projectRole($request, $project);
         $git = $repository->git();
-        $branches = $git->branches();
+        $branches = $repository->branches();
         $default = in_array($repository->default_branch, $branches, true) ? $repository->default_branch : ($branches[0] ?? null);
         $commit = $default === null ? null : $git->resolveCommit($default);
 
@@ -92,7 +94,7 @@ class PipelineController extends Controller
                 ]),
                 'services' => $config?->services ?? [],
                 'secrets' => $config?->secrets ?? [],
-                'deploy' => array_keys($config?->deploy ?? []),
+                'deployments' => Deployment::where('repository_id', $repository->id)->where('commit_sha', $run->commit_sha)->with(DeploymentView::WITH)->select(DeploymentView::COLUMNS)->oldest('id')->get()->map(DeploymentView::summary(...)),
                 'stalled' => $run->status === PipelineStatus::Queued && $run->created_at->lt(now()->subSeconds(30)),
                 'jobs' => $run->jobs->map(fn (PipelineJob $job) => [
                     'id' => $job->id,

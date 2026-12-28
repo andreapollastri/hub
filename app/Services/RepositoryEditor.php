@@ -11,6 +11,8 @@ use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Deployments\Environments;
+use App\Services\Deployments\Previews;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Registry;
 use App\Services\Pipelines\Schedules;
@@ -40,7 +42,7 @@ final class RepositoryEditor
             unset($input['name']);
         }
 
-        $branches = $repository->git()->branches();
+        $branches = $repository->branches();
         $data = Validator::make($input, [
             'slug' => ['sometimes', 'required', ...RepositoryCreator::slugRules($repository->project, $repository)],
             'description' => ['nullable', 'string', 'max:200'],
@@ -79,6 +81,7 @@ final class RepositoryEditor
 
         if (in_array('default_branch', $changed, true)) {
             rescue(fn () => $this->schedules->read($repository));
+            rescue(fn () => app(Environments::class)->read($repository));
         }
 
         $this->audit->record(AuditAction::RepositoryChanged, $by, $repository, implode(', ', array_map(fn (string $field) => match ($field) {
@@ -122,6 +125,7 @@ final class RepositoryEditor
     {
         ProjectEditor::confirm($repository->slug, $typed);
         $this->stopPipelines($repository);
+        app(Previews::class)->forget($repository);
         $this->forgetPackages(Package::where('repository_id', $repository->id)->get());
         $this->audit->record(AuditAction::RepositoryDeleted, $by, $repository, $repository->slug);
         $repository->delete();

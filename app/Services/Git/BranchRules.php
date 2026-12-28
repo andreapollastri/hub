@@ -5,9 +5,11 @@ namespace App\Services\Git;
 use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Models\BranchRule;
+use App\Models\Environment;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Deployments\Environments;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -31,7 +33,9 @@ final class BranchRules
      */
     public static function of(Repository $repository, string $branch): Collection
     {
-        return $repository->branchRules->filter(fn (BranchRule $rule) => $rule->covers($branch))->values();
+        $ours = str_starts_with($branch, Environment::BRANCHES) ? Environments::guard($repository) : null;
+
+        return $repository->branchRules->concat(array_filter([$ours]))->filter(fn (BranchRule $rule) => $rule->covers($branch))->values();
     }
 
     /** Why this role cannot push to a branch, or null when it can. */
@@ -39,7 +43,7 @@ final class BranchRules
     {
         $rule = self::of($repository, $branch)->first(fn (BranchRule $rule) => ! $rule->letsPush($role));
 
-        return $rule === null ? null : $branch.' is protected: '.BranchRule::pushers($rule->push);
+        return $rule === null ? null : $branch.' is protected: '.$rule->whoPushes();
     }
 
     /**
@@ -51,7 +55,7 @@ final class BranchRules
     {
         // Where Hub keeps the commits of the pull requests: nobody sees or touches it from outside
         $config = ['transfer.hideRefs' => 'refs/hub', 'receive.advertisePushOptions' => 'true'];
-        $rules = $repository->branchRules()->get();
+        $rules = $repository->branchRules()->get()->concat(array_filter([Environments::guard($repository)]));
         $lines = [];
 
         if ($rules->isNotEmpty() || $repository->refuse_secrets) {
@@ -59,8 +63,8 @@ final class BranchRules
 
             foreach ($rules as $rule) {
                 $lines[] = implode("\t", [
-                    $rule->pattern, (int) $rule->letsPush($role), (int) ($rule->letsPush($role) || $role->canManage()),
-                    (int) $rule->force, (int) $rule->delete, BranchRule::pushers($rule->push),
+                    $rule->pattern, (int) $rule->letsPush($role), (int) ($rule->letsPush($role) || ($rule->exists && $role->canManage())),
+                    (int) $rule->force, (int) $rule->delete, $rule->whoPushes(),
                 ]);
             }
         }

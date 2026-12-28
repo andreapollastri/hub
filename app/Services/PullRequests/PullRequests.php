@@ -38,7 +38,7 @@ final class PullRequests
     public function open(Repository $repository, User $by, array $input): PullRequest
     {
         $git = $repository->git();
-        $branches = $git->branches();
+        $branches = $repository->branches();
         $data = Validator::make($input, self::textRules() + [
             'source' => ['required', 'string', Rule::in($branches), 'different:target'],
             'target' => ['required', 'string', Rule::in($branches)],
@@ -84,7 +84,7 @@ final class PullRequests
         $this->mine($pull, $by);
         $git = $pull->repository->git();
         $data = Validator::make($input, array_map(fn (array $rules) => ['sometimes', ...$rules], self::textRules() + [
-            'target' => ['required', 'string', Rule::in($git->branches()), Rule::notIn([$pull->source])],
+            'target' => ['required', 'string', Rule::in($pull->repository->branches()), Rule::notIn([$pull->source])],
             'draft' => ['boolean'],
         ]), ['target.in' => 'This branch does not exist.', 'target.not_in' => 'Choose two different branches.'])->validate();
 

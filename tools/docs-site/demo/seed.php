@@ -13,15 +13,19 @@
 
 declare(strict_types=1);
 
+use App\Enums\DeploymentStatus;
 use App\Enums\Ecosystem;
 use App\Enums\PipelineStatus;
 use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Enums\TokenAccess;
+use App\Events\PipelineFinished;
+use App\Listeners\Release;
 use App\Models\AccessToken;
 use App\Models\AuditEvent;
 use App\Models\BackupDestination;
 use App\Models\BackupRun;
+use App\Models\Deployment;
 use App\Models\DeployToken;
 use App\Models\Package;
 use App\Models\PackageEvent;
@@ -33,9 +37,13 @@ use App\Models\Project;
 use App\Models\Repository;
 use App\Models\Secret;
 use App\Models\SecurityScan;
+use App\Models\Server;
 use App\Models\User;
 use App\Services\Backups\RecoverySheet;
 use App\Services\Backups\Worker;
+use App\Services\Deployments\Deployer;
+use App\Services\Deployments\Deployments;
+use App\Services\Deployments\Environments;
 use App\Services\Git\BranchRules;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
@@ -52,6 +60,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Process\Process;
+use Tests\Concerns\FakeCipi;
 
 $root = dirname(__DIR__, 3);
 $app = require __DIR__.'/hub.php';
@@ -232,6 +241,37 @@ $shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $ma
         'phpunit.xml' => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<phpunit bootstrap=\"vendor/autoload.php\" colors=\"true\">\n    <testsuites>\n        <testsuite name=\"Feature\">\n            <directory>tests/Feature</directory>\n        </testsuite>\n    </testsuites>\n</phpunit>\n",
     ]);
     $commit($dir, $marco, 20 * 1440, 'Add the orders API', [
+        '.hub.yml' => <<<'YAML'
+            php: 8.4
+            services: [mariadb]
+            secrets: [GATEWAY_KEY]
+
+            stages:
+              build:
+                - composer
+              test:
+                - phpunit
+              quality:
+                - pint
+              security:
+                - composer-audit
+
+            deploy:
+              production:
+                target: cipi://prod-01/shop
+                approval: required
+                health: /up
+                smoke: php artisan shop:smoke
+                env: [GATEWAY_KEY]
+              staging:
+                target: cipi://stg-01/shopstaging
+                on: develop
+                health: /up
+              previews:
+                target: cipi://stg-01/shopstaging
+                on: pull_request
+
+            YAML,
         'app/Models/Order.php' => "<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Database\\Eloquent\\Model;\nuse Illuminate\\Database\\Eloquent\\Relations\\HasMany;\n\nclass Order extends Model\n{\n    protected \$fillable = ['number', 'customer_id', 'total', 'payment_id', 'paid_at'];\n\n    protected function casts(): array\n    {\n        return ['total' => 'integer', 'paid_at' => 'datetime'];\n    }\n\n    public function refunds(): HasMany\n    {\n        return \$this->hasMany(Refund::class);\n    }\n}\n",
         'app/Http/Controllers/OrderController.php' => "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\Order;\nuse Illuminate\\Http\\Request;\n\nclass OrderController extends Controller\n{\n    public function index(Request \$request)\n    {\n        return Order::where('customer_id', \$request->user()->id)->latest()->paginate();\n    }\n\n    public function store(Request \$request)\n    {\n        \$data = \$request->validate(['items' => ['required', 'array', 'min:1']]);\n\n        return Order::place(\$request->user(), \$data['items']);\n    }\n}\n",
         'routes/api.php' => "<?php\n\nuse App\\Http\\Controllers\\OrderController;\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::middleware('auth:sanctum')->group(function () {\n    Route::apiResource('orders', OrderController::class)->only(['index', 'store', 'show']);\n});\n",
@@ -354,9 +394,9 @@ $logs = [
 ];
 
 /** One run of the pipeline: where it ended ('passed', a stage that failed, 'canceled' in a stage) and how long each stage took. */
-$run = static function (string $ref, ?User $who, string $trigger, int $minutesAgo, string $end, array $seconds) use ($api, $config, $logs): PipelineRun {
+$run = static function (string $ref, ?User $who, string $trigger, int $minutesAgo, string $end, array $seconds, int $back = 0) use ($api, $config, $logs, $git): PipelineRun {
+    $commit = $git($api->storagePath(), ['rev-parse', $ref.'~'.$back]);
     $git = $api->git();
-    $commit = (string) $git->resolveCommit($ref);
     $last = $git->lastCommit($commit);
     [$outcome, $at] = array_pad(explode(' ', $end), 2, null);
 
@@ -417,9 +457,9 @@ $notes = static function (PipelineRun $run, string $step, array $notes, ?array $
     }
 };
 
-$run('main', $marco, 'push', 20 * 1440 - 5, 'passed', ['build' => 41, 'test' => 9, 'quality' => 6, 'security' => 5]);
-$run('main', $marco, 'push', 2 * 1440, 'passed', ['build' => 38, 'test' => 11, 'quality' => 6, 'security' => 5]);
-$run('main', $andrea, 'manual', 2 * 1440 - 30, 'canceled test', ['build' => 37, 'test' => 14]);
+$run('main', $marco, 'push', 20 * 1440 - 5, 'passed', ['build' => 41, 'test' => 9, 'quality' => 6, 'security' => 5], back: 4);
+$run('main', $marco, 'push', 2 * 1440, 'passed', ['build' => 38, 'test' => 11, 'quality' => 6, 'security' => 5], back: 1);
+$run('main', $andrea, 'manual', 2 * 1440 - 30, 'canceled test', ['build' => 37, 'test' => 14], back: 1);
 $run('main', $sara, 'push', 189, 'passed', ['build' => 39, 'test' => 12, 'quality' => 6, 'security' => 5]);
 $run('develop', $marco, 'push', 74, 'passed', ['build' => 36, 'test' => 12, 'quality' => 7, 'security' => 5]);
 $failed = $run('feature/partial-refunds', $sara, 'push', 37, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
@@ -486,6 +526,58 @@ foreach ($back->securityFindings as $finding) {
 }
 $certificate = $back->securityFindings()->where('rule', 'tls')->sole();
 $scans->dismiss($back, $certificate->fingerprint, ['reason' => 'accepted', 'note' => 'The test server of the courier signs its own certificate. To remove in January.'], $marco);
+
+// ------------------------------------------------------------------ two servers, and what was sent there
+
+// The releases are the work of the real engine: only the servers are pretended, by the same class the tests use
+$servers = [];
+foreach ([['prod-01', false], ['stg-01', true]] as [$name, $open]) {
+    $servers[$name] = FakeCipi::start("https://{$name}.example.com", 'demo', fn (string $repository, string $branch) => $api->git()->branchCommit($branch));
+    $server = Server::create(['name' => $name, 'url' => "https://{$name}.example.com", 'token' => 'demo', 'all_projects' => $open]);
+    $server->forceFill(['version' => '6.2.0', 'tells' => true, 'checked_at' => now()->subMinutes(12), 'heard_at' => now()->subMinutes(26)])->save();
+    $open || $server->projects()->attach($shop);
+}
+foreach ($servers as $pretended) {
+    $pretended->prints = [
+        'deploy' => "task deploy:info\ntask deploy:setup\ntask deploy:lock\ntask deploy:release\ntask deploy:update_code\ntask deploy:shared\ntask deploy:vendors\ntask artisan:storage:link\ntask artisan:migrate\n[localhost]    INFO  Nothing to migrate.\ntask artisan:optimize\ntask deploy:symlink\ntask workers:restart\ntask deploy:unlock\ntask deploy:cleanup\ntask deploy:success\n[localhost] info successfully deployed!",
+        'artisan' => "\n   INFO  An order was placed, paid and refunded in the sandbox of the gateway.\n",
+        'rollback' => "task rollback\n[localhost] info rolled back to the release before\ntask workers:restart",
+        'preview-create' => "Preview created",
+    ];
+}
+$servers['prod-01']->app('shop', $api->cloneUrl(), 'main', ['domain' => 'api.shop.example.com']);
+$servers['stg-01']->app('shopstaging', $api->cloneUrl(), 'develop', ['domain' => 'staging.shop.example.com']);
+app(Environments::class)->read($api);
+foreach ($api->environments as $environment) {
+    app(Environments::class)->look($environment);
+}
+
+/** Go on with the releases as the worker would, a few seconds at a time, until they wait for somebody or are over. */
+$deployments = app(Deployments::class);
+$carry = static function (int $minutesAgo, Closure $begin) use ($scans): void {
+    Date::setTestNow(now()->subMinutes($minutesAgo));
+    $begin();
+    $open = Deployment::whereIn('status', [DeploymentStatus::Checking, DeploymentStatus::Queued, DeploymentStatus::Running]);
+    while ((clone $open)->exists()) {
+        (clone $open)->get()->each(fn (Deployment $deployment) => app(Deployer::class)->advance($deployment));
+        SecurityScan::query()->whereNull('finished_at')->get()->each(fn (SecurityScan $scan) => $scans->run($scan->repository, $scan->commit_sha));
+        Date::setTestNow(now()->addSeconds(3));
+    }
+    Date::setTestNow();
+};
+$release = static fn (int $run): Closure => static fn () => app(Release::class)->handlePipeline(new PipelineFinished($api->pipelineRun($run)));
+
+$carry(20 * 1440 - 7, $release(1));
+$carry(20 * 1440 - 30, fn () => $deployments->approve(Deployment::latest('id')->firstOrFail(), $marco));
+$carry(2 * 1440 - 3, $release(2));
+$carry(2 * 1440 - 12, fn () => $deployments->approve(Deployment::latest('id')->firstOrFail(), $marco));
+$carry(187, $release(4));
+$carry(72, $release(5));
+$carry(23, $release(8));
+// One that went wrong: staging answered an error, and went back by itself
+$servers['stg-01']->health['shopstaging'] = '500';
+$carry(16, fn () => $deployments->byHand($api->environments()->where('name', 'staging')->sole(), ['ref' => 'develop'], $marco, ProjectRole::Maintainer));
+$servers['stg-01']->health['shopstaging'] = '200';
 
 // ------------------------------------------------------------------ the registry: private packages, mirrors, the rules
 

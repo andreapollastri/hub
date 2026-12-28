@@ -3,6 +3,7 @@
 namespace App\Services\Pipelines;
 
 use App\Models\Secret;
+use App\Services\Deployments\DeploySection;
 use Cron\CronExpression;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -47,8 +48,6 @@ final class PipelineConfig
     private const STEPS = ['composer', 'npm', 'pest', 'phpunit', 'phpstan', 'pint', 'composer-audit', 'checkpoint', 'run'];
 
     private const DATABASES = ['mariadb', 'mysql', 'postgres'];
-
-    private const DEPLOY_KEYS = ['on', 'target', 'approval', 'health', 'smoke', 'rollback', 'env'];
 
     /**
      * @param  list<string>  $php
@@ -106,7 +105,7 @@ final class PipelineConfig
             self::stages($data['stages'] ?? null, $problems),
             self::schedule($data['schedule'] ?? [], $problems),
             self::artifacts($data['artifacts'] ?? [], $problems),
-            self::deploy($data['deploy'] ?? [], $problems),
+            DeploySection::read($data['deploy'] ?? [], $problems),
         );
 
         if ($problems !== []) {
@@ -703,48 +702,6 @@ final class PipelineConfig
         }
 
         return $artifacts;
-    }
-
-    /**
-     * The deploy section is read and checked, and nothing is deployed yet:
-     * deployments through Cipi are not built.
-     *
-     * @param  list<string>  $problems
-     * @return array<string, array<string, mixed>>
-     */
-    private static function deploy(mixed $value, array &$problems): array
-    {
-        if (! is_array($value) || ($value !== [] && array_is_list($value))) {
-            $problems[] = 'deploy: name the environments, each with its target.';
-
-            return [];
-        }
-
-        $deploy = [];
-
-        foreach ($value as $environment => $settings) {
-            $environment = (string) $environment;
-
-            if (preg_match('/^[a-z][a-z0-9_-]{0,31}$/', $environment) !== 1 || ! is_array($settings) || array_is_list($settings)) {
-                $problems[] = 'deploy: '.self::show($environment).' must be an environment with its settings, such as "target: cipi://server/app".';
-
-                continue;
-            }
-
-            foreach (array_keys($settings) as $key) {
-                if (! in_array($key, self::DEPLOY_KEYS, true)) {
-                    $problems[] = 'deploy.'.$environment.': unknown key '.self::show($key).'. The keys are: '.implode(', ', self::DEPLOY_KEYS).'.';
-                }
-            }
-
-            if (! is_string($settings['target'] ?? null) || preg_match('~^cipi://[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$~', $settings['target']) !== 1) {
-                $problems[] = 'deploy.'.$environment.': the target is written cipi://<server>/<app>.';
-            }
-
-            $deploy[$environment] = $settings;
-        }
-
-        return $deploy;
     }
 
     private static function show(mixed $value): string

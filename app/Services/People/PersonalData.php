@@ -3,6 +3,7 @@
 namespace App\Services\People;
 
 use App\Models\AuditEvent;
+use App\Models\Deployment;
 use App\Models\PipelineRun;
 use App\Models\PullRequest;
 use App\Models\PullRequestComment;
@@ -50,6 +51,7 @@ final class PersonalData
             'reviews' => PullRequestReview::with('pullRequest.repository.project:id,slug')->where('user_id', $user->id)->orderBy('id')->get()->map(fn (PullRequestReview $review) => ['pull_request' => $review->pullRequest->repository->fullName().'#'.$review->pullRequest->number, 'verdict' => $review->verdict, 'body' => $review->body, 'created_at' => $review->created_at?->toIso8601ZuluString()])->all(),
             'comments' => PullRequestComment::with('pullRequest.repository.project:id,slug')->where('user_id', $user->id)->orderBy('id')->get()->map(fn (PullRequestComment $comment) => ['pull_request' => $comment->pullRequest->repository->fullName().'#'.$comment->pullRequest->number, 'body' => $comment->body, 'created_at' => $comment->created_at?->toIso8601ZuluString()])->all(),
             'findings_decided' => SecurityFinding::with('repository.project:id,slug')->where('decided_by', $user->id)->orderBy('id')->get()->map(fn (SecurityFinding $finding) => ['repository' => $finding->repository->fullName(), 'finding' => $finding->title, 'note' => $finding->note, 'at' => $finding->decided_at?->toIso8601ZuluString()])->all(),
+            'deployments' => Deployment::with(['repository.project:id,slug', 'environment:id,name'])->where('user_id', $user->id)->orWhere('decided_by', $user->id)->orderBy('id')->get()->map(fn (Deployment $deployment) => ['repository' => $deployment->repository->fullName(), 'number' => $deployment->number, 'environment' => $deployment->environment->name, 'asked' => $deployment->user_id === $user->id, 'decided' => $deployment->decided_by === $user->id, 'note' => $deployment->decided_by === $user->id ? $deployment->note : null, 'created_at' => $deployment->created_at?->toIso8601ZuluString()])->all(),
             'security_log' => AuditEvent::where('user_id', $user->id)->orWhere('person_id', $user->id)->orderBy('id')->get()->map(fn (AuditEvent $event) => [
                 'time' => $event->created_at->toIso8601ZuluString(), 'action' => $event->action->value, 'by' => $event->actor, 'on' => $event->about, 'subject' => $event->subject, 'door' => $event->door, 'ip' => $event->ip, 'program' => $event->agent,
             ])->all(),

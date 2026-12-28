@@ -1,3 +1,4 @@
+import { DeploymentBadge } from '@/components/deployment';
 import { DiffLines, DiffStat, DiffView } from '@/components/diff';
 import InputError from '@/components/input-error';
 import { Note } from '@/components/notes';
@@ -24,6 +25,7 @@ import {
     type Diff,
     type DiffSide,
     type PipelineSummary,
+    type PreviewInfo,
     type PullInfo,
     type PullMerge,
     type PullReviewer,
@@ -32,13 +34,14 @@ import {
     type RepositoryPageProps,
 } from '@/types/hub';
 import { Head, Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
-import { Check, CircleDashed, GitCommitHorizontal, GitMerge, MessageSquare, X } from 'lucide-react';
+import { ArrowUpRight, Check, CircleDashed, GitCommitHorizontal, GitMerge, MessageSquare, X } from 'lucide-react';
 import { useEffect, useState, type FormEventHandler, type ReactNode } from 'react';
 
 interface Props extends RepositoryPageProps {
     tab: 'conversation' | 'commits' | 'changes';
     pull: PullInfo;
     pipeline: PipelineSummary | null;
+    preview: PreviewInfo | null;
     may: { edit: boolean; review: boolean };
     timeline?: PullTimelineItem[];
     merge?: PullMerge;
@@ -53,12 +56,15 @@ interface Props extends RepositoryPageProps {
 }
 
 export default function PullRequestPage(props: Props) {
-    const { project, repository, can, tab, pull, pipeline, may } = props;
+    const { project, repository, can, tab, pull, pipeline, preview, may } = props;
     const list = urls.pulls(project.slug, repository.slug);
     const base = `${list}/${pull.number}`;
     const problems = usePage().props.errors as Record<string, string>;
-    const running = (pipeline !== null && isActive(pipeline.status)) || (pull.status === 'open' && props.merge?.findings === null);
-    const { start, stop } = usePoll(4000, { only: ['pipeline', 'merge'] }, { autoStart: false });
+    const running =
+        (pipeline !== null && isActive(pipeline.status)) ||
+        ['checking', 'queued', 'running'].includes(preview?.latest?.status ?? '') ||
+        (pull.status === 'open' && props.merge?.findings === null);
+    const { start, stop } = usePoll(4000, { only: ['pipeline', 'preview', 'merge'] }, { autoStart: false });
 
     useEffect(() => {
         if (running && tab === 'conversation') {
@@ -178,7 +184,20 @@ function eventText(type: string, details: Record<string, unknown>): ReactNode {
     }
 }
 
-function Conversation({ project, repository, can, pull, pipeline, may, timeline, merge, reviewers, people, base }: Props & { base: string }) {
+function Conversation({
+    project,
+    repository,
+    can,
+    pull,
+    pipeline,
+    preview,
+    may,
+    timeline,
+    merge,
+    reviewers,
+    people,
+    base,
+}: Props & { base: string }) {
     return (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div className="grid min-w-0 gap-4">
@@ -241,6 +260,25 @@ function Conversation({ project, repository, can, pull, pipeline, may, timeline,
                         </Link>
                     ) : null}
                 </div>
+                {preview && (
+                    <div className="grid gap-2">
+                        <h3 className="font-medium">Preview</h3>
+                        {preview.url && (
+                            <a href={preview.url} rel="noreferrer" className="flex min-w-0 items-center gap-1 underline-offset-4 hover:underline">
+                                <span className="truncate">{preview.url.replace('https://', '')}</span>
+                                <ArrowUpRight aria-hidden className="size-3.5 shrink-0" />
+                            </a>
+                        )}
+                        {preview.url && !preview.current && (
+                            <p className="text-muted-foreground text-xs">Still {preview.commit}, not the last commit.</p>
+                        )}
+                        {preview.latest && !(preview.current && preview.latest.status === 'succeeded') && (
+                            <Link href={`${urls.deployments(project.slug, repository.slug)}/${preview.latest.number}`} className="justify-self-start">
+                                <DeploymentBadge deployment={preview.latest} />
+                            </Link>
+                        )}
+                    </div>
+                )}
                 <div className="grid gap-2">
                     <h3 className="font-medium">Changes</h3>
                     <Link href={`${base}/changes`} className="flex items-center gap-2 underline-offset-4 hover:underline">

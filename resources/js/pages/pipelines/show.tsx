@@ -1,3 +1,4 @@
+import { DeploymentsOf } from '@/components/deployment';
 import { Note } from '@/components/notes';
 import { isActive, StatusBadge, StatusIcon } from '@/components/pipeline';
 import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
@@ -114,7 +115,7 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
                             )}
                         </div>
                     </CardHeader>
-                    {(run.error || run.stalled || run.warnings.length > 0 || run.deploy.length > 0 || stages.length > 0) && (
+                    {(run.error || run.stalled || run.warnings.length > 0 || stages.length > 0) && (
                         <CardContent className="grid gap-4">
                             {run.error && (
                                 <Alert variant="destructive">
@@ -162,15 +163,11 @@ export default function PipelineShow({ project, repository, can, run }: Props) {
                                     ))}
                                 </ol>
                             )}
-                            {run.deploy.length > 0 && (
-                                <p className="text-muted-foreground text-sm">
-                                    The file also has a deploy section ({run.deploy.join(', ')}). It was read and checked, and nothing was deployed:
-                                    deployments through Cipi are not built yet.
-                                </p>
-                            )}
                         </CardContent>
                     )}
                 </Card>
+
+                {run.deployments.length > 0 && <DeploymentsOf deployments={run.deployments} project={project.slug} repository={repository.slug} />}
 
                 {(run.tests !== null || run.notes.length > 0) && <Results run={run} project={project.slug} repository={repository.slug} />}
 

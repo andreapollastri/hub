@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Deployments\Environments;
 use App\Services\Git\GitRepository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -97,6 +98,22 @@ class Repository extends Model
     }
 
     /**
+     * @return HasMany<Environment, $this>
+     */
+    public function environments(): HasMany
+    {
+        return $this->hasMany(Environment::class)->orderBy('position')->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<Deployment, $this>
+     */
+    public function deployments(): HasMany
+    {
+        return $this->hasMany(Deployment::class);
+    }
+
+    /**
      * @return HasMany<DeployToken, $this>
      */
     public function deployTokens(): HasMany
@@ -142,6 +159,18 @@ class Repository extends Model
         $key = strtolower($this->storage_key);
 
         return rtrim(config('hub.repositories_path'), '/').'/'.substr($key, -2).'/'.$key.'.git';
+    }
+
+    /**
+     * The branches people work on: without the ones Hub keeps for its deployments.
+     *
+     * @return list<string>
+     */
+    public function branches(): array
+    {
+        $branches = $this->git()->branches();
+
+        return Environments::guard($this) === null ? $branches : array_values(array_filter($branches, fn (string $branch) => ! str_starts_with($branch, Environment::BRANCHES)));
     }
 
     public function git(): GitRepository

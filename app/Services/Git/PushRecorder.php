@@ -5,6 +5,7 @@ namespace App\Services\Git;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
+use App\Services\Deployments\Environments;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
 use App\Services\Pipelines\Schedules;
@@ -34,7 +35,9 @@ final class PushRecorder
     {
         $git = $repository->git();
         $repository->forceFill(['pushed_at' => now(), 'default_branch' => $git->ensureHead() ?? $repository->default_branch])->save();
-        $after = $git->refs();
+        // Hub may have moved one of its own branches while this came in
+        $after = Environments::withoutOurs($repository, $git->refs());
+        $before = Environments::withoutOurs($repository, $before);
 
         $this->audit->pushed($repository, $user, $before, $after);
         rescue(fn () => app(PushedSecrets::class)->record($repository, $user));
@@ -46,6 +49,7 @@ final class PushRecorder
 
         if (($before[$default = 'refs/heads/'.$repository->default_branch] ?? null) !== ($after[$default] ?? null)) {
             rescue(fn () => $this->schedules->read($repository));
+            rescue(fn () => app(Environments::class)->read($repository));
         }
 
         rescue(fn () => app(SecurityScans::class)->pushed($repository, $before, $after));

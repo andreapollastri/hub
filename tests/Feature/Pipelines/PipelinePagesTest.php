@@ -66,7 +66,8 @@ class PipelinePagesTest extends TestCase
         $this->actingAs($user)->get('/projects/shop/api/pipelines/1')->assertInertia(fn (Assert $page) => $page
             ->component('pipelines/show')
             ->where('run.status', 'passed')
-            ->where('run.deploy', ['production'])
+            // It went nowhere: its server is not known here
+            ->has('run.deployments', 0)
             ->where('run.stalled', false)
             ->has('run.jobs', 2)
             ->where('run.jobs.1.stage', 'test')

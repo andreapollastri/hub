@@ -118,6 +118,14 @@ A pipeline runs the code of a repository on your server. That is what it is for,
 - **Secrets.** Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
 - **Logs.** Everybody in the project can read them. What a step prints, the project sees.
 
+## Deployments
+
+- **A server gives Hub a token that deploys and looks after applications**, and nothing more: no shell, no databases, no other tokens. It is stored encrypted with the key of the application and never sent to a browser. Changing the address of a server asks for its token again, so it cannot be sent somewhere else by mistake.
+- **Only the `.hub.yml` of the default branch counts**, and a server is open to the projects an administrator chose. Protect that branch, and nobody reaches production alone.
+- **Nothing goes out without a pipeline that passed and a scan without high findings**, by hand either. Hub deploys the commit that was checked, from a branch nobody else can write to.
+- **The secrets of an environment** are written in the `.env` of its application, on that server, and replaced in the logs. The code that runs there can read them, the code of a pull request in its [preview](deployments.md#previews-of-the-pull-requests) too.
+- Hub believes what a server tells only if it is signed, and then asks it what is there.
+
 ## Packages
 
 The [registry](packages.md) is where code that nobody in your team wrote enters your projects. What Hub does about it, and what it does not:

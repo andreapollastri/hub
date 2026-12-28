@@ -57,7 +57,7 @@
           <h5>Code</h5>
       <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pull-requests/">Pull requests</a></li><li><a href="/docs/security-scans/">Security scans</a></li><li><a href="/docs/notifications/">Notifications</a></li></ul>
           <h5>Automation</h5>
-      <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/webhooks/" aria-current="page">Webhooks and deploy tokens</a></li><li><a href="/docs/api/">API</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li></ul>
+      <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/deployments/">Deployments</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li><li><a href="/docs/webhooks/" aria-current="page">Webhooks and deploy tokens</a></li><li><a href="/docs/api/">API</a></li></ul>
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
@@ -114,7 +114,7 @@ Password for &#039;https://server@hub.example.com&#039;: hub_dep_…</code></pre
         <span class="k">&quot;author&quot;</span>: { <span class="k">&quot;name&quot;</span>: <span class="s">&quot;Sara Conti&quot;</span> }
     }
 }</code></pre></div>
-<h3 id="pipelines-and-pull-requests">Pipelines and pull requests<a class="anchor" href="#pipelines-and-pull-requests" aria-label="Link to this section">#</a></h3>
+<h3 id="pipelines-deployments-and-pull-requests">Pipelines, deployments and pull requests<a class="anchor" href="#pipelines-deployments-and-pull-requests" aria-label="Link to this section">#</a></h3>
 <p>A webhook that asked for them gets a <code>pipeline</code> when a run enters the queue (<code>&quot;action&quot;: &quot;started&quot;</code>) and when it is over (<code>&quot;finished&quot;</code>, with the <code>status</code> it ended with):</p>
 <div class="code"><div class="code-bar"><span>JSON</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>{
     <span class="k">&quot;action&quot;</span>: <span class="s">&quot;finished&quot;</span>,
@@ -133,7 +133,28 @@ Password for &#039;https://server@hub.example.com&#039;: hub_dep_…</code></pre
     <span class="k">&quot;repository&quot;</span>: { <span class="k">&quot;full_name&quot;</span>: <span class="s">&quot;acme-shop/shop-api&quot;</span>, <span class="k">&quot;…&quot;</span>: <span class="s">&quot;as above&quot;</span> },
     <span class="k">&quot;sender&quot;</span>: { <span class="k">&quot;name&quot;</span>: <span class="s">&quot;Sara Conti&quot;</span> }
 }</code></pre></div>
-<p>and a <code>pull_request</code>, with <code>pull_request</code> in the shape of GitHub (<code>number</code>, <code>title</code>, <code>state</code>, <code>merged</code>, <code>draft</code>, <code>head</code>, <code>base</code>, <code>html_url</code>) and one of these as its <code>action</code>: <code>opened</code>, <code>updated</code> (new commits), <code>edited</code>, <code>drafted</code>, <code>ready</code>, <code>reviewed</code> (with <code>review.state</code>), <code>commented</code>, <code>merged</code>, <code>closed</code>, <code>reopened</code>.</p>
+<p>A <code>deployment</code> says <code>waiting</code> when it needs an approval, <code>started</code> when the server begins, and <code>finished</code>:</p>
+<div class="code"><div class="code-bar"><span>JSON</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>{
+    <span class="k">&quot;action&quot;</span>: <span class="s">&quot;finished&quot;</span>,
+    <span class="k">&quot;deployment&quot;</span>: {
+        <span class="k">&quot;number&quot;</span>: 7,
+        <span class="k">&quot;kind&quot;</span>: <span class="s">&quot;deploy&quot;</span>,
+        <span class="k">&quot;status&quot;</span>: <span class="s">&quot;rolled_back&quot;</span>,
+        <span class="k">&quot;environment&quot;</span>: <span class="s">&quot;staging&quot;</span>,
+        <span class="k">&quot;pull_request&quot;</span>: null,
+        <span class="k">&quot;commit&quot;</span>: <span class="s">&quot;8c6dc74266078d5bf17525ce13721761b4f85c54&quot;</span>,
+        <span class="k">&quot;subject&quot;</span>: <span class="s">&quot;Add a file&quot;</span>,
+        <span class="k">&quot;release&quot;</span>: <span class="s">&quot;12&quot;</span>,
+        <span class="k">&quot;url&quot;</span>: <span class="s">&quot;https://staging.shop.example.com&quot;</span>,
+        <span class="k">&quot;duration&quot;</span>: 48,
+        <span class="k">&quot;error&quot;</span>: <span class="s">&quot;The new release does not work: /up answers HTTP 500.&quot;</span>,
+        <span class="k">&quot;html_url&quot;</span>: <span class="s">&quot;https://hub.example.com/projects/acme-shop/shop-api/deployments/7&quot;</span>
+    },
+    <span class="k">&quot;repository&quot;</span>: { <span class="k">&quot;full_name&quot;</span>: <span class="s">&quot;acme-shop/shop-api&quot;</span>, <span class="k">&quot;…&quot;</span>: <span class="s">&quot;as above&quot;</span> },
+    <span class="k">&quot;sender&quot;</span>: { <span class="k">&quot;name&quot;</span>: <span class="s">&quot;Sara Conti&quot;</span> }
+}</code></pre></div>
+<p>The <code>status</code> at the end is <code>succeeded</code>, <code>failed</code>, <code>rolled_back</code>, <code>blocked</code> (by the pipeline or the scan), <code>rejected</code> or <code>canceled</code>. <code>kind</code> is <code>deploy</code> or <code>rollback</code>.</p>
+<p>A <code>pull_request</code> has <code>pull_request</code> in the shape of GitHub (<code>number</code>, <code>title</code>, <code>state</code>, <code>merged</code>, <code>draft</code>, <code>head</code>, <code>base</code>, <code>html_url</code>) and one of these as its <code>action</code>: <code>opened</code>, <code>updated</code> (new commits), <code>edited</code>, <code>drafted</code>, <code>ready</code>, <code>reviewed</code> (with <code>review.state</code>), <code>commented</code>, <code>merged</code>, <code>closed</code>, <code>reopened</code>.</p>
 <p>For a branch that was created, <code>before</code> is forty zeros; for one that was deleted, <code>after</code> is, and <code>head_commit</code> is <code>null</code>. The body carries names and no email address.</p>
 <h2 id="checking-the-signature">Checking the signature<a class="anchor" href="#checking-the-signature" aria-label="Link to this section">#</a></h2>
 <p>Compute it on the body as it came, before parsing it, and compare in constant time:</p>
@@ -148,11 +169,11 @@ abort_unless(hash_equals($expected, (string) $request-&gt;header(&#039;X-Hub-Sig
 <h2 id="settings">Settings<a class="anchor" href="#settings" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>HUB_WEBHOOKS_ALLOW_PRIVATE</code></td><td><code>false</code></td><td>Whether webhooks may call private addresses, and <code>http://</code> ones</td></tr><tr><td><code>HUB_WEBHOOKS_TIMEOUT</code></td><td><code>10</code></td><td>Seconds a call may take</td></tr></tbody></table></div>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/pipelines/"><small>← Previous</small>Pipelines</a>      <a class="next" href="/docs/api/"><small>Next →</small>API</a>    </nav>
+      <a class="prev" href="/docs/cipi/"><small>← Previous</small>Deploying with Cipi</a>      <a class="next" href="/docs/api/"><small>Next →</small>API</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class=""><a href="#deploy-tokens">Deploy tokens</a></li><li class=""><a href="#webhooks">Webhooks</a></li><li class=""><a href="#what-hub-sends">What Hub sends</a></li><li class="sub"><a href="#pipelines-and-pull-requests">Pipelines and pull requests</a></li><li class=""><a href="#checking-the-signature">Checking the signature</a></li><li class=""><a href="#when-a-call-goes-out">When a call goes out</a></li><li class=""><a href="#addresses-hub-does-not-call">Addresses Hub does not call</a></li><li class=""><a href="#settings">Settings</a></li></ul>
+      <ul><li class=""><a href="#deploy-tokens">Deploy tokens</a></li><li class=""><a href="#webhooks">Webhooks</a></li><li class=""><a href="#what-hub-sends">What Hub sends</a></li><li class="sub"><a href="#pipelines-deployments-and-pull-requests">Pipelines, deployments and pull requests</a></li><li class=""><a href="#checking-the-signature">Checking the signature</a></li><li class=""><a href="#when-a-call-goes-out">When a call goes out</a></li><li class=""><a href="#addresses-hub-does-not-call">Addresses Hub does not call</a></li><li class=""><a href="#settings">Settings</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/hub/edit/main/docs/webhooks.md"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>

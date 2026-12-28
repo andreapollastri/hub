@@ -5,6 +5,7 @@ namespace App\Services\Webhooks;
 use App\Enums\PullRequestStatus;
 use App\Jobs\CallWebhooks;
 use App\Jobs\SendWebhook;
+use App\Models\Deployment;
 use App\Models\PipelineRun;
 use App\Models\PullRequest;
 use App\Models\Repository;
@@ -106,6 +107,33 @@ class WebhookSender
             ],
             'repository' => $this->repository($repository),
             'sender' => ['name' => $run->user->name ?? 'Hub'],
+        ]);
+    }
+
+    /** @param  'waiting'|'started'|'finished'  $action */
+    public function deployment(Deployment $deployment, string $action): void
+    {
+        $repository = $deployment->repository;
+        $pull = $deployment->pullRequest;
+
+        $this->later($repository, 'deployment', $pull->source ?? $deployment->ref, fn () => [
+            'action' => $action,
+            'deployment' => [
+                'number' => $deployment->number,
+                'kind' => $deployment->kind->value,
+                'status' => $deployment->status->value,
+                'environment' => $deployment->environment->name,
+                'pull_request' => $pull?->number,
+                'commit' => $deployment->commit_sha,
+                'subject' => $deployment->commit_subject,
+                'release' => $deployment->release,
+                'url' => $deployment->url,
+                'duration' => $deployment->duration(),
+                'error' => $deployment->error,
+                'html_url' => $deployment->url(),
+            ],
+            'repository' => $this->repository($repository),
+            'sender' => ['name' => $deployment->user->name ?? 'Hub'],
         ]);
     }
 

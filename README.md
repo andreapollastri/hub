@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, pull requests, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: releases decided by Hub.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, pull requests, and releases to your [Cipi](https://cipi.sh) servers with approvals, health checks and previews.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -28,18 +28,19 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
 | **Mirror and proxy of the public registries** | Composer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct. | [Mirror and proxy](docs/mirror.md) |
-| **Webhooks** | Hub calls an address, signed, when a branch or a tag moves, a pipeline ends or a pull request changes. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
+| **Webhooks** | Hub calls an address, signed, when a branch or a tag moves, a pipeline ends, a deployment or a pull request changes. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository, and installs the packages the code needs. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
 | **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
 | **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/backups.md) |
 | **Updates** | Every night or when you ask, from the releases or from the main branch. The previous version comes back if the new one does not work. | [Updates](docs/updates.md) |
-| **Cipi** | A server connected with a token deploys on every push. | [Deploying with Cipi](docs/cipi.md) |
+| **Deployments** | A commit goes to its environment when the pipeline and the scan are good. Production can wait for a yes, a release that does not answer is taken back, a pull request gets a preview. | [Deployments](docs/deployments.md) |
+| **Cipi** | The servers that run the code. Without environments, a push deploys. | [Deploying with Cipi](docs/cipi.md) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
 ### What is not built yet
 
-Releases decided by Hub and GitHub sync are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+GitHub sync is planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 

@@ -2,9 +2,12 @@
 
 namespace App\Listeners;
 
+use App\Enums\DeploymentKind;
+use App\Enums\DeploymentStatus;
 use App\Enums\NoticeTopic;
 use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
+use App\Events\DeploymentChanged;
 use App\Events\FindingsOpened;
 use App\Events\MembershipChanged;
 use App\Events\PipelineFinished;
@@ -107,6 +110,43 @@ class TellPeople
             $told = $people->filter(fn (User $user) => $user->hearsOf(NoticeTopic::Pipelines, $project))->pluck('id');
             $this->notices->tell($this->members($project)->whereNotIn('id', $told), NoticeTopic::DefaultBranch, $project, 'run:'.$run->id, $item);
         }
+    }
+
+    public function handleDeployment(DeploymentChanged $event): void
+    {
+        $deployment = $event->deployment;
+        $waits = $event->what === 'waiting';
+        $bad = $event->what === 'finished' && in_array($deployment->status, [DeploymentStatus::Failed, DeploymentStatus::RolledBack, DeploymentStatus::Blocked, DeploymentStatus::Rejected], true);
+
+        if (! $waits && ! $bad) {
+            return;
+        }
+
+        $repository = $deployment->repository;
+        $project = $repository->project;
+        $where = $deployment->environment->name.($deployment->pullRequest === null ? '' : ' of #'.$deployment->pullRequest->number);
+        $what = $deployment->kind === DeploymentKind::Rollback ? 'Rollback' : 'Deployment';
+        $title = $waits ? $where.' waits for your approval' : $what.' to '.$where.' '.match ($deployment->status) {
+            DeploymentStatus::RolledBack => 'rolled back',
+            DeploymentStatus::Blocked => 'blocked',
+            DeploymentStatus::Rejected => 'rejected',
+            default => 'failed',
+        };
+        $people = $this->members($project)->filter(fn (User $member) => ProjectRole::from($member->pivot->role)->canManage());
+
+        // What went wrong is also for who sent it. A preview is a matter of the people of its pull request
+        if (! $waits) {
+            $people = $deployment->pull_request_id === null && $deployment->status !== DeploymentStatus::Rejected ? $people->push($deployment->user) : collect([$deployment->user]);
+        }
+
+        $this->notices->tell($people, NoticeTopic::Deployments, $project, 'deployment:'.$deployment->id, [
+            'subject' => '['.$repository->fullName().'] '.$title.': '.$deployment->commit_subject,
+            'title' => $title,
+            'url' => $deployment->url(),
+            'button' => $waits ? 'Decide' : 'Open the deployment',
+            'line' => $deployment->commit_subject.' · '.substr($deployment->commit_sha, 0, 7).($deployment->user === null ? '' : ', by '.$deployment->user->name),
+            'quote' => $waits ? null : ($deployment->status === DeploymentStatus::Rejected ? $deployment->note : $deployment->error),
+        ], $deployment->status === DeploymentStatus::Rejected ? $deployment->decidedBy : null);
     }
 
     public function handleFindings(FindingsOpened $event): void

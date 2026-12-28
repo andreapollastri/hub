@@ -168,6 +168,12 @@
         "path": "/docs/roadmap/"
     },
     {
+        "slug": "deployments",
+        "title": "Deployments",
+        "kicker": "Docs · Automation",
+        "path": "/docs/deployments/"
+    },
+    {
         "slug": "cipi",
         "title": "Deploying with Cipi",
         "kicker": "Docs · Automation",

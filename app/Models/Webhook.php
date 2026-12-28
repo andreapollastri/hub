@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An address Hub calls when a branch or a tag of the repository moves, and
- * when a pipeline or a pull request does if it asked for them. The secret signs what is sent; like the secrets of a pipeline it is encrypted
- * and never sent back.
+ * when a pipeline, a pull request or a deployment does if it asked for them.
+ * The secret signs what is sent; like the secrets of a pipeline it is
+ * encrypted and never sent back.
  */
 class Webhook extends Model
 {
@@ -18,7 +19,7 @@ class Webhook extends Model
     public const LIMIT = 20;
 
     /** What it can ask to hear of. */
-    public const EVENTS = ['push', 'pipeline', 'pull_request'];
+    public const EVENTS = ['push', 'pipeline', 'pull_request', 'deployment'];
 
     protected $fillable = ['url', 'secret', 'branch', 'events'];
 

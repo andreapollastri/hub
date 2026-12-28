@@ -376,16 +376,17 @@ Two-factor and passkeysA code after the password, or a fingerprint in place of b
 Security logWho signed in, pushed, cloned, made a token or changed a role, when and from where.Security
 Private packagesA Composer repository and an npm registry on your server. A repository with a composer.json is a package, its tags the versions; npm packages are sent with npm publish.Packages
 Mirror and proxy of the public registriesComposer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct.Mirror and proxy
-WebhooksHub calls an address, signed, when a branch or a tag moves, a pipeline ends or a pull request changes. The format is the one of GitHub.Webhooks and deploy tokens
+WebhooksHub calls an address, signed, when a branch or a tag moves, a pipeline ends, a deployment or a pull request changes. The format is the one of GitHub.Webhooks and deploy tokens
 Deploy tokensA key for a server: it reads one repository, and installs the packages the code needs.Webhooks and deploy tokens
 APIProjects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.API
 BackupsEvery night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.Backups
 UpdatesEvery night or when you ask, from the releases or from the main branch. The previous version comes back if the new one does not work.Updates
-CipiA server connected with a token deploys on every push.Deploying with Cipi
+DeploymentsA commit goes to its environment when the pipeline and the scan are good. Production can wait for a yes, a release that does not answer is taken back, a pull request gets a preview.Deployments
+CipiThe servers that run the code. Without environments, a push deploys.Deploying with Cipi
 
 What is not built yet
 
-Releases decided by Hub and GitHub sync are planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
+GitHub sync is planned, not built. The roadmap says in which order, and the design preview shows how they are meant to look.
 
 ---
 
@@ -886,6 +887,7 @@ News on the pull requests I take part inComments, reviews, and the end of the on
 Every new pull requestIn all your projects, also when nobody asks youNo
 My pipelinesOne you started fails, or passes after one that failed on the same branch. The ones that start by the clock belong to the owners and the maintainers of the projectYes
 The pipelines of the default branchThe same, whoever started themNo
+DeploymentsOne waits for an approval, for the owners and the maintainers of the project. One you sent fails, is rejected or is taken back: the owners and the maintainers hear of that too, unless it is a previewYes
 Problems of securityA scan finds a new one in the default branch, high or critical. For the owners and the maintainers of the projectYes
 My place in a projectSomebody adds you, changes your role or removes youYes
 
@@ -1133,7 +1135,7 @@ envVariables of your own, for every stepenv: { APP_ENV: testing }
 stagesThe stages, in the order they run. Each one is a list of steps. The names are yours.see above
 scheduleWhen it runs by itself: see by the clockschedule: 0 3 * * *
 artifactsWhat stays to be downloaded after the runartifacts: { app: dist/app.zip }
-deployRead and checked, and not run yet: see what is not there yet
+deployWhere the code goes when the pipeline passed: see Deploymentsdeploy: { production: { target: cipi://prod-01/shop } }
 
 A file with a mistake does not fail in silence: the push still gets a run, already failed, that lists every problem found in the file.
 
@@ -1310,7 +1312,6 @@ HUB_PIPELINES_EXECUTORdockerlocal runs the steps on the machine itself, with not
 
 What is not there yet
 
-Deployments. The deploy: section of the file is read and checked, so a file written today will not need to change, and nothing is deployed: releases decided by Hub are designed, not built. A push can deploy already, with a webhook. The page of a run says so.
 Runners on other machines: the jobs run on the server Hub is on. Size it for them.
 
 The roadmap says what comes next.
@@ -1728,7 +1729,7 @@ JSON
  }
 }
 
-Pipelines and pull requests
+Pipelines, deployments and pull requests
 
 A webhook that asked for them gets a pipeline when a run enters the queue ("action": "started") and when it is over ("finished", with the status it ended with):
 
@@ -1751,7 +1752,32 @@ JSON
  "sender": { "name": "Sara Conti" }
 }
 
-and a pull_request, with pull_request in the shape of GitHub (number, title, state, merged, draft, head, base, html_url) and one of these as its action: opened, updated (new commits), edited, drafted, ready, reviewed (with review.state), commented, merged, closed, reopened.
+A deployment says waiting when it needs an approval, started when the server begins, and finished:
+
+JSON
+{
+ "action": "finished",
+ "deployment": {
+ "number": 7,
+ "kind": "deploy",
+ "status": "rolled_back",
+ "environment": "staging",
+ "pull_request": null,
+ "commit": "8c6dc74266078d5bf17525ce13721761b4f85c54",
+ "subject": "Add a file",
+ "release": "12",
+ "url": "https://staging.shop.example.com",
+ "duration": 48,
+ "error": "The new release does not work: /up answers HTTP 500.",
+ "html_url": "https://hub.example.com/projects/acme-shop/shop-api/deployments/7"
+ },
+ "repository": { "full_name": "acme-shop/shop-api", "…": "as above" },
+ "sender": { "name": "Sara Conti" }
+}
+
+The status at the end is succeeded, failed, rolled_back, blocked (by the pipeline or the scan), rejected or canceled. kind is deploy or rollback.
+
+A pull_request has pull_request in the shape of GitHub (number, title, state, merged, draft, head, base, html_url) and one of these as its action: opened, updated (new commits), edited, drafted, ready, reviewed (with review.state), commented, merged, closed, reopened.
 
 For a branch that was created, before is forty zeros; for one that was deleted, after is, and head_commit is null. The body carries names and no email address.
 
@@ -1935,7 +1961,7 @@ The database (SQLite)/var/lib/hub/database.sqlite
 The repositories/var/lib/hub/repositories
 The packages: mirrored documents and archives, private npm packages/var/lib/hub/packages
 What the pipelines leave to be downloaded/var/lib/hub/pipelines
-The workerThe hub-worker service: webhooks, mail, and what runs by the clock. journalctl -u hub-worker -n 50 says what it has been doing
+The workerThe hub-worker service: webhooks, mail, deployments, and what runs by the clock. journalctl -u hub-worker -n 50 says what it has been doing
 Backups/var/backups/hub
 Git over SSH/etc/ssh/sshd_config.d/60-hub.conf, /usr/local/lib/hub, /etc/sudoers.d/hub-ssh and the user git
 What hub-admin needs to know/etc/hub/hub.conf
@@ -2090,7 +2116,7 @@ php artisan optimize
 The user that runs PHP owns storage/ and the directory of the repositories, which you point HUB_REPOSITORIES_PATH at when it is outside the application
 A mailer in .env, for password resets
 For Git over SSH: OpenSSH on the server, and what hub-admin ssh enable writes. installer/templates/sshd.conf.tpl and installer/ssh/ have the three small scripts and say what each one is for. Then HUB_SSH=true
-The worker, php artisan hub:worker, kept alive by systemd or Supervisor as the user of the application: installer/templates/hub-worker.service.tpl is the unit. It sends webhooks and mail, and starts what runs by the clock
+The worker, php artisan hub:worker, kept alive by systemd or Supervisor as the user of the application: installer/templates/hub-worker.service.tpl is the unit. It sends webhooks and mail, follows the deployments, and starts what runs by the clock
 For pipelines: Docker, HUB_PIPELINES=true, and php artisan hub:runner, kept alive in the same way as a user that may talk to Docker, kept alive by systemd or Supervisor. Give that right to the runner alone, not to the user of the web application: installer/templates/hub-runner.service.tpl shows how.
 
 The web server: nginx
@@ -2424,6 +2450,14 @@ What a job knows. The files of the commit, the variables listed in Pipelines, an
 Secrets. Stored encrypted with the key of the application, never sent to a browser, replaced in the logs. A person who can push can still write a step that reveals one: the replacement in the logs is a courtesy, and the roles of the project are the wall.
 Logs. Everybody in the project can read them. What a step prints, the project sees.
 
+Deployments
+
+A server gives Hub a token that deploys and looks after applications, and nothing more: no shell, no databases, no other tokens. It is stored encrypted with the key of the application and never sent to a browser. Changing the address of a server asks for its token again, so it cannot be sent somewhere else by mistake.
+Only the .hub.yml of the default branch counts, and a server is open to the projects an administrator chose. Protect that branch, and nobody reaches production alone.
+Nothing goes out without a pipeline that passed and a scan without high findings, by hand either. Hub deploys the commit that was checked, from a branch nobody else can write to.
+The secrets of an environment are written in the .env of its application, on that server, and replaced in the logs. The code that runs there can read them, the code of a pull request in its preview too.
+Hub believes what a server tells only if it is signed, and then asks it what is there.
+
 Packages
 
 The registry is where code that nobody in your team wrote enters your projects. What Hub does about it, and what it does not:
@@ -2549,10 +2583,10 @@ Protected branches: who pushes, who merges, approvals, a pipeline that passed, n
 Security scans of the code after every push and every night: keys, dependencies with a known problem, risky lines. A push with a key is refused, and a protected branch takes nothing dangerous
 Notifications by email about reviews, pull requests, pipelines and security, chosen by each person
 Secrets for pipelines, per project, encrypted and hidden in the logs
-Webhooks, signed, in the format of GitHub, for pushes, pipelines and pull requests
+Webhooks, signed, in the format of GitHub, for pushes, pipelines, deployments and pull requests
 Deploy tokens, which read one repository, for the servers that deploy it
 An API for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
-Cipi: a server connected with a token deploys an application on every push
+Deployments through Cipi: environments in the .hub.yml, a commit that goes out when its pipeline and its scan are good, approvals, a health check with the release of before back if it fails, a preview for each pull request. Or simply on every push, with a webhook
 A security log of accounts, projects and code, for each person, each project and the server, with a retention period
 Updates by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
 Backups every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
@@ -2566,10 +2600,6 @@ Planned
 
 What follows is designed, not built. The pictures come from the design preview, a navigable mock with sample data.
 
-Deployments through Cipi
-
-Zero-downtime releases on your own servers, as the last stage of a pipeline: the deploy: section of .hub.yml, which is read and checked today and deploys nothing yet. What works today is simpler: a push deploys, with a webhook. In the design, nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. Deploying with Cipi describes it.
-
 GitHub sync, and the rest of the API
 
 A mirror towards GitHub, to keep open-source projects there while working here. An API for everything the interface does.
@@ -2580,15 +2610,178 @@ The design preview is the whole platform as a navigable page with sample data. I
 
 ---
 
+# Deployments
+
+URL: https://hub.web.ap.it/docs/deployments/
+
+Environments, approvals, health checks, rollbacks and a preview for each pull request.
+
+Hub decides when a commit goes out and where, and a server with Cipi carries it out: a new release next to the running one, and the traffic switched in one step. Nothing leaves unless its pipeline passed and the security scan found nothing serious. Production can wait for a person, and a release that does not answer is taken back.
+
+There is a simpler way too, without environments and approvals: a push that deploys with a webhook. A repository uses one or the other.
+
+Connect a server
+
+It takes a server with Cipi and its API, and an administrator of Hub.
+
+On the server, turn the API on, if it is not, and make a token for Hub. It can deploy and look after applications, and nothing else: no SSH, no databases, no other tokens.Terminal
+cipi api cipi.example.com
+
+Terminal
+cipi api token create --name=hub --abilities=status-view,apps-view,apps-create,apps-edit,apps-delete,apps-env,apps-artisan,deploy-manage,health-view,health-manage,notifications-manage
+
+In Hub, Cipi servers › Add server: a name, the address of the API, the token, and the projects that may deploy there. The name is what the files of the repositories say, so choose one that lasts.
+The server also has to be able to read the code. That is the connection in the other direction, which it may have already:Terminal
+cipi git hub-url https://hub.example.com
+cipi git hub-token hub_pat_…
+
+Hub keeps the token encrypted and shows it to nobody. It also asks the server to tell when something is deployed there, with a signed call: a release made on the server by hand shows up in Hub within a few seconds. A server that cannot reach Hub is asked once an hour instead.
+
+Say where the code goes
+
+The deploy: section of the .hub.yml names the environments of the repository:
+
+YAML
+deploy:
+ staging:
+ target: cipi://stg-01/shopstaging
+ on: develop
+ health: /up
+
+ production:
+ target: cipi://prod-01/shop
+ approval: required
+ health: /up
+ smoke: php artisan shop:smoke
+ env: [GATEWAY_KEY]
+
+KeyWhat it isWithout it
+targetcipi://<server>/<application>. The server is the name it has in Hub.It is needed
+onWhat goes there by itself: see belowThe default branch
+approvalrequired: every release waits until an owner or a maintainer says yesnone
+healthA path of the application, which has to answer 200 after the releaseNobody looks
+smokeOne Artisan command, run on the new release. It fails when the command does.None
+rollbackWhat happens when health or smoke fail: auto goes back to the release before, manual leaves it and tellsauto
+envWhat Hub writes in the .env before each release: see belowNothing is touched
+databaseOf a preview: empty, copy or noneWhat Cipi does by itself
+
+on takes a branch, a list of them, * for anything, tags, or nothing at all:
+
+YAML
+on: main
+on: [main, release/*]
+on: { branches: [main], tags: [v*] }
+on: pull_request
+on: manual
+
+The file of the default branch is the one that counts. A branch cannot send itself to production by changing its own copy: the change has to be merged first. A repository has ten environments at most.
+
+If the application is not on the server yet, the page of the environment says so, and an owner or a maintainer creates it there with its domain: Cipi makes the user, the database and the certificate, and keeps their passwords. Hub neither sees nor stores them.
+
+What happens to a commit
+
+The pipeline passed. A commit without a pipeline, or with one that failed, does not go out. The runs that start by the clock deploy nothing.
+The scan found nothing high or worse. One that somebody set aside does not count.
+Somebody said yes, where the environment asks. A newer commit takes the place of one that waits, and asks again.
+Its turn came. One release at a time for each environment.
+The .env gets the variables of env.
+Cipi deploys: it builds the new release next to the running one, runs the migrations and switches the traffic. What it prints is on the page. If it fails before the switch, the release of before stays where it is.
+Does it answer? Hub has the server ask for the path of health, three times at most, and then runs smoke.
+If it does not, the release before gets the traffic again.
+
+Two things to know about the last steps. The check comes just after the switch, so a release that does not answer has the traffic for the seconds the check takes. And going back changes the code, not the database: what a migration did stays done, so write migrations that the release before can live with. Cipi can also save the database before each deploy: cipi app edit shop --predeploy-snapshot, on the server.
+
+What counts is the commit that was checked. If somebody pushes while a release waits, the new commit does not slip in: it gets its own pipeline and its own turn.
+
+By hand
+
+Deploy, on the page of the deployments, sends a branch, a tag or a commit to an environment. The same rules hold: it has to be a commit that is in what goes there by itself, with a pipeline that passed. A commit that was live there before goes back without being checked again. For an environment with on: manual, this is the only way.
+
+Roll back gives the traffic to the release before, in a few seconds. It is there while Hub knows which one that is.
+
+Pause stops the releases of an environment, with a reason that everybody reads: the week of the sales, a move to another server. When it opens again only the last commit goes. Rolling back works also while it is paused.
+
+Always ask for an approval makes an environment wait whatever the file says. It is for who wants the last word to be outside the repository.
+
+ReporterDeveloperMaintainer, owner
+See the environments, the releases and their logsYesYesYes
+Deploy by hand, cancel what has not startedYesYes
+Roll backWhere no approval is neededYes
+Approve, reject, pause, always ask, create the applicationYes
+
+An owner or a maintainer who deploys by hand has said yes by doing it. Who approved, rejected or rolled back is in the security log, and Cipi writes their name in its own log.
+
+Previews of the pull requests
+
+One environment can be the one of the pull requests:
+
+YAML
+deploy:
+ previews:
+ target: cipi://stg-01/shopstaging
+ on: pull_request
+
+Every open pull request then gets an application of its own on that server, made like the one in target, as soon as its pipeline passes. The address is on the page of the pull request, each push updates it, and it is removed when the pull request is merged or closed.
+
+It takes a domain for the server, a wildcard, so that a preview has an address:
+
+Terminal
+cipi server domain set *.example.com
+
+A preview runs the code of the pull request with what env gives it. Give it keys of a sandbox, not the ones of production.
+
+Secrets in the .env
+
+env takes the names of secrets of the project, or names with a value. A $ means the secret with that name:
+
+YAML
+env: [GATEWAY_KEY, SENTRY_DSN]
+
+YAML
+env:
+ APP_NAME: Acme Shop
+ GATEWAY_KEY: $GATEWAY_KEY_LIVE
+
+Hub writes these variables in the .env of the application before each release, and leaves the others as they are. It adds and changes, and never removes: a name that leaves the file stays on the server. The values are hidden in the logs. This is for Laravel applications: Cipi does not write the .env of the others.
+
+The branches called hub/…
+
+Cipi deploys the last commit of a branch, and Hub sends one commit in particular. So it keeps a branch for each environment, hub/production, always on the commit that was let through, and has the application follow it. A preview has hub/pull-12.
+
+Nobody pushes to them or merges into them, whatever the rules of the branches say, and they are not in the lists of Hub. git fetch brings them along: hub/production on your computer is the commit that production runs. After a rollback it goes back too.
+
+An application that was deployed by a push moves to its hub/ branch with the first release, and from then on a push alone does not deploy it any more. To give it back to the webhook, take the environment out of the file and tell the server:
+
+Terminal
+cipi app edit shop --branch=main
+
+Who hears of it
+
+An email goes to the owners and the maintainers when a release waits for them, and to who sent it when it fails, is rejected or is taken back: see Notifications. A webhook can ask for the deployments, to write them in a chat.
+
+When something is not right
+
+What Hub saysWhat to do
+There is no server called … for this projectAn administrator adds it under Cipi servers, or opens it to the project. The name in the file has to be the same.
+There is no application called … on …Create it on the page of the environment, or correct the file.
+The application … does not come from this repositoryIt was made for another one. Hub deploys only what comes from here.
+The server does not accept the token of HubIt was revoked, or the server was reinstalled. Make another one and give it to Hub.
+This project has no secret named …A maintainer adds it in the secrets of the project.
+Hub cannot move its branch …The repository has a branch called hub, and Git cannot have both. Rename it.
+
+A release that a restart of Hub leaves in the middle is picked up within two minutes, and what the server does goes on in the meantime.
+
+---
+
 # Deploying with Cipi
 
 URL: https://hub.web.ap.it/docs/cipi/
 
-Connect a server with a token, and a push deploys. What comes next is a design.
+Connect a server with a token, and a push deploys.
 
 Cipi installs and runs PHP applications on your own VPS, with zero-downtime releases. Connect a server to Hub once, and every application on it that comes from a Hub repository is deployed by a push.
 
-The first half of this page works today. The second, Hub in charge of the release, is a design.
+This page is about the server, and about the simple way: a push deploys. With environments, approvals and previews, it is Hub that decides the release.
 
 Connect a server
 
@@ -2633,27 +2826,11 @@ cipi git hub-deploy-token shop hub_dep_…
 
 add the webhook, with the address and the secret that Cipi printed. cipi app webhook show shop says them again.
 
-Hub in charge of the release
+Releases that Hub decides
 
- What follows is designed, not built. It says how it is meant to work, so the design can be discussed before the code exists.
+With a webhook a push deploys, whatever is in it. Hub can also be the one that decides: a commit goes out when its pipeline passed and the scan found nothing serious, production waits for an approval, a release that does not answer is taken back, and every pull request can have a preview. It asks Cipi through its API. Deployments says how to begin.
 
-Today a push deploys. The plan is that Hub decides the release, and Cipi carries it out:
-
-Hub calls Cipi with an API token. One token per server, stored encrypted in Hub. Hub uses it to create applications, start deploys, roll back and read their status.
-Cipi reports back with signed webhooks. Progress, health checks and the outcome of a deploy arrive as signed events and show up next to the commit that caused them.
-
-A release, step by step
-
-A push, or a merged pull request, starts the pipeline: build, tests, static analysis, and a security scan with Checkpoint.
-The gates decide. If a test fails or the scan finds something serious, nothing is deployed.
-Staging is deployed by itself. Production waits for the approval of the people the project names.
-Cipi builds the new release next to the running one, checks its health and switches the traffic in one step. If the check fails the traffic never moves, and going back to the previous release is one click.
-
-What Hub will manage on Cipi
-
-The Cipi application of each environment, created when the environment is added
-A preview application for a pull request, removed when it closes
-The secrets of the project, written to the .env of the application at deploy time
+The connection of this page stays as it is: the server still reads the code with it.
 
 ---
 
@@ -2766,9 +2943,18 @@ By the clock: schedule: 0 3 * * * in the .hub.yml of the default branch.
 Test results and remarks outside the log: the tests that failed with their line, and what PHPStan and Pint say, on the page of the run and next to the lines of a pull request.
 Artifacts: files to download from a run, for as many days as the file says.
 More runs at the same time: sudo hub-admin pipelines runs 3.
-Webhooks for pipelines and pull requests, for the webhooks that ask for them. The ones there are keep hearing of pushes alone.
+Webhooks for pipelines, deployments and pull requests, for the webhooks that ask for them. The ones there are keep hearing of pushes alone.
 The lines of a file have an address: #L12 leads to one and marks it.
 Fixed: two processes writing to the database at the same moment could fail with "database is locked".
+
+Deployments
+
+Deployments through Cipi: the deploy: section of .hub.yml, which was only read until now, sends commits to its environments. A commit goes when its pipeline passed and the scan found nothing high or worse, waits for an approval where the environment asks, and is taken back if it does not answer afterwards.
+Previews: an application for each open pull request, removed when it closes.
+By hand: deploy a commit, roll back, pause an environment. What is live, since when and how many commits behind, for one repository and for all of them.
+The variables of an environment, with the secrets of the project, are written in its .env.
+Cipi servers, for administrators: their tokens, and the projects that may deploy there.
+To know before updating: a .hub.yml that has a deploy: section goes on deploying nothing until an administrator adds its server. From then on it does, and its applications follow a branch of Hub, hub/<environment>, that nobody else writes to.
 
 The server
 

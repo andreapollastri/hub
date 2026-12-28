@@ -28,7 +28,7 @@ class RepositorySettingsController extends Controller
         $role = $this->allowed($request, $project);
 
         return Inertia::render('repositories/settings', RepositoryController::shared($project, $repository, $role) + [
-            'branches' => $repository->git()->branches(),
+            'branches' => $repository->branches(),
             'targets' => $this->targets($request->user(), $project)->map(fn (Project $target) => ['value' => $target->slug, 'label' => $target->name])->values(),
             'rules' => $repository->branchRules->map(BranchRules::present(...)),
             'counts' => [

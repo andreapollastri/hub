@@ -167,4 +167,16 @@ class BranchRulesTest extends TestCase
         // An administrator who is no member writes them too, as the rest of the settings
         $this->actingAs(User::factory()->create()->forceFill(['is_admin' => true]))->withSession($confirmed)->post($settings, $rule)->assertSessionHasNoErrors();
     }
+
+    public function test_a_push_to_a_branch_of_the_deployments_is_refused_for_everybody(): void
+    {
+        $this->assertTrue($this->push(ProjectRole::Developer, 'HEAD:refs/heads/hub/mine')->isSuccessful());
+        $this->repository->environments()->make(['name' => 'production'])->forceFill(['settings' => ['server' => 'prod-01', 'app' => 'shop']])->save();
+        $this->repository->unsetRelations();
+
+        $push = $this->push(ProjectRole::Owner, 'HEAD:refs/heads/hub/production');
+        $this->assertFalse($push->isSuccessful());
+        $this->assertStringContainsString('Hub keeps it for its deployments.', $push->getErrorOutput());
+        $this->assertFalse($this->push(ProjectRole::Owner, '--delete', 'hub/mine')->isSuccessful());
+    }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CipiNewsController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\CurrentAddress;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -23,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             Route::prefix('git')->group(base_path('routes/git.php'));
             Route::group([], base_path('routes/registry.php'));
+            // Cipi calls it, signed: there is no session and nobody to sign in
+            Route::post('cipi/{key}', CipiNewsController::class)->middleware('throttle:60,1')->name('cipi.news');
         },
     )
     ->withMiddleware(function (Middleware $middleware) {

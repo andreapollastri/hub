@@ -46,7 +46,7 @@ export default function RepositoryIntegrations({ project, repository, can, deplo
     );
 }
 
-const EVENTS: Record<WebhookEvent, string> = { push: 'Pushes', pipeline: 'Pipelines', pull_request: 'Pull requests' };
+const EVENTS: Record<WebhookEvent, string> = { push: 'Pushes', pipeline: 'Pipelines', pull_request: 'Pull requests', deployment: 'Deployments' };
 
 /** A secret nobody has to think of: 32 random bytes, written in hexadecimal. */
 const randomSecret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');

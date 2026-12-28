@@ -61,6 +61,7 @@ export function RepositoryTitle({
                               { title: 'Code', url: urls.repository(project.slug, repository.slug) },
                               { title: 'Pull requests', url: urls.pulls(project.slug, repository.slug), count: open_pulls },
                               { title: 'Pipelines', url: urls.pipelines(project.slug, repository.slug) },
+                              { title: 'Deployments', url: urls.deployments(project.slug, repository.slug) },
                               { title: 'Security', url: urls.repositorySecurity(project.slug, repository.slug) },
                           ]
                         : []),
