@@ -36,6 +36,11 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 
 ### Packages
 
+- **Pipelines need no token any more**: every run has [one of its own](docs/packages.md#in-a-pipeline), which Composer and npm find by themselves and which ends with the run.
+- **Deploy tokens install packages**, so one key is enough for a server. The ones there are stay limited to the code.
+- **Access tokens that open less**: for packages alone, for some names alone, for one project alone.
+- **[Sharing](docs/packages.md#sharing-a-package)** a private package with another project.
+- **[Versions that wait for their pipeline](docs/packages.md#versions-that-wait-for-their-pipeline)**, and npm packages that only pipelines publish.
 - **A waiting time for each package.** A new release still waits three days, or what the rules say; on the page of a mirrored package an administrator can now give it its own number of days, or [no waiting at all](docs/mirror.md#a-package-that-waits-more-less-or-not-at-all). The rules list the packages that have one.
 - **Direct packages.** The names on a new list in the rules [go around the mirror](docs/mirror.md#direct-packages): Composer and npm download them from the public registry, and nothing is changed in the projects. Reserved and blocked names never do.
 

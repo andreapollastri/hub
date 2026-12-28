@@ -33,6 +33,12 @@ class PackageEvent extends Model
 
     public const REMOVED = 'removed';
 
+    public const RELEASED = 'released';
+
+    public const GATED = 'gated';
+
+    public const SHARED = 'shared';
+
     public const RULES = 'rules';
 
     public $timestamps = false;

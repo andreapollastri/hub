@@ -26,7 +26,7 @@ cipi app create --user=shop --domain=shop.example.com --repository=https://hub.e
 
 Cipi asks Hub for what the application needs, and both show up under **Integrations** in the repository:
 
-- **A deploy token**, `cipi:shop`, which reads that repository and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.
+- **A deploy token**, `cipi:shop`, which reads that repository, installs its [packages](packages.md#on-a-server), and nothing else. It is kept in the home of the application, readable by its user only. The token you gave to the server stays with Cipi and never reaches an application.
 - **A webhook**, signed with a secret of its own. After a push to the branch of the application, Cipi deploys it.
 
 `cipi git refresh shop` makes both again, and deleting the application removes them from Hub.

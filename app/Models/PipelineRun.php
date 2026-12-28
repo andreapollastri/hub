@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Str;
 
 /**
  * One execution of a repository's .hub.yml on one commit.
@@ -16,10 +17,14 @@ class PipelineRun extends Model
 {
     public const TRIGGERS = ['push' => 'Push', 'editor' => 'Web editor', 'manual' => 'Manual', 'rerun' => 'Re-run', 'schedule' => 'Schedule'];
 
+    public const TOKEN_PREFIX = 'hub_run_';
+
     /** The steps of the jobs as every list wants them: a log can be megabytes. */
     public const STEPS_WITHOUT_LOGS = 'steps:id,pipeline_job_id,position,name,command,status,exit_code,tests,started_at,finished_at';
 
     protected $fillable = ['trigger', 'ref', 'ref_type', 'commit_sha', 'commit_subject', 'commit_author', 'config', 'error', 'status'];
+
+    protected $hidden = ['token_hash'];
 
     protected function casts(): array
     {
@@ -85,8 +90,39 @@ class PipelineRun extends Model
     /** Nothing more happens to it: whoever waits for that hears of it. */
     public function finish(PipelineStatus $status): void
     {
-        $this->forceFill(['status' => $status, 'finished_at' => now(), 'heartbeat_at' => now()])->save();
+        $this->forceFill(['status' => $status, 'finished_at' => now(), 'heartbeat_at' => now(), 'token_hash' => null])->save();
         rescue(fn () => PipelineFinished::dispatch($this));
+    }
+
+    /**
+     * A token for the time the run lasts: its steps read the repositories of
+     * the project with it, and install and publish its packages. The hash goes
+     * away when the run ends.
+     */
+    public function issueToken(): string
+    {
+        $plain = self::TOKEN_PREFIX.Str::random(40);
+        $this->forceFill(['token_hash' => hash('sha256', $plain)])->save();
+
+        return $plain;
+    }
+
+    public static function findByToken(string $plain): ?self
+    {
+        return str_starts_with($plain, self::TOKEN_PREFIX)
+            ? self::where('token_hash', hash('sha256', $plain))->where('status', PipelineStatus::Running->value)->first()
+            : null;
+    }
+
+    /** Whether its token reads a repository: the ones of its project. */
+    public function opens(Repository $repository): bool
+    {
+        return $this->repository->project_id === $repository->project_id;
+    }
+
+    public function label(): string
+    {
+        return 'Pipeline #'.$this->number.' of '.$this->repository->fullName();
     }
 
     /**

@@ -18,6 +18,7 @@ class PackageVersion extends Model
     {
         return [
             'metadata' => 'array',
+            'held' => 'boolean',
             'released_at' => 'datetime',
             'scanned_at' => 'datetime',
             'decided_at' => 'datetime',

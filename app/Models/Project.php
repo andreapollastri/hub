@@ -95,7 +95,7 @@ class Project extends Model
      */
     public function roleOf(?User $user): ?ProjectRole
     {
-        if ($user === null) {
+        if ($user === null || ($user->onlyProject !== null && $user->onlyProject !== $this->id)) {
             return null;
         }
 

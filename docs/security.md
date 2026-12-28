@@ -42,7 +42,7 @@ There is no single sign-on yet.
 - A token is 40 random characters after the `hub_pat_` prefix. It is shown once.
 - Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 - A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-- A token has one of three levels: *Read only* clones, fetches and installs packages, *Git* also pushes and publishes, *Git and API* also opens the [API](api.md). None of them signs in to the web interface.
+- A token has one of four levels: *Packages only* installs packages, all of them or some names, *Read only* also clones and fetches, *Git* also pushes and publishes, *Git and API* also opens the [API](api.md). None of them signs in to the web interface. A token for one project opens no other one, and goes away with it.
 - The list of your tokens says when each one was last used.
 
 ## SSH keys
@@ -55,7 +55,7 @@ There is no single sign-on yet.
 
 ## Webhooks and deploy tokens
 
-- A [deploy token](webhooks.md#deploy-tokens) reads one repository. It cannot push, open another repository or use the API. Only its hash is stored. The security log says who made it, what it fetched and who deleted it. It stays when the person who made it leaves the project: look at the list when somebody goes.
+- A [deploy token](webhooks.md#deploy-tokens) reads one repository and, unless it was made without, installs the packages of its project. It cannot push, open another repository or use the API. Only its hash is stored. The security log says who made it, what it fetched and who deleted it. It stays when the person who made it leaves the project: look at the list when somebody goes.
 - The secret of a webhook is stored encrypted with the key of the application and never sent to a browser or by the API. It signs every call.
 - A call carries the name of the branch, the commit and its first line, the name of the repository, and the names of who pushed and who committed. No email address, and nothing of the code.
 - Hub does not call addresses that only its server can reach: this machine, private networks, the metadata of a cloud provider. The name is resolved once, every address it gives is checked, and the call goes to those; redirects are not followed, and what the address answers is not shown, only its status.
@@ -118,7 +118,7 @@ A pipeline runs the code of a repository on your server. That is what it is for,
 
 The [registry](packages.md) is where code that nobody in your team wrote enters your projects. What Hub does about it, and what it does not:
 
-- **Nothing is served without a token**, and a private package only to the members of its project. Somebody who is not a member gets the same answer as for a name that does not exist.
+- **Nothing is served without a token**, and a private package only to the members, the pipelines and the servers of its project, and of the projects it is shared with. Everybody else gets the same answer as for a name that does not exist.
 - **Private names never leave.** A name that is a private package, or that is on the reserved list, is never looked up on a public registry, and `npm audit` is passed on without it. Publishing a public package under one of your names does nothing to your projects.
 - **One way in.** The metadata Hub serves for a public package points at Hub alone, without the address of its source repository, so a version Hub refuses cannot be fetched around it.
 - **What is served is what was checked.** An archive is stored with its SHA-256 the first time it is installed, and that file is the one served from then on. npm archives are compared with the checksum of the registry before they are stored. A release that changes upstream afterwards is flagged, not followed.
@@ -172,7 +172,7 @@ A [backup on S3 or SFTP](backups.md#to-s3-or-sftp) is encrypted on this server, 
 
 - **Registration is open unless you close it.** The installer closes it (people then come in with an [invitation](people.md#invitations)) and your own computer leaves it open. A Hub that is open and reachable by strangers lets them create accounts and fill the disk: see [who can come in](people.md#who-can-come-in).
 - **No single sign-on.**
-- **Access tokens are not limited to a repository.** An access token has a level, and within it reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository, and do not read packages.
+- **Access tokens are limited to a project, not to a repository.** Without a project, one reaches every project its owner is a member of, and the package registry. Deploy tokens are limited to one repository.
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **Branches are not protected until you say so.** Without a [rule](pull-requests.md#protected-branches), a developer can push or commit to any branch, `main` included, and can force-push. Tags have no rules.
 - **Reading is only partly in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.

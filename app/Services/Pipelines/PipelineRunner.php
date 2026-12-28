@@ -46,6 +46,9 @@ final class PipelineRunner
 
     private bool $canceled = false;
 
+    /** Opens the packages and the repositories of the project until the run ends. */
+    private string $token = '';
+
     public function __construct(?Executor $executor = null)
     {
         $this->executor = $executor;
@@ -76,6 +79,7 @@ final class PipelineRunner
         try {
             $config = PipelineConfig::fromArray((array) $run->config);
             $secrets = $this->secrets($run, $config);
+            $this->token = $run->issueToken();
             $failedStage = false;
 
             foreach ($run->jobs()->get()->groupBy('stage') as $jobs) {
@@ -156,7 +160,9 @@ final class PipelineRunner
     {
         $repository = $run->repository;
         $context = new JobContext($run->id, $job->id, $repository->project_id, $job->php, $repository->storagePath(), $run->commit_sha, $config->services);
-        $env = ['HUB_REPORTS' => $executor->reportsDirectory($context)] + $this->environment($run, $job, $config, $secrets);
+        $reports = $executor->reportsDirectory($context);
+        $env = ['HUB_REPORTS' => $reports] + $this->environment($run, $job, $config, $secrets) + ['npm_config_userconfig' => $reports.'/.npmrc'];
+        $masked = [...array_values($secrets), $this->token];
         $status = PipelineStatus::Passed;
 
         $job->forceFill(['status' => PipelineStatus::Running, 'started_at' => now()])->save();
@@ -170,8 +176,8 @@ final class PipelineRunner
                 }
 
                 $status = $step->name === self::SETUP && $step->position === 0
-                    ? $this->setUp($run, $step, $context, $executor, array_values($secrets))
-                    : $this->runStep($run, $step, $context, $executor, $env, array_values($secrets));
+                    ? $this->setUp($run, $step, $context, $executor, $masked)
+                    : $this->runStep($run, $step, $context, $executor, $env, $masked);
             }
         } finally {
             try {
@@ -410,6 +416,8 @@ final class PipelineRunner
             'HUB_STAGE' => $job->stage,
             'HUB_PHP' => $job->php,
             'HUB_REPOSITORY' => $run->repository->project->slug.'/'.$run->repository->slug,
+            'HUB_TOKEN' => $this->token,
+            'COMPOSER_AUTH' => (string) json_encode(['http-basic' => [Str::before(Str::after(url('/'), '://'), '/') => ['username' => 'pipeline', 'password' => $this->token]]], JSON_UNESCAPED_SLASHES),
             'COMPOSER_NO_INTERACTION' => '1',
             // There is no .git directory in the workspace for Composer to read the version from.
             'COMPOSER_ROOT_VERSION' => $run->ref_type === 'tag' ? ltrim($run->ref, 'vV') : 'dev-'.$run->ref,

@@ -90,6 +90,7 @@ A run is *queued*, then *running*, then *passed*, *failed* or *canceled*. One ru
 | `HUB_STAGE`, `HUB_PHP` | The stage and the PHP version of the job |
 | `HUB_REPOSITORY` | `project/repository` |
 | `HUB_REPORTS` | A directory for the [reports](#test-results-and-remarks) of the step |
+| `HUB_TOKEN` | A token for the time of the run: it clones the repositories of the project (as the password, with any user name), and installs and publishes its [packages](packages.md#in-a-pipeline). Composer and npm have it already |
 
 Plus the variables of the [services](#services), your `env`, and the secrets the file lists. Nothing of Hub's own environment reaches a step: not its key, not its database.
 

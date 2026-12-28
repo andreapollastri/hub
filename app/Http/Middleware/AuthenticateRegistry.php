@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Packages\Client;
 use App\Support\TokenAuth;
 use Closure;
 use Illuminate\Http\Request;
@@ -9,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Composer and npm reach the registry without a session: every request
- * carries an access token, and nothing is answered without one.
+ * carries a token, and nothing is answered without one. The controllers find
+ * who asks in the "client" attribute of the request.
  */
 class AuthenticateRegistry
 {
@@ -17,18 +19,19 @@ class AuthenticateRegistry
     {
         abort_unless((bool) config('hub.packages.enabled'), 404);
 
-        $token = TokenAuth::token($request);
+        $asking = Client::from(TokenAuth::plain($request));
 
-        if ($token === null) {
+        if ($asking === null) {
             return $this->refuse($client, 401, 'Sign in with an access token of this server.', ['WWW-Authenticate' => 'Basic realm="Hub", charset="UTF-8"']);
         }
 
         // Every other method reads: npm and Composer ask for advisories with a POST.
-        if ($request->isMethod('PUT') && ! $token->access->canPush()) {
-            return $this->refuse($client, 403, "The token \"{$token->name}\" is read only: it installs packages, it does not publish them.");
+        if ($request->isMethod('PUT') && ! $asking->publishes) {
+            return $this->refuse($client, 403, $asking->label.' is read only: it installs packages, it does not publish them.');
         }
 
-        $request->setUserResolver(fn () => $token->user);
+        $request->setUserResolver(fn () => $asking->user);
+        $request->attributes->set('client', $asking);
 
         return $next($request);
     }

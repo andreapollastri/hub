@@ -49,7 +49,7 @@ class ComposerController extends Controller
         }
 
         try {
-            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->user(), $policy);
+            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->attributes->get('client'), $policy);
         } catch (Refused $e) {
             return $this->refuse($e);
         }
@@ -69,7 +69,7 @@ class ComposerController extends Controller
                 return redirect()->away($this->direct->composerArchive($name, $version, $reference === '-' ? null : $reference));
             }
 
-            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->user(), $policy);
+            $found = $this->registry->resolve(Ecosystem::Composer, $name, $request->attributes->get('client'), $policy);
 
             if ($found->isPrivate()) {
                 $row = $this->private->version($found, $version, $reference);

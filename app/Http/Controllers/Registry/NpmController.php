@@ -35,7 +35,9 @@ class NpmController extends Controller
 
     public function whoami(Request $request): JsonResponse
     {
-        return response()->json(['username' => $request->user()->email]);
+        $client = $request->attributes->get('client');
+
+        return response()->json(['username' => $client->isPipeline ? $client->label : ($client->user->email ?? $client->label)]);
     }
 
     public function document(Request $request, string $name): Response
@@ -45,7 +47,7 @@ class NpmController extends Controller
                 return $this->direct->npmDocument($name, str_contains((string) $request->header('Accept'), 'application/vnd.npm.install-v1+json'), $request->header('If-None-Match'));
             }
 
-            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->user(), $policy);
+            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->attributes->get('client'), $policy);
         } catch (Refused $e) {
             return $this->refuse($e);
         }
@@ -71,7 +73,7 @@ class NpmController extends Controller
             }
 
             $version = substr($file, strlen($prefix), -4);
-            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->user(), $policy);
+            $package = $this->registry->resolve(Ecosystem::Npm, $name, $request->attributes->get('client'), $policy);
 
             if ($package->isPrivate()) {
                 $row = $package->versions()->where('version', $version)->first();
@@ -129,17 +131,19 @@ class NpmController extends Controller
                 [$project, $repository] = $this->home($request, $name, $body);
             }
 
-            $role = $project?->roleOf($request->user());
+            $client = $request->attributes->get('client');
 
-            if ($project === null || $role === null) {
-                throw new Refused(404, 'This server has no such project, or you are not a member of it.');
+            if ($project === null || ! $client->sees($project)) {
+                throw new Refused(404, $client->isPipeline
+                    ? 'A pipeline publishes into its own project only.'
+                    : 'This server has no such project, or you are not a member of it.');
             }
 
-            if (! $role->canWrite()) {
+            if (! $client->publishesIn($project)) {
                 throw new Refused(403, 'Your role in this project does not allow publishing.');
             }
 
-            $row = $this->private->publish($project, $request->user(), $name, $body, Policy::current());
+            $row = $this->private->publish($project, $client, $name, $body, Policy::current());
 
             if ($repository !== null && $row->package->repository_id === null) {
                 $row->package->forceFill(['repository_id' => $repository->id])->save();

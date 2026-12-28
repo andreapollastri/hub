@@ -2,7 +2,7 @@
 
 Hub is a private registry for Composer and for npm. It serves two kinds of packages from the same address:
 
-- **Private packages**: the ones your projects publish. Only the members of a project can install them.
+- **Private packages**: the ones your projects publish. The members of a project install them, with its pipelines and its servers, and the projects you [share](#sharing-a-package) them with.
 - **Mirrored packages**: public packages from packagist.org and registry.npmjs.org. A package is copied to your server the first time a project asks for it, and no version reaches a developer or a server before the rules allowed it and its archive was scanned.
 
 A project that points Composer and npm at Hub, and at nothing else, gets every dependency through your server. That is the point: one place decides what enters your code.
@@ -11,7 +11,7 @@ A project that points Composer and npm at Hub, and at nothing else, gets every d
 
 ## Using the registry
 
-Both registries want an [access token](../README.md#access-tokens) of your account. The same token works for Git. A token of the level *Read only* installs and does not publish: it is the one for a server, a pipeline or a colleague who only runs `composer install`.
+Both registries want an [access token](../README.md#access-tokens) of your account. The same token works for Git. A token of the level *Read only* or *Packages only* installs and does not publish. Pipelines and servers have tokens of their own.
 
 ### Composer
 
@@ -50,13 +50,21 @@ The first line writes an `.npmrc` in the project: commit it. The second writes t
 
 ### In a pipeline
 
-A [pipeline](pipelines.md) installs through Hub like any other machine. Create a *Read only* token for it, store it as a [secret](pipelines.md#secrets) of the project named `COMPOSER_AUTH`, with this value, and list the secret in `.hub.yml`:
+Nothing to do. Every run of a [pipeline](pipelines.md) gets a token of its own, and Composer and npm find it where they look for one. It installs the private packages of the project and the mirrored ones, publishes npm packages into the project, clones the other repositories of the project, and stops working when the run ends.
 
-```json
-{"http-basic": {"hub.example.com": {"username": "token", "password": "YOUR_ACCESS_TOKEN"}}}
+It belongs to the project, not to the person who pushed: a package of another project has to be [shared](#sharing-a-package) with this one, whoever starts the run. If a project needs a wider token, store it as a [secret](pipelines.md#secrets) named `COMPOSER_AUTH`, or as another one your `.npmrc` names: what you write wins over what Hub puts there.
+
+### On a server
+
+The [deploy token](webhooks.md#deploy-tokens) of the server installs packages too, when it was made for that: the private ones of the project of its repository, the ones shared with it, and the mirrored ones. It is the password of Composer, with any user name:
+
+```bash
+composer config --global --auth http-basic.hub.example.com server hub_dep_…
 ```
 
-For npm, store the token as `NPM_TOKEN` and write the line `//hub.example.com/npm/:_authToken=${NPM_TOKEN}` in the `.npmrc` of the project.
+### For somebody outside
+
+A customer, a supplier, another CI: **Settings › Access tokens**, the level *Packages only*. It never opens Git, and it can be good for some names alone, such as `acme/invoice-pdf` or `acme/*`.
 
 ## Private Composer packages
 
@@ -75,6 +83,15 @@ Hub reads the repository the way Packagist reads a public one:
 Every push brings the versions up to date: a new tag is installable a moment after it is pushed, and a deleted tag is gone. A tag whose `composer.json` carries another name is skipped, so the history of a repository from before it was a package does no harm.
 
 The archive Composer downloads is the repository at that commit, made by Git when it is asked for. Nothing is copied or stored twice.
+
+### Versions that wait for their pipeline
+
+A tag is a version the moment it is pushed. To have only tested code come out, turn on **New versions wait for their pipeline** on the page of the package: a tag then becomes a version when a [pipeline](pipelines.md) of its commit has passed. Until then the page says what the version waits for, and Composer does not see it.
+
+- A commit that was already tested on its branch does not wait again.
+- What is out stays out, also if a later run of the same commit fails. A tag that moves to another commit is new code, and waits.
+- **Publish anyway** lets one out by hand, and the history of the package says who did.
+- Branches do not wait: they are development versions.
 
 ## Private npm packages
 
@@ -105,6 +122,20 @@ Three things must hold:
 
 A version is published once: sending `1.2.0` again is refused, as on the public registry. A maintainer can remove a version, or the whole package, from its page.
 
+**Only pipelines publish new versions**, on the page of the package, refuses `npm publish` from a computer. In a step of a pipeline of the project it works as it is, with the token of the run:
+
+```yaml
+stages:
+  test:
+    - run: { name: Tests, command: npm ci && npm test }
+  publish:
+    - run: { name: Publish, command: 'test "$HUB_REF_TYPE" != tag || npm publish' }
+```
+
+## Sharing a package
+
+A private package belongs to a project. Under **Who installs it**, on its page, an owner or a maintainer shares it with another project of theirs: its members, its pipelines and its servers install the package from then on, and see its page. They do not see the repository it comes from, but the archive is its code.
+
 ## Mirrored packages
 
 Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a public package: a project asks for it, Hub copies it to your server, checks it, and serves it from there from then on. A new release is served [three days after it was published](mirror.md#the-waiting-time), unless an administrator changed that for the server or for the package, and a package can also [go around the proxy](mirror.md#direct-packages). [Mirror and proxy](mirror.md) has how that goes, the rules that decide which versions are served, and the scan of every archive.
@@ -116,7 +147,7 @@ Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a pu
 | Install the private packages of the project | Yes | Yes | Yes | |
 | Install mirrored packages | Yes | Yes | Yes | Yes |
 | Publish an npm package into the project | | Yes | Yes | |
-| Publish a repository as a Composer package, remove a package or a version | | | Yes | |
+| Publish a repository as a Composer package, share a package, make it wait for its pipeline, remove it or a version | | | Yes | |
 | Approve or block versions, change the rules, the waiting times and the direct list, delete a mirror | | | | Yes |
 
 Any account of the server can install mirrored packages and see the Packages pages, with or without a project.
@@ -139,9 +170,6 @@ Hub fetches archives only over HTTPS and only from public addresses. The address
 
 ## What is not built yet
 
-- A token made by Hub for each pipeline run and for each Cipi server. Today a pipeline uses a token you store as a secret.
-- Tokens that open only packages and not Git, or only some packages.
-- Private packages that wait for their pipeline to pass before a tag becomes a version.
 - `npm login`, `npm unpublish`, `npm dist-tag` and `npm search` from the command line. Tokens are made in the browser, versions are removed from the page of the package.
 - A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.
 - Rules about licences.

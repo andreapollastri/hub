@@ -236,8 +236,11 @@ export interface TokenAccessOption extends Option {
 export interface AccessTokenInfo {
     id: number;
     name: string;
-    /** What it opens: "Read only", "Git" or "Git and API". */
+    /** What it opens: "Packages only", "Read only", "Git" or "Git and API". */
     access: string;
+    /** The only project, and the only packages, when it does not open them all. */
+    project: string | null;
+    packages: string[] | null;
     created_at: number;
     last_used_at: number | null;
     expires_at: number | null;
@@ -371,6 +374,8 @@ export interface SecretInfo {
 export interface DeployTokenInfo {
     id: number;
     name: string;
+    /** Whether it installs packages too. */
+    packages: boolean;
     created_at: number;
     created_by: string | null;
     last_used_at: number | null;
@@ -427,6 +432,9 @@ export interface PackageDetail extends PackageSummary {
     changed_at: number | null;
     upstream: string | null;
     install: string;
+    /** New versions wait for a pipeline that passes, or for npm come from one. */
+    gated: boolean;
+    shared_with: { id: number; name: string }[];
     /** Days a new release waits: the number of this package, if it has one, and the one it has otherwise. Null for a private package. */
     cooldown: { own: number | null; usual: number; trusted: boolean } | null;
 }

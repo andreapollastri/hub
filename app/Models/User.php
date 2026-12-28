@@ -18,6 +18,12 @@ class User extends Authenticatable implements PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable;
 
     /**
+     * The one project this person reaches in this request, when they came with
+     * an access token that opens no other. It is not stored.
+     */
+    public ?int $onlyProject = null;
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -81,7 +87,7 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function isAdmin(): bool
     {
-        return (bool) $this->is_admin;
+        return $this->is_admin && $this->onlyProject === null;
     }
 
     /** An account that stays, and opens nothing: no page, no token, no key. */
@@ -105,7 +111,8 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function projects(): BelongsToMany
     {
-        return $this->belongsToMany(Project::class)->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(Project::class)->withPivot('role')->withTimestamps()
+            ->when($this->onlyProject !== null, fn ($query) => $query->where('projects.id', $this->onlyProject));
     }
 
     /**

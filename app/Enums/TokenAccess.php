@@ -8,6 +8,7 @@ namespace App\Enums;
  */
 enum TokenAccess: string
 {
+    case Packages = 'packages';
     case Read = 'read';
     case Git = 'git';
     case Api = 'api';
@@ -15,6 +16,7 @@ enum TokenAccess: string
     public function label(): string
     {
         return match ($this) {
+            self::Packages => 'Packages only',
             self::Read => 'Read only',
             self::Git => 'Git',
             self::Api => 'Git and API',
@@ -24,6 +26,7 @@ enum TokenAccess: string
     public function purpose(): string
     {
         return match ($this) {
+            self::Packages => 'A machine that installs packages, and never sees the code',
             self::Read => 'A server or a script that only takes code and packages',
             self::Git => 'Git on your computer',
             self::Api => 'A tool that uses the API too, like Studio or Cipi',
@@ -33,6 +36,7 @@ enum TokenAccess: string
     public function description(): string
     {
         return match ($this) {
+            self::Packages => 'Composer and npm: install, all the packages or the ones you name. It does not open Git.',
             self::Read => 'Clone, fetch, and install packages. It cannot push or publish.',
             self::Git => 'Clone, fetch and push. Composer and npm: install and publish.',
             self::Api => 'All of the above, and the API: list and create repositories, run pipelines, add webhooks.',
@@ -41,7 +45,12 @@ enum TokenAccess: string
 
     public function canPush(): bool
     {
-        return $this !== self::Read;
+        return $this === self::Git || $this === self::Api;
+    }
+
+    public function opensGit(): bool
+    {
+        return $this !== self::Packages;
     }
 
     public function opensApi(): bool
@@ -59,6 +68,6 @@ enum TokenAccess: string
             'label' => $access->label(),
             'purpose' => $access->purpose(),
             'description' => $access->description(),
-        ], [self::Git, self::Read, self::Api]);
+        ], [self::Git, self::Read, self::Packages, self::Api]);
     }
 }

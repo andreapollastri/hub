@@ -55,6 +55,7 @@ final readonly class PeopleSettings
 
     public function mayCreateProjects(User $user): bool
     {
-        return $user->isAdmin() || $this->projects === self::EVERYONE;
+        // An access token for one project makes no other
+        return $user->onlyProject === null && ($user->isAdmin() || $this->projects === self::EVERYONE);
     }
 }

@@ -7,7 +7,7 @@ use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageVersion;
 use App\Models\Project;
-use App\Models\User;
+use App\Services\Packages\Client;
 use App\Services\Packages\Mirrors\NpmMirror;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Refused;
@@ -27,7 +27,7 @@ final class NpmPackages
      *
      * @param  array<string, mixed>  $body
      */
-    public function publish(Project $project, User $user, string $name, array $body, Policy $policy): PackageVersion
+    public function publish(Project $project, Client $client, string $name, array $body, Policy $policy): PackageVersion
     {
         if (preg_match('{^@[a-z0-9~-][a-z0-9._~-]*/[a-z0-9~-][a-z0-9._~-]*$}D', $name) !== 1) {
             throw new Refused(422, 'Private packages need a scope and a lower-case name, such as @acme/ui-kit.');
@@ -64,6 +64,10 @@ final class NpmPackages
             throw new Refused(403, $package->isMirror()
                 ? "{$name} is mirrored from the public registry. Delete the mirror before publishing a private package with this name."
                 : "{$name} belongs to another project.");
+        }
+
+        if ($package?->gated && ! $client->isPipeline) {
+            throw new Refused(403, "New versions of {$name} come from a pipeline. Put `npm publish` in a step of its .hub.yml.");
         }
 
         if ($package?->versions()->where('version', $version)->exists()) {
@@ -114,7 +118,7 @@ final class NpmPackages
             'revision' => $package->revision + 1,
         ])->save();
 
-        $package->record(PackageEvent::PUBLISHED, $user, $version);
+        $package->record(PackageEvent::PUBLISHED, $client->user, $version, $client->isPipeline ? $client->label : null);
         $row->setRelation('package', $package);
 
         return $row;

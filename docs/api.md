@@ -84,7 +84,7 @@ A repository says what you need to clone it and what you may do in it:
 | `POST …/webhooks/{id}/ping` | Calls it now, and says how it went | A maintainer |
 | `DELETE …/webhooks/{id}` | Removes it | A maintainer |
 | `GET …/deploy-tokens` | The deploy tokens, without their value | A maintainer |
-| `POST …/deploy-tokens` | Makes one: `name`. The answer has the `token`, this once | A maintainer |
+| `POST …/deploy-tokens` | Makes one: `name`, and `packages: false` for a token that reads the code alone. The answer has the `token`, this once | A maintainer |
 | `DELETE …/deploy-tokens/{id}` | Deletes it: whatever uses it stops reading at once | A maintainer |
 
 [Webhooks and deploy tokens](webhooks.md) says what each one is for, and what a webhook sends. A `DELETE` answers `204` and nothing else.

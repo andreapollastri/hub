@@ -27,14 +27,11 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - A [security log](security.md#the-security-log) of accounts, projects and code, for each person, each project and the server, with a retention period
 - **[Updates](updates.md)** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
 - **[Backups](backups.md)** every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
-- **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`
+- **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`. They are [shared](packages.md#sharing-a-package) with other projects, and can [wait for their pipeline](packages.md#versions-that-wait-for-their-pipeline)
+- **Tokens that open less**: one project, some packages, and [one of its own](packages.md#in-a-pipeline) for every run of a pipeline
 - **A [mirror](mirror.md) of Packagist and npm**, filled on demand, with rules: a waiting time for new releases that each package can change, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals, and a list of the packages that go around it
 
 All of it is covered by tests, the Git transport, the pipelines and the registry included.
-
-## Next: the rest of the core
-
-- For packages: a token of its own for every pipeline run and every server, tokens for some packages only, versions that wait for their pipeline to pass
 
 ## Planned
 
@@ -56,7 +53,7 @@ Secrets left in the code and risky patterns in your own repositories, found on e
 
 #### GitHub sync, and the rest of the API
 
-A mirror towards GitHub, to keep open-source projects there while working here. Access tokens limited to a project, and an API for everything the interface does.
+A mirror towards GitHub, to keep open-source projects there while working here. An API for everything the interface does.
 
 #### Notifications
 

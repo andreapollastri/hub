@@ -7,6 +7,7 @@ use App\Enums\Ecosystem;
 use App\Models\Package;
 use App\Models\PackageEvent;
 use App\Models\PackageVersion;
+use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
@@ -97,6 +98,8 @@ class PackageController extends Controller
                 'changed_at' => $package->changed_at?->getTimestamp(),
                 'upstream' => $package->isMirror() ? $this->upstreamUrl($package) : null,
                 'install' => $package->ecosystem === Ecosystem::Composer ? 'composer require '.$package->name : 'npm install '.$package->name,
+                'gated' => $package->gated,
+                'shared_with' => $package->sharedWith()->orderBy('name')->get()->map(fn (Project $project) => ['id' => $project->id, 'name' => $project->name]),
                 'cooldown' => $package->isPrivate() ? null : ['own' => $package->cooldown_days, 'usual' => $policy->usualCooldown($package->name), 'trusted' => $policy->isTrusted($package->name)],
             ],
             'versions' => $versions,
@@ -114,6 +117,10 @@ class PackageController extends Controller
             ]),
             'rules' => $this->rules($policy),
             'registry' => $this->registry(),
+            // Where it can be shared: the projects of who looks after it
+            'projects' => $package->isPrivate() && $this->manages($request->user(), $package)
+                ? $request->user()->projects()->whereKeyNot($package->project_id)->orderBy('name')->get()->map(fn (Project $project) => ['id' => $project->id, 'name' => $project->name])
+                : [],
             'can' => ['admin' => $request->user()->isAdmin(), 'manage' => $this->manages($request->user(), $package)],
         ]);
     }
@@ -215,14 +222,68 @@ class PackageController extends Controller
     }
 
     /**
+     * Whether new versions of a private package wait for a pipeline that
+     * passes. For npm: whether only a pipeline publishes them.
+     */
+    public function gate(Request $request, Package $package, ComposerPackages $composer): RedirectResponse
+    {
+        abort_unless($package->isPrivate() && $this->manages($request->user(), $package), 403);
+
+        $gated = $request->validate(['gated' => ['required', 'boolean']])['gated'];
+
+        if ($package->gated !== (bool) $gated) {
+            $package->forceFill(['gated' => $gated])->save();
+            $composer->index($package);
+            $this->changed($request->user(), $package, PackageEvent::GATED, $gated ? 'New versions wait for their pipeline' : 'New versions come out at once');
+        }
+
+        return back();
+    }
+
+    /**
+     * Let another project install a private package: its members, its
+     * pipelines and its servers.
+     */
+    public function share(Request $request, Package $package): RedirectResponse
+    {
+        abort_unless($package->isPrivate() && $this->manages($request->user(), $package), 403);
+
+        $project = $request->user()->projects()->whereKeyNot($package->project_id)->find($request->validate(['project' => ['required', 'integer']])['project'])
+            ?? throw ValidationException::withMessages(['project' => 'Choose one of your projects.']);
+
+        if ($package->sharedWith()->syncWithoutDetaching([$project->id])['attached'] !== []) {
+            $this->changed($request->user(), $package, PackageEvent::SHARED, 'Shared with '.$project->name);
+        }
+
+        return back();
+    }
+
+    public function unshare(Request $request, Package $package, int $shared): RedirectResponse
+    {
+        abort_unless($package->isPrivate() && $this->manages($request->user(), $package), 403);
+
+        $project = $package->sharedWith()->findOrFail($shared);
+        $package->sharedWith()->detach($project);
+        $this->changed($request->user(), $package, PackageEvent::SHARED, 'No longer shared with '.$project->name);
+
+        return back();
+    }
+
+    private function changed(User $by, Package $package, string $event, string $detail): void
+    {
+        $package->record($event, $by, null, $detail);
+        app(AuditLog::class)->record(AuditAction::PackageRulesChanged, $by, $package->repository ?? $package->project, $package->name.': '.lcfirst($detail));
+    }
+
+    /**
      * Decide about one version: approve it whatever the rules say, block it,
      * give it back to the rules, or forget what was stored for it.
      */
-    public function decide(Request $request, Package $package, Registry $registry): RedirectResponse
+    public function decide(Request $request, Package $package, Registry $registry, ComposerPackages $composer): RedirectResponse
     {
         $data = $request->validate([
             'version' => ['required', 'string', 'max:255'],
-            'action' => ['required', Rule::in(['approve', 'block', 'clear', 'refetch', 'delete'])],
+            'action' => ['required', Rule::in(['approve', 'block', 'clear', 'refetch', 'delete', 'release'])],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -240,6 +301,17 @@ class PackageController extends Controller
             $tags = array_filter((array) $package->tags, fn ($target) => $target !== $version);
             $package->forceFill(['tags' => $tags, 'latest_version' => $tags['latest'] ?? null, 'versions_count' => $package->versions()->count(), 'revision' => $package->revision + 1])->save();
             $package->record(PackageEvent::REMOVED, $user, $version);
+
+            return back();
+        }
+
+        if ($data['action'] === 'release') {
+            // A version that waits for its pipeline, and does not have to any more.
+            abort_unless($package->isPrivate() && $this->manages($user, $package), 403);
+
+            $package->versions()->where('version', $version)->where('held', true)->firstOrFail()->forceFill(['held' => false])->save();
+            $composer->index($package);
+            $package->record(PackageEvent::RELEASED, $user, $version);
 
             return back();
         }
@@ -316,7 +388,8 @@ class PackageController extends Controller
 
         if ($package->isPrivate()) {
             $known = $rows->map(fn (PackageVersion $row) => ['released' => $row->released_at?->getTimestamp(), 'reference' => $row->reference, 'dev' => ! empty($row->metadata['dev']), 'scripts' => false])->all();
-            $verdicts = array_map(fn () => Verdict::allowed(), $known);
+            $composer = app(ComposerPackages::class);
+            $verdicts = $rows->map(fn (PackageVersion $row) => $row->held ? Verdict::held('pipeline', $composer->waitsFor($package, $row)) : Verdict::allowed())->all();
         } else {
             $known = Summary::versions($package);
             $verdicts = (new PolicyEngine($policy))->verdicts($package, $known);

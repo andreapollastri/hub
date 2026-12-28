@@ -207,7 +207,7 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
 }
 
 function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployTokenInfo[]; created: string | null }) {
-    const form = useForm({ name: '' });
+    const form = useForm<{ name: string; packages: boolean }>({ name: '', packages: true });
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -226,8 +226,8 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                 <CardHeader>
                     <CardTitle className="text-base">Deploy tokens</CardTitle>
                     <CardDescription>
-                        A key for a server: it clones and fetches this repository, and nothing else. It belongs to the repository, so it keeps working
-                        when whoever made it leaves the project.
+                        A key for a server: it clones and fetches this repository, and installs the packages its code needs. It does nothing else. It
+                        belongs to the repository, so it keeps working when whoever made it leaves the project.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
@@ -259,7 +259,7 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                                     <div className="min-w-0 flex-1 basis-60">
                                         <p className="text-sm font-medium break-words">{token.name}</p>
                                         <p className="text-muted-foreground text-xs">
-                                            Created {formatDate(token.created_at)}
+                                            {token.packages ? 'Code and packages' : 'Code only'} · Created {formatDate(token.created_at)}
                                             {token.created_by ? ` by ${token.created_by}` : ''} ·{' '}
                                             {token.last_used_at ? `Last used ${timeAgo(token.last_used_at)}` : 'Never used'}
                                         </p>
@@ -294,6 +294,14 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                             />
                             <InputError message={form.errors.name} />
                         </div>
+                        <label className="flex items-start gap-2 text-sm">
+                            <Checkbox
+                                checked={form.data.packages}
+                                onCheckedChange={(checked) => form.setData('packages', checked === true)}
+                                className="mt-0.5"
+                            />
+                            It installs packages too: the private ones of this project, and the mirrored public ones
+                        </label>
                         <Button disabled={form.processing}>Create token</Button>
                     </form>
                 </CardContent>

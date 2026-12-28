@@ -29,6 +29,7 @@ class IntegrationController extends Controller
             'deploy_tokens' => $repository->deployTokens()->with('createdBy:id,name')->latest('id')->get()->map(fn (DeployToken $token) => [
                 'id' => $token->id,
                 'name' => $token->name,
+                'packages' => $token->packages,
                 'created_at' => $token->created_at->timestamp,
                 'created_by' => $token->createdBy?->name,
                 'last_used_at' => $token->last_used_at?->timestamp,
@@ -52,7 +53,7 @@ class IntegrationController extends Controller
 
     public function storeDeployToken(DeployTokenRequest $request, Project $project, Repository $repository): RedirectResponse
     {
-        [, $plain] = DeployToken::issue($repository, $request->user(), $request->validated('name'));
+        [, $plain] = DeployToken::issue($repository, $request->user(), $request->validated('name'), (bool) $request->validated('packages', true));
 
         return to_route('integrations.index', [$project, $repository])->with('new_deploy_token', $plain);
     }

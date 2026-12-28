@@ -6,9 +6,9 @@ A server with [Cipi](cipi.md) adds them by itself.
 
 ## Deploy tokens
 
-A deploy token clones and fetches one repository. It does not push, it does not open the other repositories of the project, and it does not work with the [API](api.md).
+A deploy token clones and fetches one repository, and installs the [packages](packages.md#on-a-server) its code needs: the private ones of the project, and the mirrored ones. It does not push or publish, it does not open the other repositories of the project, and it does not work with the [API](api.md).
 
-**Integrations › Create a deploy token**: a name that says which server will use it. The token starts with `hub_dep_` and is shown once; Hub stores only its hash. Use it as the password, with any user name:
+**Integrations › Create a deploy token**: a name that says which server will use it, and whether it installs packages too. The token starts with `hub_dep_` and is shown once; Hub stores only its hash. Use it as the password, with any user name:
 
 ```sh
 git clone https://hub.example.com/git/acme-shop/shop-api.git
@@ -19,7 +19,7 @@ Username for 'https://hub.example.com': server
 Password for 'https://server@hub.example.com': hub_dep_…
 ```
 
-It belongs to the repository, not to a person: it keeps working when whoever made it leaves the project. **Delete** stops it at once. The list says when each one was last used.
+It belongs to the repository, not to a person: it keeps working when whoever made it leaves the project. **Delete** stops it at once. The list says when each one was last used, and whether it is for *code only*: the ones made before Hub 1.1 are.
 
 An [access token](../README.md#access-tokens) works on a server too, but it carries the rights of a person in every project of theirs. For a server, a deploy token is the right size.
 

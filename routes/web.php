@@ -116,6 +116,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('packages/{package}/sync', [PackageController::class, 'sync'])->name('packages.sync');
         Route::post('packages/{package}/status', [PackageController::class, 'status'])->name('packages.status');
         Route::post('packages/{package}/cooldown', [PackageController::class, 'cooldown'])->name('packages.cooldown');
+        Route::post('packages/{package}/gate', [PackageController::class, 'gate'])->name('packages.gate');
+        Route::post('packages/{package}/projects', [PackageController::class, 'share'])->name('packages.share');
+        Route::delete('packages/{package}/projects/{shared}', [PackageController::class, 'unshare'])->whereNumber('shared')->name('packages.unshare');
         Route::post('packages/{package}/versions', [PackageController::class, 'decide'])->name('packages.decide');
     });
 

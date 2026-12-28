@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: pull requests and releases decided by Hub.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, pull requests, and webhooks that deploy to [Cipi](https://cipi.sh) servers. Next: releases decided by Hub.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -27,7 +27,7 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
 | **Mirror and proxy of the public registries** | Composer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct. | [Mirror and proxy](docs/mirror.md) |
 | **Webhooks** | Hub calls an address, signed, when a branch or a tag moves, a pipeline ends or a pull request changes. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
-| **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
+| **Deploy tokens** | A key for a server: it reads one repository, and installs the packages the code needs. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
 | **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
 | **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/backups.md) |
 | **Updates** | Every night or when you ask, from the releases or from the main branch. The previous version comes back if the new one does not work. | [Updates](docs/updates.md) |
@@ -266,21 +266,22 @@ An access token is a password for a program: Git on your laptop, a deploy script
 
 ### What a token opens
 
-You choose one of three levels when you create it. Each one includes the one before:
+You choose one of four levels when you create it. Each one includes the one before:
 
 | Level | What it is for | What it does |
 | --- | --- | --- |
+| **Packages only** | A machine that installs packages and never sees the code | Installs [packages](docs/packages.md): all the ones you can, or the names you write |
 | **Read only** | A script or a server that only reads | Clones, fetches, installs [packages](docs/packages.md) |
 | **Git** | Your computer | Clones, fetches and pushes, installs and publishes packages |
 | **Git and API** | Another application, such as [Studio](https://studio.web.ap.it/) | All of that, and the [API](docs/api.md) |
 
-Within its level a token does what you can do in your projects: it reads where you are a member and pushes where you are a developer or more. None of them signs in to the web interface. The tokens made before there were levels are *Git*.
+Within its level a token does what you can do in your projects: it reads where you are a member and pushes where you are a developer or more. A token can also be for **one project**: the others do not exist for it, and an administrator with such a token is not one. None of them signs in to the web interface. The tokens made before there were levels are *Git*.
 
 ### Creating a token
 
 For your computer, the quickest way is **Clone** on the page of a repository: it makes one on the spot. For everything else, **Settings › Access tokens**: a name that says where the token will live (a laptop, a server, a script), a level, and an expiration of 7, 30, 90 or 365 days, or none. The token starts with `hub_pat_` and is shown once. Hub stores only its SHA-256 hash, so nobody can read a token back, not even from the database.
 
-For a server that deploys one repository, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads that repository and nothing else, and it belongs to no person.
+For a server that deploys one repository, a [deploy token](docs/webhooks.md#deploy-tokens) is a better fit: it reads that repository, installs the packages it needs, and belongs to no person. A pipeline needs neither: every run has [a token of its own](docs/packages.md#in-a-pipeline).
 
 ### Revoking
 
@@ -400,6 +401,7 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Security/` | The second factor and the sessions |
 | `app/Services/Audit/AuditLog.php`, `app/Enums/AuditAction.php` | The security log, and everything it can record |
 | `app/Http/Controllers/Repository*.php` | The code browser, ZIP downloads and the web editor |
+| `app/Services/Packages/Client.php` | Who asks the registry: a person, a server, a pipeline, and what each one gets |
 | `app/Models`, `app/Enums` | Projects, repositories, the roles of members, access tokens, deploy tokens, webhooks |
 | `routes/web.php`, `routes/git.php`, `routes/api.php` | The routes of the browser, of Git and of the API |
 | `resources/js/pages` | The Inertia pages (React, shadcn/ui components) |

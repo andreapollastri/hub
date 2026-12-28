@@ -5,6 +5,7 @@ namespace App\Services\Audit;
 use App\Enums\AuditAction;
 use App\Models\AuditEvent;
 use App\Models\DeployToken;
+use App\Models\PipelineRun;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
@@ -92,11 +93,16 @@ final class AuditLog
     /**
      * A clone or a fetch. Editors fetch every few minutes, so a person has one
      * line an hour for each repository and each door. A server that reads with
-     * a deploy token is no person: its lines have the name of the token.
+     * a deploy token is no person: its lines have the name of the token, and
+     * the ones of a pipeline have its number.
      */
-    public function fetched(Repository $repository, User|DeployToken $reader): void
+    public function fetched(Repository $repository, User|DeployToken|PipelineRun $reader): void
     {
-        [$user, $actor] = $reader instanceof User ? [$reader, $reader->name] : [null, Str::limit('Deploy token '.$reader->name, 250, '')];
+        [$user, $actor] = match (true) {
+            $reader instanceof User => [$reader, $reader->name],
+            $reader instanceof PipelineRun => [null, Str::limit($reader->label(), 250, '')],
+            default => [null, Str::limit('Deploy token '.$reader->name, 250, '')],
+        };
         [$door] = $this->from();
 
         $known = AuditEvent::where('user_id', $user?->id)->where('actor', $actor)->where('repository_id', $repository->id)->where('door', $door)
