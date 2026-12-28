@@ -154,7 +154,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
     <div class="footer-grid">
       <div>
         <a class="brand" href="/"><?= logo() ?><span>Hub</span></a>
-        <p>A private Git platform for PHP teams, on a server you own.<br>Open source. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+        <p>A private Git platform for PHP teams, on a server you own.<br>Open source, made by <a href="https://web.ap.it/">Andrea Pollastri</a>.</p>
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/installation/">Installation</a></li><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/production/">Production</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li><li><a href="/docs/updates/">Updates</a></li><li><a href="/docs/backups/">Backups</a></li><li><a href="/docs/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap</a></li></ul></div>
