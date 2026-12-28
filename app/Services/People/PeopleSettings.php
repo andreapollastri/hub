@@ -4,6 +4,7 @@ namespace App\Services\People;
 
 use App\Enums\AuditAction;
 use App\Models\Setting;
+use App\Models\SsoProvider;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use Illuminate\Support\Facades\Validator;
@@ -41,6 +42,12 @@ final readonly class PeopleSettings
             ($stored['invitations'] ?? null) === self::OWNERS ? self::OWNERS : self::ADMINS,
             ($stored['projects'] ?? null) === self::ADMINS ? self::ADMINS : self::EVERYONE,
         );
+    }
+
+    /** With single sign-on only, a new account made with a password would open nothing. */
+    public static function strangersCanRegister(): bool
+    {
+        return self::current()->registration && ! SsoProvider::isTheOnlyWayIn();
     }
 
     /**

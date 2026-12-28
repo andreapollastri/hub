@@ -39,6 +39,7 @@ final class PersonalData
                 'notifications' => $user->notices,
                 'two_factor_since' => $user->two_factor_confirmed_at?->toIso8601ZuluString(),
             ],
+            'single_sign_on' => $user->ssoIdentities()->orderBy('provider')->get()->map(fn ($identity) => ['provider' => $identity->provider, 'id_there' => $identity->subject, 'email' => $identity->email, 'since' => $identity->created_at?->toIso8601ZuluString(), 'last_used_at' => $identity->last_login_at?->toIso8601ZuluString()])->all(),
             'projects' => $user->projects()->orderBy('slug')->get()->map(fn ($project) => ['project' => $project->slug, 'role' => $project->pivot->role, 'since' => $project->pivot->created_at?->toIso8601ZuluString()])->all(),
             'sessions' => config('session.driver') === 'database'
                 ? DB::table((string) config('session.table', 'sessions'))->where('user_id', $user->id)->get()->map(fn (object $row) => ['ip' => $row->ip_address, 'browser' => $row->user_agent, 'last_active_at' => gmdate('Y-m-d\TH:i:s\Z', (int) $row->last_activity)])->all()

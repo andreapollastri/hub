@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\SsoProvider;
+use App\Services\Sso\SsoSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +19,15 @@ class ConfirmablePasswordController extends Controller
      */
     public function show(Request $request): Response
     {
-        return Inertia::render('auth/confirm-password', ['has_passkeys' => $request->user()->hasPasskeysEnabled()]);
+        $session = SsoSession::of($request);
+        $provider = $session === null ? null : SsoProvider::findUsable($session['provider']);
+
+        return Inertia::render('auth/confirm-password', [
+            'has_passkeys' => $request->user()->hasPasskeysEnabled(),
+            'has_password' => $request->user()->has_password,
+            // Who came in through a provider proves it there
+            'provider' => $provider?->only('slug', 'name'),
+        ]);
     }
 
     /**

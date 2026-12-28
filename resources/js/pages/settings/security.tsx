@@ -2,6 +2,7 @@ import { programName } from '@/components/audit-events';
 import { CopyButton } from '@/components/copy-button';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import { ProviderButtons } from '@/components/provider-buttons';
 import { RecoveryCodes } from '@/components/recovery-codes';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,7 @@ import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { formatDate, timeAgo, urls } from '@/lib/hub';
 import { type BreadcrumbItem } from '@/types';
+import { type SignInProvider, type SignOnIdentity } from '@/types/hub';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { type FormEventHandler, useState } from 'react';
@@ -41,7 +43,13 @@ interface SessionInfo {
     last_active_at: number;
 }
 
+interface SignOn {
+    identities: SignOnIdentity[];
+    providers: SignInProvider[];
+}
+
 interface Props {
+    sign_on: SignOn;
     two_factor: TwoFactorInfo;
     recovery_codes: string[] | null;
     passkeys: PasskeyInfo[];
@@ -229,6 +237,50 @@ function Passkeys({ passkeys }: { passkeys: PasskeyInfo[] }) {
     );
 }
 
+function SignOnSection({ sign_on: { identities, providers } }: { sign_on: SignOn }) {
+    const free = providers.filter((provider) => !identities.some((identity) => identity.slug === provider.slug));
+
+    if (identities.length + free.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="space-y-4">
+            <HeadingSmall title="Single sign-on" description="The account elsewhere that opens this one" />
+            {identities.length > 0 && (
+                <ul className="divide-y rounded-md border">
+                    {identities.map((identity) => (
+                        <li key={identity.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="text-sm font-medium">{identity.name}</p>
+                                <p className="text-muted-foreground text-xs break-words">
+                                    {[identity.email, `Used ${timeAgo(identity.last_login_at)}`].filter(Boolean).join(' · ')}
+                                </p>
+                            </div>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                    window.confirm(
+                                        `Untie your account from ${identity.name}? It is tied again when you sign in there with the same address.`,
+                                    ) && router.delete(`/settings/sign-on/${identity.id}`, stay)
+                                }
+                            >
+                                Untie
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {free.length > 0 && (
+                <div className="max-w-xs">
+                    <ProviderButtons providers={free} verb="Connect" query="?connect=1" />
+                </div>
+            )}
+        </section>
+    );
+}
+
 function Sessions({ sessions }: { sessions: SessionInfo[] }) {
     if (sessions.length === 0) {
         return null;
@@ -259,7 +311,7 @@ function Sessions({ sessions }: { sessions: SessionInfo[] }) {
     );
 }
 
-export default function Security({ two_factor, recovery_codes, passkeys, sessions, required }: Props) {
+export default function Security({ two_factor, recovery_codes, passkeys, sign_on, sessions, required }: Props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Security" />
@@ -275,6 +327,7 @@ export default function Security({ two_factor, recovery_codes, passkeys, session
                 )}
                 <TwoFactor info={two_factor} codes={recovery_codes} />
                 <Passkeys passkeys={passkeys} />
+                <SignOnSection sign_on={sign_on} />
                 <Sessions sessions={sessions} />
                 <p className="text-muted-foreground text-sm">
                     Every sign-in and every change on this page is in your{' '}

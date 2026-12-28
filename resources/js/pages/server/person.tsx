@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, timeAgo, urls } from '@/lib/hub';
-import { type Membership, type Option, type PersonSummary } from '@/types/hub';
+import { type Membership, type Option, type PersonSummary, type SignOnIdentity } from '@/types/hub';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler, type ReactNode } from 'react';
 
@@ -22,16 +22,20 @@ interface Door {
 }
 
 interface Props {
-    person: PersonSummary & { created_at: number | null; tokens: Door[]; ssh_keys: Door[] };
+    person: PersonSummary & { created_at: number | null; address_confirmed: boolean; identities: SignOnIdentity[]; tokens: Door[]; ssh_keys: Door[] };
     memberships: Membership[];
     projects: { name: string; slug: string }[];
     only_owner_of: string[];
     others: { id: number; name: string; email: string }[];
     roles: Option[];
     is_me: boolean;
+    /** Whether there is a provider to sign in with. */
+    sign_on: boolean;
+    /** Whether a password opens Hub to them. */
+    passwords: boolean;
 }
 
-export default function Person({ person, memberships, projects, only_owner_of, others, roles, is_me }: Props) {
+export default function Person({ person, memberships, projects, only_owner_of, others, roles, is_me, sign_on, passwords }: Props) {
     const base = urls.person(person.id);
     const problems = usePage().props.errors as Record<string, string>;
     const form = useForm({ name: person.name, email: person.email });
@@ -48,6 +52,10 @@ export default function Person({ person, memberships, projects, only_owner_of, o
         router.put(`${base}/projects/${adding.data.project}`, { role: adding.data.role }, { preserveScroll: true, onSuccess: () => adding.reset() });
     };
 
+    const unconfirmed = sign_on && !person.address_confirmed;
+    const waysIn = [person.password && passwords && 'A password', person.passkeys && passwords && 'a passkey', person.two_factor && 'a second factor']
+        .filter(Boolean)
+        .map((way, index) => (index === 0 ? String(way).replace(/^./, (letter) => letter.toUpperCase()) : String(way)));
     const ask = (question: string, run: () => void) => window.confirm(question) && run();
 
     return (
@@ -151,9 +159,15 @@ export default function Person({ person, memberships, projects, only_owner_of, o
                                         required
                                     />
                                     <InputError message={form.errors.email} />
+                                    {unconfirmed && (
+                                        <p className="text-muted-foreground text-xs">
+                                            They wrote it themselves and nobody checked it, so single sign-on does not find this account with it. Save
+                                            to say that it is theirs.
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="flex items-center gap-3">
-                                    <Button disabled={form.processing || !form.isDirty}>Save</Button>
+                                    <Button disabled={form.processing || (!form.isDirty && !unconfirmed)}>Save</Button>
                                     {form.recentlySuccessful && <span className="text-muted-foreground text-sm">Saved</span>}
                                 </div>
                             </form>
@@ -163,12 +177,35 @@ export default function Person({ person, memberships, projects, only_owner_of, o
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">What opens Hub in their name</CardTitle>
-                            <CardDescription>
-                                {['A password', person.two_factor && 'a second factor', person.passkeys && 'a passkey'].filter(Boolean).join(', ')},
-                                and what is below.
-                            </CardDescription>
+                            <CardDescription>{waysIn.length === 0 ? 'What is below.' : `${waysIn.join(', ')}, and what is below.`}</CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4">
+                            {person.identities.length > 0 && (
+                                <ul className="divide-y border-b pb-2.5">
+                                    {person.identities.map((identity) => (
+                                        <li key={identity.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium">{identity.name}</p>
+                                                <p className="text-muted-foreground truncate text-xs">
+                                                    {[identity.email, `used ${timeAgo(identity.last_login_at)}`].filter(Boolean).join(' · ')}
+                                                </p>
+                                            </div>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    ask(
+                                                        `Untie ${person.name} from their account of ${identity.name}? The next person who signs in there with ${person.email} gets this account.`,
+                                                        () => router.delete(`${base}/sign-on/${identity.id}`, { preserveScroll: true }),
+                                                    )
+                                                }
+                                            >
+                                                Untie
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             {person.tokens.length + person.ssh_keys.length === 0 ? (
                                 <p className="text-muted-foreground text-sm">No access tokens and no SSH keys.</p>
                             ) : (
@@ -184,9 +221,11 @@ export default function Person({ person, memberships, projects, only_owner_of, o
                                 </ul>
                             )}
                             <div className="flex flex-wrap gap-2">
-                                <Button variant="outline" onClick={() => router.post(`${base}/password-link`, {}, { preserveScroll: true })}>
-                                    Link for a new password
-                                </Button>
+                                {passwords && (
+                                    <Button variant="outline" onClick={() => router.post(`${base}/password-link`, {}, { preserveScroll: true })}>
+                                        {person.password ? 'Link for a new password' : 'Link to choose a password'}
+                                    </Button>
+                                )}
                                 {(person.two_factor || person.passkeys) && (
                                     <Button
                                         variant="outline"

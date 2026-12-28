@@ -56,7 +56,11 @@ class User extends Authenticatable implements PasskeyUser
         'suspended_at',
         'last_active_at',
         'notices',
+        'has_password',
     ];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['has_password' => true];
 
     /**
      * Get the attributes that should be cast.
@@ -75,7 +79,18 @@ class User extends Authenticatable implements PasskeyUser
             'suspended_at' => 'datetime',
             'last_active_at' => 'datetime',
             'notices' => 'array',
+            'has_password' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Whichever way it was chosen: in the settings, with a link, from the server
+        static::updating(function (User $user) {
+            if ($user->isDirty('password')) {
+                $user->has_password = true;
+            }
+        });
     }
 
     /** Whether a code is asked after the password. */
@@ -146,5 +161,15 @@ class User extends Authenticatable implements PasskeyUser
     public function sshKeys(): HasMany
     {
         return $this->hasMany(SshKey::class);
+    }
+
+    /**
+     * Who they are for the providers they signed in with.
+     *
+     * @return HasMany<SsoIdentity, $this>
+     */
+    public function ssoIdentities(): HasMany
+    {
+        return $this->hasMany(SsoIdentity::class);
     }
 }

@@ -49,12 +49,14 @@ interface Props {
     settings: Rules;
     roles: Option[];
     mail: boolean;
+    /** The names of the providers of single sign-on, by slug. */
+    providers: Record<string, string>;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'People', href: urls.people() }];
 const TABS = ['People', 'Access', 'Projects', 'Who can come in'] as const;
 
-export default function People({ people, projects, invitations, settings, roles, mail }: Props) {
+export default function People({ people, projects, invitations, settings, roles, mail, providers }: Props) {
     const { url } = usePage();
     const asked = TABS.find((tab) => url.endsWith(`tab=${encodeURIComponent(tab.toLowerCase())}`));
     const [tab, setTab] = useState<(typeof TABS)[number]>(asked ?? 'People');
@@ -155,7 +157,7 @@ export default function People({ people, projects, invitations, settings, roles,
                                                     </div>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-sm whitespace-nowrap">{signIn(person)}</TableCell>
+                                            <TableCell className="text-sm whitespace-nowrap">{signIn(person, providers)}</TableCell>
                                             <TableCell className="text-muted-foreground text-right text-sm whitespace-nowrap">
                                                 {timeAgo(person.last_active_at)}
                                             </TableCell>
@@ -267,8 +269,12 @@ export default function People({ people, projects, invitations, settings, roles,
     );
 }
 
-function signIn(person: PersonSummary) {
-    const more = [person.two_factor && 'second factor', person.passkeys && 'passkey'].filter(Boolean);
+function signIn(person: PersonSummary, providers: Props['providers']) {
+    const more = [
+        ...person.sign_on.map((slug) => providers[slug] ?? slug),
+        person.two_factor && 'second factor',
+        person.passkeys && 'passkey',
+    ].filter(Boolean);
 
     return more.length === 0 ? (
         <span className="text-muted-foreground">Password only</span>

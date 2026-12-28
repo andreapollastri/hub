@@ -11,7 +11,7 @@ import HeadingSmall from '@/components/heading-small';
 
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
-export default function DeleteUser({ onlyOwnerOf }: { onlyOwnerOf: string[] }) {
+export default function DeleteUser({ onlyOwnerOf, hasPassword }: { onlyOwnerOf: string[]; hasPassword: boolean }) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const { data, setData, delete: destroy, processing, reset, errors, clearErrors } = useForm({ password: '' });
 
@@ -57,23 +57,30 @@ export default function DeleteUser({ onlyOwnerOf }: { onlyOwnerOf: string[] }) {
                     </DialogTrigger>
                     <DialogContent>
                         <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
-                        <DialogDescription>Your access tokens and SSH keys stop working at once. Enter your password to confirm.</DialogDescription>
+                        <DialogDescription>
+                            Your access tokens and SSH keys stop working at once.{' '}
+                            {hasPassword ? 'Enter your password to confirm.' : 'Hub may ask you to confirm where you sign in first.'}
+                        </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>
                             <div className="grid gap-2">
-                                <Label htmlFor="password" className="sr-only">
-                                    Password
-                                </Label>
+                                {hasPassword && (
+                                    <>
+                                        <Label htmlFor="password" className="sr-only">
+                                            Password
+                                        </Label>
 
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    name="password"
-                                    ref={passwordInput}
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    placeholder="Password"
-                                    autoComplete="current-password"
-                                />
+                                        <Input
+                                            id="password"
+                                            type="password"
+                                            name="password"
+                                            ref={passwordInput}
+                                            value={data.password}
+                                            onChange={(e) => setData('password', e.target.value)}
+                                            placeholder="Password"
+                                            autoComplete="current-password"
+                                        />
+                                    </>
+                                )}
 
                                 <InputError message={errors.password ?? (errors as Record<string, string>).account} />
                             </div>

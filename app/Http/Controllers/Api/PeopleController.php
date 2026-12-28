@@ -35,7 +35,7 @@ class PeopleController extends Controller
     {
         $email = $request->validate(['email' => ['nullable', 'string', 'max:255']])['email'] ?? null;
 
-        return $this->page(User::with(['projects' => fn ($projects) => $projects->orderBy('name')])->withExists('passkeys')->when($email, fn ($people, string $email) => $people->where('email', strtolower($email)))
+        return $this->page(User::with(['ssoIdentities', 'projects' => fn ($projects) => $projects->orderBy('name')])->withExists('passkeys')->when($email, fn ($people, string $email) => $people->where('email', strtolower($email)))
             ->orderBy('name')->orderBy('id')->simplePaginate($this->perPage($request, self::ALL)), self::person(...));
     }
 

@@ -25,6 +25,8 @@ enum AuditAction: string
     case PasswordLinkMade = 'account.password_link_made';
     case DoorsClosed = 'account.doors_closed';
     case DataExported = 'account.data_exported';
+    case SsoLinked = 'account.sso_linked';
+    case SsoUnlinked = 'account.sso_unlinked';
     case Invited = 'member.invited';
     case InvitationWithdrawn = 'member.invitation_withdrawn';
     case TwoFactorEnabled = 'two_factor.enabled';
@@ -85,6 +87,7 @@ enum AuditAction: string
     case ServerChanged = 'server.cipi_changed';
     case ServerRemoved = 'server.cipi_removed';
     case PeopleRulesChanged = 'server.people_changed';
+    case SsoChanged = 'server.sso_changed';
     case BackupStarted = 'server.backup_started';
     case BackupsChanged = 'server.backups_changed';
     case RecoverySheetRead = 'server.recovery_sheet_read';
@@ -111,6 +114,8 @@ enum AuditAction: string
             self::PasswordLinkMade => 'Link for a new password made',
             self::DoorsClosed => 'Signed out, tokens and keys deleted',
             self::DataExported => 'Personal data exported',
+            self::SsoLinked => 'Tied to an account of single sign-on',
+            self::SsoUnlinked => 'Untied from an account of single sign-on',
             self::Invited => 'Invited',
             self::InvitationWithdrawn => 'Invitation withdrawn',
             self::TwoFactorEnabled => 'Two-factor authentication turned on',
@@ -169,6 +174,7 @@ enum AuditAction: string
             self::ServerChanged => 'Cipi server changed',
             self::ServerRemoved => 'Cipi server removed',
             self::PeopleRulesChanged => 'Who can come in changed',
+            self::SsoChanged => 'Single sign-on changed',
             self::BackupStarted => 'Backup started',
             self::BackupsChanged => 'Backups changed',
             self::RecoverySheetRead => 'Recovery sheet downloaded',

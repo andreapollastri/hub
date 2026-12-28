@@ -20,6 +20,7 @@ use App\Http\Controllers\RepositorySettingsController;
 use App\Http\Controllers\SecretController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\ServerController;
+use App\Http\Controllers\SingleSignOnController;
 use App\Http\Controllers\UpdateController;
 use App\Http\Middleware\RequireAdmin;
 use Illuminate\Support\Facades\Route;
@@ -90,8 +91,18 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('password-link', [PeopleController::class, 'passwordLink'])->name('password-link');
                 Route::delete('doors', [PeopleController::class, 'closeDoors'])->name('doors');
                 Route::delete('two-factor', [PeopleController::class, 'turnOffTwoFactor'])->name('two-factor');
+                Route::delete('sign-on/{identity}', [PeopleController::class, 'untie'])->whereNumber('identity')->withoutScopedBindings()->name('untie');
                 Route::get('export', [PeopleController::class, 'export'])->name('export');
                 Route::put('projects/{project}', [PeopleController::class, 'membership'])->withoutScopedBindings()->name('membership');
+            });
+
+            Route::prefix('single-sign-on')->name('single-sign-on.')->group(function () {
+                Route::get('/', [SingleSignOnController::class, 'index'])->name('index');
+                Route::post('/', [SingleSignOnController::class, 'store'])->name('store');
+                Route::put('only', [SingleSignOnController::class, 'only'])->name('only');
+                Route::post('{slug}/test', [SingleSignOnController::class, 'test'])->middleware('throttle:20,1')->name('test');
+                Route::put('{provider}', [SingleSignOnController::class, 'update'])->whereNumber('provider')->name('update');
+                Route::delete('{provider}', [SingleSignOnController::class, 'destroy'])->whereNumber('provider')->name('destroy');
             });
 
             Route::get('servers', [ServerController::class, 'index'])->name('servers.index');

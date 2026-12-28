@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\AuditAction;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Models\Invitation;
+use App\Models\SsoProvider;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\People\Invitations;
@@ -35,6 +36,8 @@ class InvitationController extends Controller
                 'projects' => $invitation->projects->pluck('name'),
             ],
             'signed_in_as' => $request->user()?->email,
+            'providers' => SsoProvider::buttons(),
+            'passwords' => ! SsoProvider::isTheOnlyWayIn(),
         ]);
     }
 
@@ -48,6 +51,10 @@ class InvitationController extends Controller
             return to_route('projects.index');
         }
 
+        if (SsoProvider::isTheOnlyWayIn()) {
+            throw ValidationException::withMessages(['name' => 'On this Hub people sign in with the account of their organisation.']);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
@@ -59,6 +66,7 @@ class InvitationController extends Controller
 
         $user = DB::transaction(function () use ($invitation, $data, $invitations) {
             $user = User::create(['name' => $data['name'], 'email' => $invitation->email, 'password' => $data['password']]);
+            $user->forceFill(['email_verified_at' => now()])->save();
             $invitations->accept($invitation, $user);
 
             return $user;

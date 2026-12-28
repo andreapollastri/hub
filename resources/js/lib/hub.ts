@@ -39,6 +39,7 @@ export const urls = {
     people: () => '/people',
     person: (id: number) => `/people/${id}`,
     servers: () => '/servers',
+    singleSignOn: () => '/single-sign-on',
     updates: () => '/updates',
     backups: () => '/backups',
     backupDestination: (id: number) => `/backups/destinations/${id}`,

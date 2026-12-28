@@ -15,8 +15,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The step between a right password and being signed in, for whoever has a
- * second factor. Until it is passed the session only remembers who asked.
+ * The step between a right password, or a provider that leaves this to Hub, and
+ * being signed in, for whoever has a second factor. Until it is passed the session only remembers who asked.
  */
 class TwoFactorChallengeController extends Controller
 {
@@ -24,10 +24,10 @@ class TwoFactorChallengeController extends Controller
 
     private const MINUTES = 10;
 
-    /** Remember who typed the right password, and ask for the code. */
-    public static function ask(Request $request, User $user, bool $remember): RedirectResponse
+    /** Remember who it is and how they proved it, and ask for the code. */
+    public static function ask(Request $request, User $user, bool $remember, string $how): RedirectResponse
     {
-        $request->session()->put(self::SESSION_KEY, ['id' => $user->id, 'remember' => $remember, 'until' => now()->addMinutes(self::MINUTES)->timestamp]);
+        $request->session()->put(self::SESSION_KEY, ['id' => $user->id, 'remember' => $remember, 'how' => $how, 'until' => now()->addMinutes(self::MINUTES)->timestamp]);
 
         return to_route('two-factor.login');
     }
@@ -55,15 +55,16 @@ class TwoFactorChallengeController extends Controller
 
         if (! $twoFactor->accepts($user, $data['code'])) {
             RateLimiter::hit($limit);
-            $audit->record(AuditAction::SignInFailed, $user, subject: 'Right password, wrong second factor');
+            $how = $request->session()->get(self::SESSION_KEY)['how'] ?? 'Password';
+            $audit->record(AuditAction::SignInFailed, $user, subject: ($how === 'Password' ? 'Right password' : $how).', wrong second factor');
 
             throw ValidationException::withMessages(['code' => 'This code does not work. Codes last half a minute and work once.']);
         }
 
         RateLimiter::clear($limit);
-        $remember = (bool) $request->session()->pull(self::SESSION_KEY)['remember'];
+        $waited = $request->session()->pull(self::SESSION_KEY);
 
-        return AuthenticatedSessionController::enter($request, $user, $remember, 'Password and second factor');
+        return AuthenticatedSessionController::enter($request, $user, (bool) $waited['remember'], ($waited['how'] ?? 'Password').' and second factor');
     }
 
     private function waiting(Request $request): ?User

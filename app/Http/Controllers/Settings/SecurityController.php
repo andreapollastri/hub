@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\AuditAction;
 use App\Http\Controllers\Controller;
+use App\Models\SsoIdentity;
+use App\Models\SsoProvider;
 use App\Services\Audit\AuditLog;
 use App\Services\Security\Sessions;
 use App\Services\Security\TwoFactor;
+use App\Services\Sso\SsoProviders;
+use App\Services\Sso\SsoSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -42,9 +46,18 @@ class SecurityController extends Controller
                 'created_at' => $passkey->created_at?->timestamp,
                 'last_used_at' => $passkey->last_used_at?->timestamp,
             ]),
+            'sign_on' => ['identities' => SsoProviders::of($user), 'providers' => SsoProvider::buttons()],
             'sessions' => $sessions->of($user, $request),
-            'required' => (bool) config('hub.require_two_factor') && ! $user->hasStrongSignIn(),
+            'required' => (bool) config('hub.require_two_factor') && ! $user->hasStrongSignIn() && ! SsoSession::answersForTheSecondFactor($request),
         ]);
+    }
+
+    public function untie(Request $request, SsoIdentity $identity, SsoProviders $providers): RedirectResponse
+    {
+        abort_unless($identity->user_id === $request->user()->id, 404);
+        $providers->untie($identity, $request->user());
+
+        return back();
     }
 
     /** A key for the authenticator app. It counts from the moment a code of the app is confirmed. */

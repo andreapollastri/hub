@@ -36,14 +36,15 @@ final class Accounts
         $user->fill($data);
 
         if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
             $this->audit->record(AuditAction::EmailChanged, $by, subject: $user->getOriginal('email').' → '.$user->email, person: $user);
         }
 
-        $user->save();
+        // An administrator who saves an address says that it is theirs
+        $user->forceFill(['email_verified_at' => $user->isDirty('email') ? now() : $user->email_verified_at ?? now()])->save();
     }
 
-    public function setAdmin(User $user, bool $admin, ?User $by): void
+    /** @param string|null $through the provider that decided, when no administrator did */
+    public function setAdmin(User $user, bool $admin, ?User $by, ?string $through = null): void
     {
         if (! $admin) {
             $this->keepAnAdmin($user);
@@ -52,7 +53,7 @@ final class Accounts
         $user->forceFill(['is_admin' => $admin])->save();
 
         if ($user->wasChanged('is_admin')) {
-            $this->audit->record($admin ? AuditAction::AdminGranted : AuditAction::AdminRevoked, $by ?? $user, subject: $by === null || $by->is($user) ? null : $user->name, person: $user);
+            $this->audit->record($admin ? AuditAction::AdminGranted : AuditAction::AdminRevoked, $by ?? $user, subject: $by === null || $by->is($user) ? $through : $user->name, person: $user);
         }
     }
 
@@ -138,9 +139,14 @@ final class Accounts
         });
     }
 
+    public function isOnlyAdmin(User $user): bool
+    {
+        return $user->isAdmin() && User::where('is_admin', true)->whereNull('suspended_at')->whereKeyNot($user->id)->doesntExist();
+    }
+
     private function keepAnAdmin(User $user): void
     {
-        if ($user->isAdmin() && User::where('is_admin', true)->whereNull('suspended_at')->whereKeyNot($user->id)->doesntExist()) {
+        if ($this->isOnlyAdmin($user)) {
             throw ValidationException::withMessages(['account' => $user->name.' is the only administrator: make another account one first.']);
         }
     }

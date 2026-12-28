@@ -45,7 +45,8 @@ class MakeUser extends Command
 
         [$password, $generated] = $resolved;
 
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
+        $user = User::make(['name' => $name, 'email' => $email, 'password' => $password]);
+        $user->forceFill(['email_verified_at' => now()])->save();
 
         if ($this->option('admin') || User::where('is_admin', true)->doesntExist()) {
             $user->forceFill(['is_admin' => true])->save();

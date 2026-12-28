@@ -6,6 +6,8 @@ use App\Enums\AuditAction;
 use App\Enums\ProjectRole;
 use App\Models\Invitation;
 use App\Models\Project;
+use App\Models\SsoIdentity;
+use App\Models\SsoProvider;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\People\Accounts;
@@ -13,6 +15,7 @@ use App\Services\People\Invitations;
 use App\Services\People\Memberships;
 use App\Services\People\PeopleSettings;
 use App\Services\People\PersonalData;
+use App\Services\Sso\SsoProviders;
 use App\Support\Mail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +38,7 @@ class PeopleController extends Controller
         $settings = PeopleSettings::current();
 
         return Inertia::render('server/people', [
-            'people' => User::with(['projects' => fn ($query) => $query->orderBy('name')])->withExists('passkeys')->orderBy('name')->get()->map(fn (User $user) => self::summary($user) + [
+            'people' => User::with(['ssoIdentities', 'projects' => fn ($query) => $query->orderBy('name')])->withExists('passkeys')->orderBy('name')->get()->map(fn (User $user) => self::summary($user) + [
                 'projects' => $user->projects->map(fn (Project $project) => ['slug' => $project->slug, 'name' => $project->name, 'role' => $project->pivot->role]),
             ]),
             'projects' => Project::withCount(['repositories', 'members'])->withMax('repositories', 'pushed_at')->orderBy('name')->get()->map(fn (Project $project) => [
@@ -50,6 +53,7 @@ class PeopleController extends Controller
             'settings' => ['registration' => $settings->registration, 'invitations' => $settings->invitations, 'projects' => $settings->projects],
             'roles' => self::roles(),
             'mail' => Mail::works(),
+            'providers' => SsoProvider::names(),
         ]);
     }
 
@@ -60,6 +64,8 @@ class PeopleController extends Controller
         return Inertia::render('server/person', [
             'person' => self::summary($user) + [
                 'created_at' => $user->created_at?->timestamp,
+                'address_confirmed' => $user->email_verified_at !== null,
+                'identities' => SsoProviders::of($user),
                 'tokens' => $user->accessTokens()->orderBy('name')->get()->map(fn ($token) => ['name' => $token->name, 'detail' => $token->access->label(), 'last_used_at' => $token->last_used_at?->timestamp]),
                 'ssh_keys' => $user->sshKeys()->orderBy('name')->get()->map(fn ($key) => ['name' => $key->name, 'detail' => 'SSH key '.$key->fingerprint, 'last_used_at' => $key->last_used_at?->timestamp]),
             ],
@@ -69,6 +75,9 @@ class PeopleController extends Controller
             'others' => User::whereNull('suspended_at')->whereKeyNot($user->id)->orderBy('name')->get(['id', 'name', 'email'])->map->only('id', 'name', 'email'),
             'roles' => self::roles(),
             'is_me' => $user->is($request->user()),
+            'sign_on' => SsoProvider::usable()->isNotEmpty(),
+            // With single sign-on only, a password opens nothing to who is not an administrator
+            'passwords' => $user->isAdmin() || ! SsoProvider::isTheOnlyWayIn(),
             'mail' => Mail::works(),
         ]);
     }
@@ -107,6 +116,15 @@ class PeopleController extends Controller
     public function closeDoors(Request $request, User $user): RedirectResponse
     {
         $this->accounts->closeDoors($user, $request->user());
+
+        return back();
+    }
+
+    /** For whoever has a new account at the provider, or an address that somebody else had. */
+    public function untie(Request $request, User $user, SsoIdentity $identity, SsoProviders $providers): RedirectResponse
+    {
+        abort_unless($identity->user_id === $user->id, 404);
+        $providers->untie($identity, $request->user());
 
         return back();
     }
@@ -235,6 +253,9 @@ class PeopleController extends Controller
             'admin' => $user->isAdmin(),
             'suspended_at' => $user->suspended_at?->timestamp,
             'last_active_at' => $user->last_active_at?->timestamp,
+            'password' => $user->has_password,
+            // The slugs of the providers they came in with
+            'sign_on' => $user->ssoIdentities->pluck('provider')->unique()->values()->all(),
             'two_factor' => $user->hasTwoFactor(),
             'passkeys' => (bool) $user->passkeys_exists,
         ];

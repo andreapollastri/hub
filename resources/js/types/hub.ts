@@ -3,6 +3,19 @@ export interface Option {
     label: string;
 }
 
+/** A provider of single sign-on, for its button. */
+export interface SignInProvider {
+    slug: string;
+    name: string;
+}
+
+/** What ties an account to a provider. */
+export interface SignOnIdentity extends SignInProvider {
+    id: number;
+    email: string | null;
+    last_login_at: number | null;
+}
+
 export interface ProjectSummary {
     name: string;
     slug: string;
@@ -87,6 +100,10 @@ export interface PersonSummary {
     admin: boolean;
     suspended_at: number | null;
     last_active_at: number | null;
+    /** False for an account that a provider made, until they choose one. */
+    password: boolean;
+    /** The slugs of the providers they came in with. */
+    sign_on: string[];
     two_factor: boolean;
     passkeys: boolean;
 }

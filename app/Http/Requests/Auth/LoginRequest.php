@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Enums\AuditAction;
 use App\Http\Middleware\KnowThePerson;
+use App\Models\SsoProvider;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use Illuminate\Auth\Events\Lockout;
@@ -66,6 +67,10 @@ class LoginRequest extends FormRequest
         // Only to whoever knows the password: the others learn nothing about the account
         if ($user->isSuspended()) {
             throw ValidationException::withMessages(['email' => KnowThePerson::MESSAGE]);
+        }
+
+        if (! $user->isAdmin() && SsoProvider::isTheOnlyWayIn()) {
+            throw ValidationException::withMessages(['email' => 'On this Hub passwords are for administrators. Sign in with '.implode(' or ', array_column(SsoProvider::buttons(), 'name')).'.']);
         }
 
         Auth::getProvider()->rehashPasswordIfRequired($user, $credentials);
