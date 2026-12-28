@@ -131,4 +131,56 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Packages
+    |--------------------------------------------------------------------------
+    |
+    | Hub is a Composer repository at /composer and an npm registry at /npm.
+    | They serve the private packages of the projects and, for every other
+    | name, a mirror of the public registry: a package is copied here the
+    | first time a project asks for it, and no archive leaves this server
+    | before it was scanned. The rules are edited under Packages, Rules.
+    |
+    */
+
+    'packages' => [
+        'enabled' => filter_var(env('HUB_PACKAGES', true), FILTER_VALIDATE_BOOLEAN),
+
+        // Upstream documents and the archives of the mirrored versions.
+        'path' => env('HUB_PACKAGES_PATH', storage_path('app/packages')),
+
+        'composer' => [
+            'upstream' => env('HUB_PACKAGES_COMPOSER_UPSTREAM', 'https://repo.packagist.org'),
+            'advisories' => env('HUB_PACKAGES_COMPOSER_ADVISORIES', 'https://packagist.org/api/security-advisories/'),
+            'malware' => env('HUB_PACKAGES_COMPOSER_MALWARE', 'https://repo.packagist.org/lists/all/summary.json'),
+        ],
+
+        'npm' => [
+            'upstream' => env('HUB_PACKAGES_NPM_UPSTREAM', 'https://registry.npmjs.org'),
+        ],
+
+        // Seconds a mirror answers from what it has before it asks upstream again.
+        'metadata_ttl' => (int) env('HUB_PACKAGES_METADATA_TTL', 300),
+
+        // Seconds to wait for the public registry: for a document, and for an archive.
+        'timeout' => (int) env('HUB_PACKAGES_TIMEOUT', 20),
+        'download_timeout' => (int) env('HUB_PACKAGES_DOWNLOAD_TIMEOUT', 300),
+
+        // The largest archive mirrored or published, and what one may unpack to.
+        'max_archive_bytes' => (int) env('HUB_PACKAGES_MAX_ARCHIVE_BYTES', 200 * 1024 * 1024),
+        'max_unpacked_bytes' => (int) env('HUB_PACKAGES_MAX_UNPACKED_BYTES', 1024 * 1024 * 1024),
+        'max_files' => (int) env('HUB_PACKAGES_MAX_FILES', 60000),
+        'max_publish_bytes' => (int) env('HUB_PACKAGES_MAX_PUBLISH_BYTES', 50 * 1024 * 1024),
+
+        // Archives of GitHub are fetched without an account, which GitHub limits
+        // per address. A token (no scope needed) raises the limit.
+        'github_token' => env('HUB_PACKAGES_GITHUB_TOKEN'),
+
+        // Hosts of archives that are known to be public. Any other host must
+        // resolve to a public address before Hub connects to it.
+        'known_hosts' => ['repo.packagist.org', 'packagist.org', 'registry.npmjs.org', 'api.github.com', 'codeload.github.com', 'gitlab.com', 'bitbucket.org'],
+
+        'user_agent' => 'Hub (private registry; +https://hub.web.ap.it)',
+    ],
 ];

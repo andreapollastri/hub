@@ -394,13 +394,10 @@ else
 fi
 
 say "Services"
-cat > /etc/cron.d/hub <<CRON
-# Hub: a backup of the database and the repositories every night (kept in /var/backups/hub)
-17 3 * * * root /usr/local/bin/hub-admin backup --quiet >>/var/log/hub-backup.log 2>&1
-CRON
-chmod 644 /etc/cron.d/hub
+# the directory of the packages, its place in .env, and the nightly jobs
+/usr/local/bin/hub-admin ensure-packages >>"$LOG" 2>&1 || warn "the nightly jobs were not written:  hub-admin update  writes them again"
 cat > /etc/logrotate.d/hub <<ROTATE
-/var/log/hub-install.log /var/log/hub-admin.log /var/log/hub-backup.log {
+/var/log/hub-install.log /var/log/hub-admin.log /var/log/hub-backup.log /var/log/hub-packages.log {
     monthly
     rotate 6
     missingok

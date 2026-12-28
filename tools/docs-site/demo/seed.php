@@ -2,29 +2,37 @@
 
 /**
  * The demo installation the screenshots of the site are taken from: four people of an imaginary company, five
- * projects, and a shop-api repository with three weeks of history on four branches, its pipeline runs and the
- * secrets of its project.
+ * projects, a shop-api repository with three weeks of history on four branches, its pipeline runs and the
+ * secrets of its project, and a registry with private and mirrored packages.
  *
  *   DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories \
- *       php tools/docs-site/demo/seed.php
+ *       HUB_PACKAGES_PATH=/tmp/hub-demo/packages php tools/docs-site/demo/seed.php
  *
  * It refuses to run on a database that already has people in it. See tools/docs-site/README.md.
  */
 
 declare(strict_types=1);
 
+use App\Enums\Ecosystem;
 use App\Enums\PipelineStatus;
 use App\Enums\ProjectRole;
 use App\Models\AccessToken;
+use App\Models\Package;
+use App\Models\PackageEvent;
+use App\Models\PackageFinding;
 use App\Models\PipelineRun;
 use App\Models\Project;
 use App\Models\Secret;
 use App\Models\User;
 use App\Services\Git\GitRepository;
+use App\Services\Packages\Composer\ComposerPackages;
+use App\Services\Packages\Policy;
+use App\Services\Packages\Summary;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\Process\Process;
 
@@ -363,6 +371,97 @@ $run('main', $sara, 'push', 189, 'passed', ['build' => 39, 'test' => 12, 'qualit
 $run('develop', $marco, 'push', 74, 'passed', ['build' => 36, 'test' => 12, 'quality' => 7, 'security' => 5]);
 $run('feature/partial-refunds', $sara, 'push', 39, 'failed quality', ['build' => 40, 'test' => 13, 'quality' => 6]);
 $run('hotfix/vat-rounding', $andrea, 'push', 25, 'passed', ['build' => 38, 'test' => 12, 'quality' => 6, 'security' => 5]);
+
+// ------------------------------------------------------------------ the registry: private packages, mirrors, the rules
+
+// Nothing is fetched: the mirrors are written as they would be after a few weeks of installs.
+$andrea->forceFill(['is_admin' => true])->save();
+Policy::fromArray(['reserved' => ['acme/*', '@acme/*'], 'trusted' => ['laravel/*', 'esbuild']])->save();
+
+foreach ([['company-blog', 'theme'], ['operations', 'runbooks']] as [$slug, $repository]) {
+    app(ComposerPackages::class)->publish(Project::where('slug', $slug)->firstOrFail()->repositories()->where('slug', $repository)->firstOrFail(), $andrea);
+}
+
+$installs = static function (Package $package, int $total): void {
+    foreach (range(0, 20) as $day) {
+        DB::table('package_download_days')->insert(['package_id' => $package->id, 'day' => now()->subDays($day)->toDateString(), 'count' => max(1, intdiv($total, 21) + ($day % 3) - 1)]);
+    }
+};
+
+$kit = new Package(['ecosystem' => Ecosystem::Npm, 'name' => '@acme/ui-kit', 'kind' => Package::PRIVATE, 'description' => 'The buttons, forms and tables of the Acme back office.']);
+$kit->forceFill(['project_id' => $shop->id, 'latest_version' => '2.4.1', 'versions_count' => 3, 'tags' => ['latest' => '2.4.1', 'next' => '3.0.0-beta.2'], 'changed_at' => now()->subHours(3)])->save();
+foreach (['2.4.0' => 21, '2.4.1' => 2, '3.0.0-beta.2' => 0] as $version => $days) {
+    $kit->versions()->create(['version' => $version, 'reference' => 'sha512-'.base64_encode(hash('sha512', $version, true)), 'metadata' => ['name' => '@acme/ui-kit', 'version' => $version], 'released_at' => now()->subDays($days)->subHours(3)])
+        ->forceFill(['downloads' => 40 - $days])->save();
+}
+$kit->record(PackageEvent::PUBLISHED, $sara, '2.4.1');
+$installs($kit, 96);
+
+/**
+ * A mirrored package. Versions are [days since the release, whether somebody installed it, whether it runs an install script].
+ *
+ * @param  array<string, array{0: int, 1?: bool, 2?: bool}>  $versions
+ */
+$mirror = static function (Ecosystem $ecosystem, string $name, string $about, User $by, int $known, array $versions, int $total, int $syncedMinutesAgo) use ($installs): Package {
+    $package = new Package(['ecosystem' => $ecosystem, 'name' => $name, 'kind' => Package::MIRROR, 'description' => $about]);
+    $package->forceFill(['requested_by' => $by->id, 'latest_version' => (string) array_key_first($versions), 'versions_count' => $known, 'checked_at' => now()->subMinutes($syncedMinutesAgo),
+        'changed_at' => now()->subDays(2), 'advisories_at' => now()->subHours(9), 'created_at' => now()->subDays(26)])->save();
+
+    $summary = [];
+    foreach ($versions as $version => $row) {
+        [$days, $stored, $scripts] = $row + [1 => false, 2 => false];
+        $summary[$version] = ['released' => now()->subDays($days)->subHours(5)->getTimestamp(), 'reference' => sha1($name.$version), 'dev' => false, 'scripts' => $scripts];
+
+        if ($stored) {
+            $package->versions()->create(['version' => (string) $version, 'reference' => sha1($name.$version), 'released_at' => now()->subDays($days)])
+                ->forceFill(['archive' => sha1((string) $version).'.zip', 'archive_size' => 40000 + crc32($name.$version) % 900000, 'archive_sha256' => hash('sha256', $name.$version),
+                    'scanned_at' => now()->subDays(min($days, 20)), 'scanner' => 1, 'risk' => $scripts ? 'low' : null, 'downloads' => 3 + crc32($version.$name) % 60, 'downloaded_at' => now()->subHours(5)])->save();
+        }
+    }
+
+    Summary::write($package, $summary);
+    $package->record(PackageEvent::MIRRORED, $by);
+    $installs($package, $total);
+
+    return $package;
+};
+
+$mirror(Ecosystem::Composer, 'laravel/framework', 'The Laravel Framework.', $andrea, 742, ['v12.44.0' => [2], 'v12.43.1' => [9, true], 'v12.42.0' => [16, true], 'v12.41.1' => [23]], 412, 6);
+$mirror(Ecosystem::Composer, 'pestphp/pest', 'The elegant PHP Testing Framework.', $sara, 181, ['v4.2.0' => [12, true], 'v4.1.6' => [40, true]], 188, 6);
+$mirror(Ecosystem::Composer, 'spatie/laravel-pdf', 'Create PDFs in Laravel apps', $marco, 57, ['2.14.1' => [1], '2.14.0' => [84, true], '2.13.1' => [118]], 64, 14);
+$mirror(Ecosystem::Composer, 'symfony/console', 'Eases the creation of beautiful and testable command line interfaces', $andrea, 811, ['v7.4.3' => [6, true], 'v7.4.2' => [30, true]], 371, 6);
+$mirror(Ecosystem::Npm, 'vite', 'Native-ESM powered web dev build tool', $elena, 779, ['7.3.1' => [8, true], '7.3.0' => [25, true]], 143, 31);
+$mirror(Ecosystem::Npm, 'esbuild', 'An extremely fast JavaScript and CSS bundler and minifier.', $elena, 356, ['0.27.2' => [18, true, true], '0.27.1' => [44, true, true]], 139, 31);
+$mirror(Ecosystem::Npm, 'tailwindcss', 'A utility-first CSS framework for rapidly building custom user interfaces.', $elena, 2140, ['4.1.18' => [11, true], '4.1.17' => [37, true]], 127, 31);
+
+// One package with everything the rules can say, under a name nobody owns.
+$renderer = $mirror(Ecosystem::Composer, 'example/pdf-renderer', 'Renders HTML to PDF without a browser.', $sara, 31, [
+    '2.3.0' => [1], '2.2.1' => [12, true], '2.2.0' => [19, true], '2.1.4' => [47, true], '2.1.3' => [61], '2.0.6' => [140, true], '2.0.5' => [171],
+], 52, 14);
+
+$renderer->advisories()->create(['key' => 'PKSA-demo-7k2m', 'title' => 'A crafted document makes the renderer read files outside its working directory', 'cve' => 'CVE-2026-00000',
+    'link' => 'https://example.com/advisories/pdf-renderer-path-traversal', 'severity' => 'high', 'affected' => '>=2.0.0,<2.1.4', 'reported_at' => now()->subDays(45)]);
+
+$poisoned = $renderer->versions()->where('version', '2.2.0')->firstOrFail();
+$finding = new PackageFinding(['rule' => 'php.eval-encoded', 'severity' => 'critical', 'title' => 'Runs PHP code that is stored encoded', 'file' => 'src/Support/Compat.php', 'line' => 38,
+    'excerpt' => '@eval(base64_decode($this->polyfill[\'table\']));']);
+$finding->package_version_id = $poisoned->id;
+$finding->save();
+$poisoned->forceFill(['risk' => 'critical', 'downloads' => 0])->save();
+
+$approved = $renderer->versions()->where('version', '2.0.6')->firstOrFail();
+$approved->forceFill(['decision' => 'approved', 'decided_by' => $andrea->id, 'decided_at' => now()->subDays(30), 'decision_note' => 'The reports service does not render documents it did not write. Remove when it moves to 2.1.4.'])->save();
+
+foreach ([
+    [PackageEvent::APPROVED, $andrea, '2.0.6', 'The reports service does not render documents it did not write. Remove when it moves to 2.1.4.', 30 * 1440],
+    [PackageEvent::FLAGGED, null, '2.2.0', 'Runs PHP code that is stored encoded (src/Support/Compat.php)', 19 * 1440 - 200],
+    [PackageEvent::REFUSED, $marco, '2.2.0', 'Scan: Runs PHP code that is stored encoded', 19 * 1440 - 200],
+    [PackageEvent::REFUSED, $sara, '2.3.0', 'New release: served from '.now()->addDays(2)->format('j M Y').', 09:12 UTC', 95],
+] as [$action, $who, $version, $detail, $minutesAgo]) {
+    $renderer->record($action, $who, $version, $detail);
+    $renderer->events()->latest('id')->first()->forceFill(['created_at' => now()->subMinutes($minutesAgo)])->save();
+}
+$renderer->events()->where('action', PackageEvent::MIRRORED)->update(['created_at' => now()->subDays(26)]);
 
 // ------------------------------------------------------------------ access tokens of the person who signs in
 
