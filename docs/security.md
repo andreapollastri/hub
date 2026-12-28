@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add; and the [copies on GitHub](#a-copy-on-github) they set up.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add; the [copies on GitHub](#a-copy-on-github) they set up; the [backups](backups.md), encrypted, to the storage you name; the [Cipi servers](deployments.md#connect-a-server) you add, which are told what to deploy and get the variables of the environment; and what the jobs of a [pipeline](pipelines.md) download.
 
 ## Accounts
 
@@ -33,9 +33,9 @@ A fingerprint, a face or a security key in place of the password and the code. T
 
 `HUB_REQUIRE_TWO_FACTOR=true` asks every account for one of the two. Whoever has neither can still sign in, and finds only the page where to add one. Tokens and SSH keys go on working, so nobody's deploy stops.
 
-Somebody who lost the phone, the codes and the passkeys is let in from the server, with `sudo hub-admin reset-two-factor EMAIL`: the password alone opens the account again until they add another.
+Somebody who lost the phone, the codes and the passkeys is let in by an administrator, on [their page](people.md#when-a-door-is-lost), or from the server with `sudo hub-admin reset-two-factor EMAIL`: the password alone opens the account again until they add another.
 
-There is no single sign-on yet.
+There is no single sign-on.
 
 ## Access tokens
 
@@ -195,7 +195,7 @@ A [backup on S3 or SFTP](backups.md#to-s3-or-sftp) is encrypted on this server, 
 - **The password does not unlock tokens and keys.** Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 - **Branches are not protected until you say so.** Without a [rule](pull-requests.md#protected-branches), a developer can push or commit to any branch, `main` included, and can force-push. Tags have no rules.
 - **Reading is only partly in the security log.** It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.
-- **Pipelines share the server with Hub.** There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
+- **Pipelines share the server with Hub.** There are no runners on other machines, and the caches of Composer and npm are shared by the repositories of a project.
 
 ## Reporting a vulnerability
 

@@ -29,8 +29,8 @@ boot({
       caption('With Hub they live in a directory and a database, on your server.', t, .9, 8.2, { hl: 'on your server.', size: 31 });
     } },
     { d: 8.2, draw(t) {
-      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('token-new'), url: 'hub.example.com/settings/tokens', focus: [.6, .47, 1.7], k: P(t, .8, 1.9) });
-      if (t > 2.2) { const [x, y] = map(.555, .539); ring(x, y, 250, 34, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('token-new'), url: 'hub.example.com/settings/tokens', focus: [.55, .3, 1.7], k: P(t, .8, 1.9) });
+      if (t > 2.2) { const [x, y] = map(.507, .134); ring(x, y, 215, 30, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
       note(870, 110, 360, 100, ['shown once'], { p: P(t, 2.6, 3.1), rot: .03, fill: C.limeSoft, size: 34 });
       note(880, 250, 340, 110, ['only a hash', 'in the database'], { p: P(t, 3.6, 4.1), rot: -.03 });
       note(870, 410, 360, 100, ['expires · revoked', 'in one click'], { p: P(t, 4.6, 5.1), rot: .02, fill: C.cyanSoft });

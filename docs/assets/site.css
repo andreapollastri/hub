@@ -262,6 +262,7 @@ kbd {
 .more:hover { border-bottom-color: var(--ink); }
 .more svg { width: 16px; height: 16px; transition: transform .15s; }
 .more:hover svg { transform: translateX(3px); }
+.more + .more { margin-left: 18px; }
 .shot-stack { position: relative; }
 .shot-stack .frame + .frame { position: absolute; width: 56%; right: -5%; bottom: -16%; box-shadow: var(--shadow-lg), 0 0 0 1px var(--line); }
 .shot-stack .frame.phone-frame { width: 30%; right: -3%; bottom: -12%; border-radius: 26px; }

@@ -21,10 +21,10 @@ $header = [
     ['/docs/', 'Docs'],
     ['/docs/installation/', 'Install'],
     ['/docs/pipelines/', 'Pipelines'],
+    ['/docs/deployments/', 'Deployments'],
     ['/docs/packages/', 'Packages'],
     ['/docs/backups/', 'Backups'],
     ['/docs/security/', 'Security'],
-    ['/docs/roadmap/', 'Roadmap'],
 ];
 $ld = [
     '@context' => 'https://schema.org',

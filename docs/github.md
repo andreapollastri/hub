@@ -16,6 +16,8 @@ It goes one way, from Hub to GitHub. Owners and maintainers set it up under **In
 
 **3. Give both to Hub**: the address, such as `https://github.com/acme/shop-api`, and the token. Hub tries them at once and says what is wrong, then sends every branch and every tag.
 
+![GitHub sync on the page of a repository: the address, the branches that go there, and when the copy was last up to date](img/shots/github-sync-1080.webp)
+
 > Whoever can open the repository on GitHub reads all of the code and all of its history, not only what is there today. If the repository there is public, look for what should not be in it first: the [security scan](security-scans.md) finds keys in the code of now, not in the commits of last year.
 
 ## What goes there

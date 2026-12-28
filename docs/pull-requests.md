@@ -2,7 +2,7 @@
 
 A pull request proposes the commits of one branch for another. The others see what changes, talk about it line by line, and it goes in when the [rules of the branch](#protected-branches) are satisfied.
 
-![A pull request: the conversation on a line of code, a review that asks for changes, and what the merge still waits for](img/shots/pull-request-1080.webp)
+![A pull request: the conversation on a line of code, a review that asks for changes, and beside it the reviewers and the pipeline](img/shots/pull-request-1080.webp)
 
 ## Opening one
 
@@ -30,7 +30,11 @@ Nobody approves their own pull request, and only the people who write code in th
 
 ## Merging
 
-The box at the end of the conversation lists what is missing: conflicts, approvals, the [pipeline](pipelines.md) of the last commit, and the [problems of security](security-scans.md#in-a-pull-request) it brings. When nothing is, there are two ways:
+The box at the end of the conversation lists what is missing: conflicts, approvals, the [pipeline](pipelines.md) of the last commit, and the [problems of security](security-scans.md#in-a-pull-request) it brings.
+
+![The end of a pull request: a review that asks for changes, and the list of what the merge waits for](img/shots/pull-request-merge-1080.webp)
+
+When nothing is missing, there are two ways:
 
 - **Keep every commit** adds a merge commit, and the history of the branch stays as it was written;
 - **As a single commit** puts all of it into one, with the title of the pull request, in the name of its author. Who else worked on it is in the message.

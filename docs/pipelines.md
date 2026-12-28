@@ -233,8 +233,6 @@ In `.env`, followed by `sudo hub-admin artisan optimize` and `sudo systemctl res
 | `HUB_PIPELINES_ARTIFACT_MB` | `500` | The megabytes one run can leave |
 | `HUB_PIPELINES_EXECUTOR` | `docker` | `local` runs the steps on the machine itself, with nothing in between. It is for working on Hub, and it is refused in production. |
 
-## What is not there yet
+## What is not there
 
 - **Runners on other machines**: the jobs run on the server Hub is on. Size it for them.
-
-The [roadmap](roadmap.md) says what comes next.

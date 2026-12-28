@@ -61,7 +61,7 @@ class PeopleController extends Controller
             'person' => self::summary($user) + [
                 'created_at' => $user->created_at?->timestamp,
                 'tokens' => $user->accessTokens()->orderBy('name')->get()->map(fn ($token) => ['name' => $token->name, 'detail' => $token->access->label(), 'last_used_at' => $token->last_used_at?->timestamp]),
-                'ssh_keys' => $user->sshKeys()->orderBy('name')->get()->map(fn ($key) => ['name' => $key->name, 'detail' => $key->fingerprint, 'last_used_at' => $key->last_used_at?->timestamp]),
+                'ssh_keys' => $user->sshKeys()->orderBy('name')->get()->map(fn ($key) => ['name' => $key->name, 'detail' => 'SSH key '.$key->fingerprint, 'last_used_at' => $key->last_used_at?->timestamp]),
             ],
             'memberships' => $user->projects()->orderBy('name')->get()->map(fn (Project $project) => ['slug' => $project->slug, 'name' => $project->name, 'role' => $project->pivot->role]),
             'projects' => Project::orderBy('name')->get(['name', 'slug']),

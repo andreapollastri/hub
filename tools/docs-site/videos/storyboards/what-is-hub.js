@@ -27,12 +27,12 @@ boot({
       text('your server', 620, 440, { font: F.title(30, 800), align: 'center', p: P(t, 1.0, 1.5) });
       ['shop-api', 'billing', 'intranet'].forEach((n, i) => folder(815 + i * 132, 130, 112, 78, { p: P(t, 1.6 + i * .3, 2.0 + i * .3), fill: [C.amberSoft, C.limeSoft, C.cyanSoft][i], label: n, font: F.mono(15, 700) }));
       text('plain Git, on your own disk', 1010, 260, { font: F.hand(34), align: 'center', c: C.ink2, p: P(t, 2.6, 3.3, E.lin) });
-      [['one Laravel app', C.limeSoft], ['SQLite by default', C.card], ['nothing sent anywhere', C.card]].forEach(([l, f], i) => chip(1010, 330 + i * 62, l, { p: P(t, 3.2 + i * .4, 3.6 + i * .4), align: 'center', size: 22, fill: f }));
+      [['one Laravel app', C.limeSoft], ['SQLite by default', C.card], ['no telemetry', C.card]].forEach(([l, f], i) => chip(1010, 330 + i * 62, l, { p: P(t, 3.2 + i * .4, 3.6 + i * .4), align: 'center', size: 22, fill: f }));
       caption('Hub keeps it at home: one Laravel app, plain Git on your own disk.', t, .9, 8.2, { hl: 'plain Git on your own disk.', size: 31 });
     } },
     { d: 8.4, draw(t) {
       const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('project'), url: 'hub.example.com/projects/acme-shop', focus: [.62, .36, 1.45], k: P(t, .8, 1.9) });
-      if (t > 2.2) { const [x, y] = map(.85, .4); ring(x, y, 170, 120, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      if (t > 2.2) { const [x, y] = map(.85, .47); ring(x, y, 170, 125, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
       const r = [['reporter', 'reads'], ['developer', 'pushes'], ['maintainer', 'creates repos'], ['owner', 'creates repos']];
       r.forEach(([role, can], i) => { chip(950, 150 + i * 76, role, { p: P(t, 2.6 + i * .35, 3.0 + i * .35), align: 'center', size: 20, font: F.mono(19, 700), fill: C.limeSoft }); text(can, 1050, 158 + i * 76, { font: F.hand(30), c: C.ink2, p: P(t, 2.9 + i * .35, 3.4 + i * .35, E.lin) }); });
       text('not a member? not found', 1050, 490, { font: F.hand(32), align: 'center', c: C.red, p: P(t, 4.6, 5.3, E.lin) });
@@ -54,7 +54,7 @@ boot({
     } },
     { d: 8.2, draw(t) {
       const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('file'), url: 'hub.example.com/…/RefundService.php', focus: [.58, .52, 1.3], k: P(t, .8, 1.9) });
-      if (t > 2.2) { const [x, y] = map(.58, .285); ring(x, y, 330, 30, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      if (t > 2.2) { const [x, y] = map(.58, .346); ring(x, y, 330, 26, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
       note(870, 110, 360, 100, ['the last commit', 'of every file'], { p: P(t, 2.6, 3.1), rot: .03 });
       note(880, 260, 340, 100, ['syntax highlighting', 'for PHP and friends'], { p: P(t, 3.6, 4.1), rot: -.03, fill: C.limeSoft });
       note(870, 410, 360, 90, ['any branch as a ZIP'], { p: P(t, 4.6, 5.1), rot: .02, fill: C.cyanSoft });
@@ -72,29 +72,34 @@ boot({
       caption('Fix a line in the browser, and commit it to a branch of its own.', t, .9, 8.4, { hl: 'a branch of its own.', size: 31 });
     } },
     { d: 8.4, draw(t) {
-      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('pipeline-run'), url: 'hub.example.com/…/shop-api/pipelines/7', focus: [.56, .3, 1.25], k: P(t, .8, 1.9) });
-      if (t > 2.2) { const [x, y] = map(.585, .365); ring(x + 6, y, 350, 46, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('pipeline-run'), url: 'hub.example.com/…/shop-api/pipelines/1', focus: [.56, .3, 1.25], k: P(t, .8, 1.9) });
+      if (t > 2.2) { const [x, y] = map(.585, .184); ring(x + 6, y, 350, 42, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
       note(870, 110, 360, 100, ['a .hub.yml', 'in the repository'], { p: P(t, 2.6, 3.1), rot: .03 });
       note(880, 260, 340, 100, ['every job in a', 'fresh container'], { p: P(t, 3.6, 4.1), rot: -.03, fill: C.limeSoft });
       note(870, 410, 360, 90, ['secrets, hidden in the logs'], { p: P(t, 4.6, 5.1), rot: .02, fill: C.cyanSoft });
       caption('Every push runs your pipeline: tests, code style, a security scan.', t, .9, 8.4, { hl: 'Every push', size: 31 });
     } },
-    { d: 7.8, draw(t) {
-      text('next on the roadmap', 640, 90, { font: F.hand(44), align: 'center', c: C.ink2, p: P(t, .2, 1.0, E.lin) });
-      [['pull requests', 'coloured diffs, review'], ['deploys with Cipi', 'zero downtime'], ['GitHub sync', 'for open source']].forEach(([h, sub], i) => {
-        const x = 225 + i * 290;
-        card(x, 150, 250, 230, { p: P(t, .8 + i * .4, 1.2 + i * .4), title: h, size: 21, lines: 4 });
-        chip(x + 125, 335, 'planned', { p: P(t, 1.0 + i * .4, 1.4 + i * .4), align: 'center', size: 17, fill: C.amberSoft });
-        text(sub, x + 125, 425, { font: F.hand(28), align: 'center', c: C.ink2, p: P(t, 1.2 + i * .4, 1.9 + i * .4, E.lin) });
-      });
-      text('designed, not built yet', 640, 500, { font: F.hand(34), align: 'center', c: C.red, p: P(t, 3.2, 4.0, E.lin) });
-      caption('Next: pull requests, deploys with Cipi, a sync with GitHub.', t, .9, 7.8, { hl: 'Next:', size: 30 });
+    { d: 8.0, draw(t) {
+      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('pull-request'), url: 'hub.example.com/…/shop-api/pulls/2', focus: [.46, .66, 1.4], k: P(t, .8, 1.9) });
+      if (t > 2.2) { const [x, y] = map(.35, .822); ring(x, y, 215, 26, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      note(870, 110, 360, 100, ['a conversation,', 'on the line it is about'], { p: P(t, 2.6, 3.1), rot: .03 });
+      note(880, 260, 340, 100, ['main asks for', 'an approval…'], { p: P(t, 3.6, 4.1), rot: -.03, fill: C.limeSoft });
+      note(870, 410, 360, 90, ['…and a pipeline that passed'], { p: P(t, 4.6, 5.1), rot: .02, fill: C.cyanSoft });
+      caption('Somebody reads it before it goes in: pull requests and protected branches.', t, .9, 8.0, { hl: 'before it goes in', size: 29 });
+    } },
+    { d: 8.0, draw(t) {
+      const map = screen(60, 70, 760, 490, { p: P(t, .1, .5), img: S('deployments'), url: 'hub.example.com/…/shop-api/deployments', focus: [.42, .5, 1.4], k: P(t, .8, 1.9) });
+      if (t > 2.2) { const [x, y] = map(.256, .622); ring(x, y, 62, 30, { p: P(t, 2.2, 2.9), c: C.limeInk }); }
+      note(870, 110, 360, 100, ['production waits', 'for a yes'], { p: P(t, 2.6, 3.1), rot: .03 });
+      note(880, 260, 340, 100, ['it does not answer?', 'the old one comes back'], { p: P(t, 3.6, 4.1), rot: -.03, fill: C.limeSoft });
+      note(870, 410, 360, 90, ['a preview for each pull request'], { p: P(t, 4.6, 5.1), rot: .02, fill: C.cyanSoft });
+      caption('Then it goes to your servers, with zero downtime and a way back.', t, .9, 8.0, { hl: 'to your servers,', size: 31 });
     } },
     { d: 6.8, draw(t) {
-      const cols = [['on your server', () => house(250, 260, 1.4, { p: P(t, .2, .7), roof: C.lime }), 'the code never leaves it'], ['hashed tokens', () => key(640, 250, 1.2, { p: P(t, .6, 1.1), fill: C.lime }), 'and a role on every request'], ['open source', () => doc(970, 160, 130, 170, { p: P(t, 1.0, 1.5), title: 'open', lines: 6 }), 'no seat, no price per user']];
+      const cols = [['on your server', () => house(250, 260, 1.4, { p: P(t, .2, .7), roof: C.lime }), 'a copy only where you say'], ['hashed tokens', () => key(640, 250, 1.2, { p: P(t, .6, 1.1), fill: C.lime }), 'and a role on every request'], ['open source', () => doc(970, 160, 130, 170, { p: P(t, 1.0, 1.5), title: 'open', lines: 6 }), 'no seat, no price per user']];
       cols.forEach(([h, draw, sub], i) => { draw(); text(h, 250 + i * 390, 420, { font: F.title(32, 800), align: 'center', p: P(t, .5 + i * .4, 1.0 + i * .4) }); text(sub, 250 + i * 390, 465, { font: F.hand(30), align: 'center', c: C.ink2, p: P(t, .9 + i * .4, 1.6 + i * .4, E.lin) }); });
       caption('Self-hosted, open source, and no price per seat.', t, .9, 6.8, { hl: 'no price per seat.' });
     } },
     { d: 5.6, draw(t) { endCard(t, 'Your code. On your server.', 'open source · self-hosted · for PHP teams', { size: 58, ul: 'On your server.' }); } },
   ],
-}, [S('project'), S('file'), S('commit'), S('pipeline-run')]);
+}, [S('project'), S('file'), S('commit'), S('pipeline-run'), S('pull-request'), S('deployments')]);

@@ -122,11 +122,7 @@ function ServerCard({ server, onEdit }: { server: ServerInfo; onEdit: () => void
                     <dt className="text-muted-foreground">Asked</dt>
                     <dd>{timeAgo(server.checked_at)}</dd>
                     <dt className="text-muted-foreground">Tells Hub</dt>
-                    <dd>
-                        {server.tells
-                            ? `What happens there${server.heard_at === null ? '' : `, last ${timeAgo(server.heard_at)}`}`
-                            : 'Nothing: Hub asks every hour'}
-                    </dd>
+                    <dd>{server.tells ? `Yes${server.heard_at === null ? '' : `, last ${timeAgo(server.heard_at)}`}` : 'No: Hub asks every hour'}</dd>
                     <dt className="text-muted-foreground">Open to</dt>
                     <dd>
                         {server.all_projects

@@ -20,7 +20,7 @@ It lives beside the application, on `main`.
 | `legacy.json` | Old anchors of the home page and the page each one lives on now (none yet) |
 | `assets/` | `site.css`, `site.js` (search, theme, clips, terminal), the fonts — Geist, Geist Mono, Caveat (OFL) — and `vendor/highlight.min.js` (BSD-3-Clause) for the design preview |
 | `demo/seed.php`, `demo/router.php`, `demo/hub.php` | The demo installation the screenshots are taken from. Its backups are real ones, sent to directories beside its database, so that a picture can open one |
-| `shots.mjs` | The screenshots: the real screens of the demo, and the screens of the design preview |
+| `shots.mjs` | The screenshots: the real screens of the demo |
 | `media.mjs` | The PNGs of `.shots/` as WebP in `docs/img/shots/` (full size and 1080 wide), and the icons from `docs/favicon.svg` |
 | `og.mjs` | One 1200×630 social card per page in `docs/og/` |
 
@@ -46,31 +46,27 @@ Three constants at the top of `build.php` are worth knowing: `SITE` (the address
 "Edit this page" points) and `LICENSE_NAME` (empty until the repository has a `LICENSE` file: the footer then says
 only "Open source"). The number in the header comes from the `VERSION` file at the root: build the site again in the commit of a release.
 
-## What is built, and what is a design
+## Only what is built
 
-The site is plain about it. Everything on the home page above "Where Hub is going", every clip and every page of
-the docs describes the application as it is on this branch. What is planned appears in three places only, each one
-labelled: the "Where Hub is going" section of the home page, the Roadmap and Deploying with Cipi pages, and
-`/preview/`.
+The home page, the clips and the docs describe the application as it is on this branch, with its real screens. What
+Hub does not do is on the Roadmap page, in plain words.
 
-`/preview/` is `prototype/index.html`, copied by the build with a note that says what it is, its fonts and its copy
-of highlight.js served by this site instead of a CDN, and `noindex`. A picture named `preview-…` is a screen of it:
-its frame says "design preview · not built yet" instead of an address (`shot_url()`), and it is never used in a clip.
-
-When a planned part gets built: take its real screenshots, move it from the planned sections to the features of the
-home page, give it a page in the docs, and remove its line from the roadmap.
+`/preview/` is `prototype/index.html`, the mock Hub was drawn with before it was built: copied by the build with a
+note that says what it is, its fonts and its copy of highlight.js served by this site instead of a CDN, and `noindex`.
+None of its screens is in the pages of the site.
 
 ## Screenshots
 
 The pictures are Hub's real screens, 1440×900 at 2×, as PNGs in `.shots/` (not committed), taken from a demo
-installation served as `https://hub.example.com`: four people of an imaginary company, five projects, and a
-`shop-api` repository with three weeks of history on four branches, seven pipeline runs and the secrets of its
-project. The demo has no Docker: its runs are written by the seed as they would have ended.
+installation served as `https://hub.example.com`: five people of an imaginary company, one of them suspended, and one
+invited; five projects; and a `shop-api` repository with three weeks of history, its pull requests, its pipeline runs,
+its deployments and the secrets of its project. The demo has no Docker and no servers: its runs are written by the seed
+as they would have ended, and its releases go to a server that is pretended.
 
 ```bash
 export DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories HUB_PACKAGES_PATH=/tmp/hub-demo/packages
 php tools/docs-site/demo/seed.php                                   # an empty database, then the demo data
-HUB_PIPELINES=true HUB_SSH=true APP_URL=https://hub.example.com APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
+HUB_PIPELINES=true HUB_SSH=true MAIL_MAILER=array APP_URL=https://hub.example.com APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
 cd tools/docs-site && node shots.mjs --chrome=/path/to/chrome       # needs port 443 on this machine
 node media.mjs && php build.php
 ```

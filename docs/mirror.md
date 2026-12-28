@@ -78,6 +78,8 @@ The rule is the same for every package until an administrator says otherwise. Th
 | **No waiting for this package** | A new release is served as soon as Hub sees it. For a package whose fixes you want the same day. |
 | **Its own number of days** | From 1 to 90. For a package that worries you more than the others. |
 
+![The waiting time of one package: seven days, chosen by an administrator, instead of the three of the server](img/shots/package-wait-1080.webp)
+
 The number of the package wins over the rule of the server and over the trusted names. The other rules go on: a release that does not wait is still scanned, and refused if it has a finding or an advisory.
 
 A higher number also applies to what is out already. A release that was served and is younger than the new number waits again, and a lock file that names it does not install until then.
@@ -109,6 +111,8 @@ Hub closes it in two ways. A name that exists as a private package is always ans
 ### Direct packages
 
 A name on the **Direct** list, under **Packages › Rules**, does not go through the proxy: Composer and npm download the package from the public registry, as if Hub were not there. The project changes nothing in its `composer.json` or `.npmrc`.
+
+![The lists of names: reserved, trusted, direct, blocked and allowed](img/shots/package-names-1080.webp)
 
 It is for the packages the mirror is of no use for: one with archives of hundreds of megabytes, one with a release a day that you follow closely, one from an author you trust as much as yourself.
 

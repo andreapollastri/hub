@@ -49,6 +49,7 @@ use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Packages\Policy;
 use App\Services\Packages\Summary;
+use App\Services\People\Invitations;
 use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
 use App\Services\PullRequests\PullRequests;
@@ -86,6 +87,15 @@ $andrea = $person('Andrea Pollastri', 'andrea@example.com');
 $sara = $person('Sara Conti', 'sara@example.com');
 $marco = $person('Marco Rinaldi', 'marco@example.com');
 $elena = $person('Elena Greco', 'elena@example.com');
+// Somebody who left a month ago: the account is there, and opens nothing
+$luca = $person('Luca Ferri', 'luca@example.com');
+foreach ([[$andrea, 90, 0], [$sara, 88, 26], [$marco, 88, 9], [$elena, 41, 1440 + 190], [$luca, 85, 31 * 1440]] as [$who, $since, $minutesAgo]) {
+    $who->timestamps = false;
+    $who->forceFill(['created_at' => now()->subDays($since), 'last_active_at' => now()->subMinutes($minutesAgo)])->save();
+}
+$sara->forceFill(['two_factor_secret' => encrypt('a-secret-of-the-demo'), 'two_factor_confirmed_at' => now()->subDays(60)])->save();
+$marco->forceFill(['two_factor_secret' => encrypt('a-secret-of-the-demo'), 'two_factor_confirmed_at' => now()->subDays(12)])->save();
+$luca->forceFill(['suspended_at' => now()->subDays(30)])->save();
 
 // ------------------------------------------------------------------ git
 
@@ -583,7 +593,7 @@ $servers['stg-01']->health['shopstaging'] = '200';
 
 // Nothing is fetched: the mirrors are written as they would be after a few weeks of installs.
 $andrea->forceFill(['is_admin' => true])->save();
-Policy::fromArray(['reserved' => ['acme/*', '@acme/*'], 'trusted' => ['laravel/*', 'esbuild']])->save();
+Policy::fromArray(['reserved' => ['acme/*', '@acme/*'], 'trusted' => ['laravel/*', 'esbuild'], 'direct' => ['@playwright/browser-*']])->save();
 
 foreach ([['company-blog', 'theme'], ['operations', 'runbooks']] as [$slug, $repository]) {
     app(ComposerPackages::class)->publish(Project::where('slug', $slug)->firstOrFail()->repositories()->where('slug', $repository)->firstOrFail(), $andrea);
@@ -641,6 +651,10 @@ $mirror(Ecosystem::Npm, 'vite', 'Native-ESM powered web dev build tool', $elena,
 $mirror(Ecosystem::Npm, 'esbuild', 'An extremely fast JavaScript and CSS bundler and minifier.', $elena, 356, ['0.27.2' => [18, true, true], '0.27.1' => [44, true, true]], 139, 31);
 $mirror(Ecosystem::Npm, 'tailwindcss', 'A utility-first CSS framework for rapidly building custom user interfaces.', $elena, 2140, ['4.1.18' => [11, true], '4.1.17' => [37, true]], 127, 31);
 
+// Two of them wait more than the three days of the others: they run code on every machine that installs them
+Package::whereIn('name', ['vite', 'spatie/laravel-pdf'])->update(['cooldown_days' => 7]);
+Package::where('name', 'acme/blog-theme')->firstOrFail()->sharedWith()->attach($shop->id);
+
 // One package with everything the rules can say, under a name nobody owns.
 $renderer = $mirror(Ecosystem::Composer, 'example/pdf-renderer', 'Renders HTML to PDF without a browser.', $sara, 31, [
     '2.3.0' => [1], '2.2.1' => [12, true], '2.2.0' => [19, true], '2.1.4' => [47, true], '2.1.3' => [61], '2.0.6' => [140, true], '2.0.5' => [171],
@@ -676,6 +690,13 @@ $renderer->events()->where('action', PackageEvent::MIRRORED)->update(['created_a
 $laptop->forceFill(['last_used_at' => now()->subMinutes(26), 'created_at' => now()->subDays(40)])->save();
 [$script] = AccessToken::issue($andrea, 'Release script', now()->addDays(71), TokenAccess::Read);
 $script->forceFill(['last_used_at' => now()->subDays(2), 'created_at' => now()->subDays(19)])->save();
+[$desk] = AccessToken::issue($sara, 'ThinkPad', now()->addDays(52));
+$desk->forceFill(['last_used_at' => now()->subMinutes(39), 'created_at' => now()->subDays(38)])->save();
+$key = $sara->sshKeys()->create(['name' => 'ThinkPad', 'type' => 'ssh-ed25519', 'public_key' => 'AAAAC3NzaC1lZDI1NTE5AAAAIDemo', 'fingerprint' => 'SHA256:'.substr(base64_encode(hash('sha256', 'demo', true)), 0, 43)]);
+$key->forceFill(['last_used_at' => now()->subDays(4), 'created_at' => now()->subDays(80)])->save();
+
+// Who starts on Monday
+app(Invitations::class)->bring('giulia@example.com', 'Giulia Ferrero', [Project::firstWhere('slug', 'acme-shop')->id => ProjectRole::Developer, Project::firstWhere('slug', 'intranet')->id => ProjectRole::Developer], $andrea);
 
 // ------------------------------------------------------------------ a webhook, a passkey, and what the security log says
 
@@ -739,6 +760,9 @@ foreach ([2, 1, 0] as $ago) {
     }
 }
 Date::setTestNow();
+// The sheet names the address of Hub, so it is written with the one of the pictures
+url()->forceRootUrl('https://hub.example.com');
+url()->forceScheme('https');
 app(RecoverySheet::class)->markSaved();
 
 // ------------------------------------------------------------------ what hub-admin would have written about the updates

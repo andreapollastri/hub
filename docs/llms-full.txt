@@ -6,12 +6,12 @@ Source: https://hub.web.ap.it/
 
 URL: https://hub.web.ap.it/
 
-Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS and SSH, two-factor sign-in and passkeys, a security log, a code browser with syntax highlighting, a web editor, pipelines for PHP that run in Docker on your server, a private registry for Composer and npm that mirrors public packages and scans them before it serves them, an API, and signed webhooks that deploy to Cipi. Pull requests are on the roadmap.
+Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS and SSH, two-factor sign-in and passkeys, a security log, a code browser, a web editor, pull requests with reviews and protected branches, pipelines for PHP that run in Docker on your server, deployments to Cipi servers with approvals and a way back, security scans of every push, a private registry for Composer and npm that scans what it mirrors, a copy on GitHub, and an API for all of it.
 
-v1.0.0Git over HTTPS and SSH, passkeys, a security log, an API and pipelines work today
+v1.0.0From the first push to production: reviews, pipelines, releases, scans
  Your code.On your server.
 
- Hub is a private Git platform for PHP teams, on a server you own: projects with roles, repositories over HTTPS and SSH, passkeys and a security log, a code browser, a web editor, pipelines for PHP, a private registry for Composer and npm that scans what it mirrors, and deploys to Cipi on every push, today. Pull requests are on the way.
+ Hub is a private Git platform for PHP teams, on a server you own: projects with roles, pull requests and protected branches, pipelines for PHP, releases to your Cipi servers with a way back, security scans of every push, and a private registry for Composer and npm that checks what it mirrors.
 
  Install Hub
  Watch it work
@@ -40,7 +40,7 @@ Keep it where you can see it.
 
  Your server, your code
 
- Repositories are bare Git repositories in a directory you choose. Hub calls nobody: no telemetry, no assets from other servers.
+ Repositories are bare Git repositories in a directory you choose. No telemetry, no assets from other servers, and a copy elsewhere only if you ask for one.
 
  “do we need a whole platform team for this?”
 
@@ -57,7 +57,7 @@ Keep it where you can see it.
 WatchHub, in a minute
 A hand-drawn explainer, then the real screens and a real terminal at work. Pick one, sound on.
 
-What is Hub? Your code on somebody else's servers, at a price per seat. Then one Laravel app on your own: projects, roles, standard Git, a code browser, a web editor and pipelines for PHP.
+What is Hub? Your code on somebody else's servers, at a price per seat. Then one Laravel app on your own: projects, roles, standard Git, a code browser, a web editor, pipelines for PHP, pull requests and releases.
 
  01 — Projects
  Repositories and people, kept together
@@ -72,7 +72,9 @@ What is Hub? Your code on somebody else's servers, at a price per seat. Then one
 
  Not a member? The project answers not found
 
- Projects and roles
+ One table for the administrators: who reaches what, and an invitation for who is new
+
+ Projects and roles People
 
  a client as reporter: reads, cannot push
 
@@ -125,7 +127,22 @@ To hub.example.com:acme-shop/shop-api.git
 
  The web editor
 
- 05 — Pipelines
+ 05 — Pull requests
+ Read it before it goes in
+
+ Whoever changed something asks the others to look. The changes are there file by file, a conversation stays on the line it is about, and the tests and the scans leave their remarks beside the code. It goes in when the rules of the branch are satisfied.
+
+ Protected branches: who pushes, who merges, how many approvals, and a pipeline that passed
+
+ Approve, ask for changes, or just say something
+
+ A merge commit or a single one, never over a commit you did not see
+
+ The rules hold for Git, for the web editor and for the API
+
+ Pull requests
+
+ 06 — Pipelines
  Every push tested, on your own server
 
  Put a .hub.yml in the repository: stages of ready-made steps for PHP, in a format of Hub's own. Every push runs them, each job in a fresh Docker container that is thrown away afterwards, and the page of the run shows every step with what it printed.
@@ -134,13 +151,30 @@ To hub.example.com:acme-shop/shop-api.git
 
  MariaDB, MySQL, PostgreSQL and Redis beside the job, ready for a Laravel application
 
+ Which test failed, coverage and files to download, also for runs that start by the clock
+
  Secrets per project, encrypted and hidden in the logs
 
  Off until you turn them on: one command installs Docker and the runner
 
  Pipelines
 
- 06 — Packages
+ 07 — Deployments
+ To production, and back
+
+ A pipeline that passed goes to your Cipi servers, with zero downtime. Production waits for a person, if you like. Hub asks the new release whether it answers, and brings the old one back when it does not.
+
+ Environments in the .hub.yml, next to the pipeline
+
+ An approval before production, and a freeze with its reason
+
+ A preview of every open pull request, at an address of its own
+
+ Roll back with one button, with what each step printed
+
+ Deployments Connect a Cipi server
+
+ 08 — Packages
  Every dependency through your own server
 
  Hub is a registry for Composer and npm. It serves the private packages of your projects and, for everything else, a mirror of Packagist and npm: a public package is copied to your server the first time a project asks for it, and no version leaves it before the rules allowed it and its archive was scanned.
@@ -159,7 +193,22 @@ To hub.example.com:acme-shop/shop-api.git
 
  Packages The mirror and its rules
 
- 07 — The interface
+ 09 — Security scans
+ The key you did not mean to push
+
+ Hub reads every push before it takes it: one with a key or a password in it is sent back, with the file and the line. The rest is looked at after the push and every night, for dependencies with a known problem and for code that trusts a request too much.
+
+ Secrets, vulnerable dependencies and risky code, in one list for all your projects
+
+ In a pull request, only what that pull request brings
+
+ Dismiss one with a reason, and it stays dismissed
+
+ The scan runs on your server: only the names and versions of public packages leave it
+
+ Security scans
+
+ 10 — The interface
  Quiet screens, built with shadcn/ui
 
  One short sidebar, the breadcrumb of where you are, and the code. Light or dark.
@@ -168,17 +217,17 @@ To hub.example.com:acme-shop/shop-api.git
 
  A branch of a repository: folders, files, and the last commit of every entry.
 
- A file with line numbers and syntax highlighting, and the Edit button for whoever may write.
-
  The web editor: the file, its changes, and the commit form under it.
 
- A run that failed: the stage, the step, its exit code and what it printed.
+ What a pull request changes, line by line, with the remarks of the checks.
+
+ A run that failed: which tests, why, and at which line.
+
+ A release that did not answer, and went back by itself: every step, and what the server printed.
 
  The mirrored packages: the versions stored here, their installs in thirty days, and what needs a decision.
 
- HTTPS or SSH, each with its steps in order, and a token made on the spot.
-
- The second factor, the passkeys, and the browsers you are signed in with.
+ Everybody with an account: their projects, how they sign in, and when they were last here.
 
  Who did what in a project, when, from where and through which door.
 
@@ -187,19 +236,6 @@ To hub.example.com:acme-shop/shop-api.git
  The version that runs, the newest one, and the update of every night. One button installs it now.
 
  Light, dark, or the system’s.
-
- Planned · not built yet
- Where Hub is going
-
- The rest of the platform is designed and drawn, screen by screen. These pictures are the design, with sample data: none of it runs yet. The roadmap says in which order it will be built.
-
- Planned. Coloured diffs, review, and the notes of the checks next to the lines they are about.
-
- Planned. Zero-downtime releases on your own servers as the last stage of a pipeline, with gates, approvals and a way back.
-
- Planned. Secrets and risky code in your own repositories, found on every push with Checkpoint.
-
- Open the design preview Read the roadmap
 
 Security · GDPR · ownershipYour code never has to
 leave the building.
@@ -238,7 +274,7 @@ Push, browse, and fix a line from the browser, with the Git and the IDE you alre
  ForAgencies
 One project per client, and each person only in the projects they work on.
  A role per person, per project
- A client as reporter: reads, cannot push
+ A client as reporter: reads and comments, cannot push
  Other clients’ projects do not exist for them
 
  ForHosting providers
@@ -255,17 +291,17 @@ Nothing exotic to keep alive: PHP, Git, and two things to back up.
 
 Works withMade to sit next to
 the tools you host yourself
-Hub speaks standard Git, a push deploys to your Cipi servers, and its pipelines run Checkpoint. What is still a design is labelled as one.
+Hub speaks standard Git, releases go to your Cipi servers, a copy goes to GitHub, and an API is there for the rest.
 
  Any Git client
-Today: the Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS or SSH works.
+The Git command line, PhpStorm, VS Code, a deploy script. Whatever clones over HTTPS or SSH works.
 Clone and push Cipi
-Today: connect a server with a token, and a push deploys there with zero downtime, through a read-only deploy token and a signed webhook that Cipi adds by itself. Planned: Hub decides when a release goes out.
-Connect a server Studio
-Today: Studio, where AI agents work on your projects, clones from Hub, opens repositories in it and is told about every push, with a token of the level Git and API.
-The API Checkpoint
-Today: the checkpoint step of a pipeline runs its scan on every push, and a finding fails the run. Planned: a security page of Hub's own, with the findings of every repository over time.
-The steps of a pipeline
+Hub sends a commit there when the pipeline passed and the right person said yes, asks whether it answers, and goes back if it does not. Or a push deploys by itself, without Hub deciding.
+Deployments Studio
+Studio, where AI agents work on your projects, clones from Hub, opens repositories in it and is told about every push, with a token of the level Git and API.
+The API GitHub
+For the projects that live in both places: a copy that follows every push, and never throws away what somebody else did there.
+A copy on GitHub
 
  And also
  What running it needs
@@ -277,10 +313,12 @@ The steps of a pipeline
  ConfigurationThe settings of its own in .env
  ProductionWhat the installer sets up, and hub-admin
  UpdatesBy itself every night, with a way back
+ PeopleInvitations, access, and who leaves
+ NotificationsEmails about what concerns you
  BackupsS3 and SFTP, encrypted, and the restore
  Mirror and proxyPackagist and npm, checked on the way in
  SecurityWhat is protected, and the known gaps
- RoadmapWhat is built, and what comes next
+ RoadmapWhat works, and what Hub does not do
 
  Quickstart
  Five steps, a few minutes
@@ -312,13 +350,13 @@ Building the interface done
  QuestionsAsked before installing
 
  Is Hub ready for my team?
-What it does today, it does properly: projects and roles, Git over HTTPS and SSH, two-factor sign-in, the code browser and the web editor are covered by tests, the Git transport included. What it lacks is on one page: no pull requests yet, no protected branches, and members are added from the command line. Read the roadmap and the known gaps, then decide.
+For the everyday work of a PHP team, yes: projects and roles, protected branches, pull requests with reviews, pipelines, deployments with a way back, security scans, a registry for Composer and npm, and backups you can restore from the browser. It is young, and it does not do everything: no issues, no wiki, no single sign-on, no runners on other machines. Read what Hub does not do and the known gaps, then decide.
 How do I install it?
 One command on a fresh Ubuntu server, as root. It asks for the domain and the first account, then sets up nginx, a certificate, PHP, Git and Hub itself, and makes a backup every night. A command called hub-admin updates it, backs it up, restores a backup, makes accounts and, if you change your mind, removes it. The installation guide has the details.
 Is Hub free?
 Yes. Hub is open source and you install it on your own server, for as many people, projects and repositories as the server holds. There are no seats and no plan to outgrow.
 How is it different from Gitea, Forgejo or GitLab?
-They are mature and complete, and if you need pull requests today you should use one of them. Hub is young and narrower on purpose: it is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pipelines made for PHP and a registry for Composer and npm that scans what it mirrors, and pushes that deploy to your servers with Cipi.
+They are mature, and they do more: issues, wikis, forks, any language. Hub is young and narrower on purpose. It is for PHP teams only, it is a Laravel application a PHP team can read and change, and it is designed around what such a team needs next to its code: pull requests with the remarks of the tests beside the lines, pipelines made for PHP, a registry for Composer and npm that scans what it mirrors, and releases to your servers with Cipi.
 Where is my code stored?
 In bare Git repositories, in a directory of your server that you choose. People, projects, roles and the hashes of the access tokens are in one database. Nothing else, nowhere else: how it works.
 How do people sign in to Git?
@@ -326,11 +364,13 @@ With an SSH key, or over HTTPS with a personal access token as the password: nev
 Can it ask for more than a password?
 Yes. Each person can turn on a code from an authenticator app, with recovery codes, or add passkeys, and one setting asks everybody for one of the two. A security log says who signed in, pushed, cloned or made a token, when and from where. Security has the details.
 Will my GitHub Actions workflows run on it?
-No, by design. Hub has pipelines of its own, for PHP only: a .hub.yml file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. Pipelines has the format.
+No, by design. Hub has pipelines of its own, for PHP only: a .hub.yml file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. Pipelines has the format. On a copy on GitHub they go on running there.
 Can I keep my open-source projects on GitHub?
-Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.
+Yes. Hub keeps a copy on GitHub, or on another Git server: every push here is there a few seconds later. What somebody else pushes there is never overwritten by itself. A pull request from outside comes in as a branch, and goes through your reviews and your pipelines like the others.
 Can it replace Private Packagist or a private npm registry?
 For a team that wants its packages next to its code, yes. Hub serves your private Composer packages straight from their repositories and your private npm packages from npm publish, and it mirrors Packagist and npm on demand: a public package is copied to your server the first time a project asks for it. New releases wait a few days, versions with a known advisory or on the malware list of Packagist are refused, and every archive is scanned before it is served. Packages has the rules.
+Is there an API?
+For everything the browser does: code, pull requests, pipelines, deployments, packages, people, the server. A token opens the everyday work, or everything, and never the few things that would open an account. The API.
 What do I back up?
 Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; hub-admin restore puts one back, and Backups has the rest. Add a bucket or an SFTP server and an encrypted copy leaves the server every night too: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.
 
@@ -947,7 +987,9 @@ Nobody approves their own pull request, and only the people who write code in th
 
 Merging
 
-The box at the end of the conversation lists what is missing: conflicts, approvals, the pipeline of the last commit, and the problems of security it brings. When nothing is, there are two ways:
+The box at the end of the conversation lists what is missing: conflicts, approvals, the pipeline of the last commit, and the problems of security it brings.
+
+When nothing is missing, there are two ways:
 
 Keep every commit adds a merge commit, and the history of the branch stays as it was written;
 As a single commit puts all of it into one, with the title of the pull request, in the name of its author. Who else worked on it is in the message.
@@ -984,6 +1026,9 @@ remote: Hub: main is protected: nobody pushes to it. Push to another branch and 
  ! [remote rejected] main -> main (hook declined)
 
 Only the owners of the project change the rules, and each change is in the security log. Tags are not branches: whoever pushes can create one.
+A review, in motion
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
 
 ---
 
@@ -1313,11 +1358,9 @@ HUB_PIPELINES_ARTIFACT_DAYS, HUB_PIPELINES_ARTIFACT_DAYS_MAX14, 90The days an ar
 HUB_PIPELINES_ARTIFACT_MB500The megabytes one run can leave
 HUB_PIPELINES_EXECUTORdockerlocal runs the steps on the machine itself, with nothing in between. It is for working on Hub, and it is refused in production.
 
-What is not there yet
+What is not there
 
 Runners on other machines: the jobs run on the server Hub is on. Size it for them.
-
-The roadmap says what comes next.
 
 ---
 
@@ -1482,7 +1525,7 @@ HUB_PACKAGES_COMPOSER_UPSTREAM, HUB_PACKAGES_NPM_UPSTREAMThe public registriesAn
 
 Hub fetches archives only over HTTPS and only from public addresses. The address of an archive is written in the metadata of a package by its author: without that check, a package could make your server fetch something from its own network.
 
-What is not built yet
+What is not there
 
 npm login, npm unpublish, npm dist-tag and npm search from the command line. Tokens are made in the browser, versions are removed from the page of the package.
 A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.
@@ -2622,7 +2665,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a notification, through the mailer you configure; a server's nightly look at the public repository of Hub, for updates, which says nothing about you; what the package registry mirrors; the names of the public packages in your lock files, to know which have a problem; the webhooks that the owners and the maintainers of a repository add; and the copies on GitHub they set up.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a notification, through the mailer you configure; a server's nightly look at the public repository of Hub, for updates, which says nothing about you; what the package registry mirrors; the names of the public packages in your lock files, to know which have a problem; the webhooks that the owners and the maintainers of a repository add; the copies on GitHub they set up; the backups, encrypted, to the storage you name; the Cipi servers you add, which are told what to deploy and get the variables of the environment; and what the jobs of a pipeline download.
 
 Accounts
 
@@ -2649,9 +2692,9 @@ For everybody
 
 HUB_REQUIRE_TWO_FACTOR=true asks every account for one of the two. Whoever has neither can still sign in, and finds only the page where to add one. Tokens and SSH keys go on working, so nobody's deploy stops.
 
-Somebody who lost the phone, the codes and the passkeys is let in from the server, with sudo hub-admin reset-two-factor EMAIL: the password alone opens the account again until they add another.
+Somebody who lost the phone, the codes and the passkeys is let in by an administrator, on their page, or from the server with sudo hub-admin reset-two-factor EMAIL: the password alone opens the account again until they add another.
 
-There is no single sign-on yet.
+There is no single sign-on.
 
 Access tokens
 
@@ -2807,7 +2850,7 @@ Access tokens are limited to a project, not to a repository. Without a project, 
 The password does not unlock tokens and keys. Changing it signs out the browsers, not Git: revoke the tokens and delete the SSH keys that may be known to somebody else.
 Branches are not protected until you say so. Without a rule, a developer can push or commit to any branch, main included, and can force-push. Tags have no rules.
 Reading is only partly in the security log. It says who cloned, fetched or downloaded a repository, not who opened a file in the browser. Which packages were installed is counted, by day, without a name.
-Pipelines share the server with Hub. There are no runners on other machines yet, and the caches of Composer and npm are shared by the repositories of a project.
+Pipelines share the server with Hub. There are no runners on other machines, and the caches of Composer and npm are shared by the repositories of a project.
 
 Reporting a vulnerability
 
@@ -3064,6 +3107,9 @@ This project has no secret named …A maintainer adds it in the secrets of the p
 Hub cannot move its branch …The repository has a branch called hub, and Git cannot have both. Rename it.
 
 A release that a restart of Hub leaves in the middle is picked up within two minutes, and what the server does goes on in the meantime.
+A release, in motion
+
+Interactive. The real screens, in motion: pause, step through them, or open them full screen.
 
 ---
 
@@ -3214,6 +3260,7 @@ Members on the page of a project: add, change a role, remove, leave. A project a
 Renaming, moving and deleting repositories and projects. Old addresses go on working for clones, links and the API.
 Personal data: a file with everything Hub knows about a person, and erasure from the security log.
 The pages of a project and of a repository have tabs.
+Fixed: a new access token, which is shown once, could stay above the edge of the screen on the page that made it. It comes into view, and so do a new deploy token and a link for somebody.
 
 Pull requests and branches
 
@@ -3278,7 +3325,8 @@ Direct packages. The names on a new list in the rules go around the mirror: Comp
 Docs
 
 Updates, Backups and Mirror and proxy have pages of their own, in the menu, instead of a section at the end of Production and Packages.
-Every screenshot and every video with the screens of Hub is made again, and there are new pictures: the updates, what a backup holds, and the restore of a repository.
+New pages for people, pull requests, security scans, notifications, deployments and the copy on GitHub, and the API with every request it answers.
+Every screenshot and every video with the screens of Hub is made again, with the new pages. The home page shows only what is built: the pictures of the design are gone from it.
 
 1.0.0 — 2026-12-28
 

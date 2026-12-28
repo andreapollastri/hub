@@ -168,7 +168,7 @@ In `.env`:
 
 Hub fetches archives only over HTTPS and only from public addresses. The address of an archive is written in the metadata of a package by its author: without that check, a package could make your server fetch something from its own network.
 
-## What is not built yet
+## What is not there
 
 - `npm login`, `npm unpublish`, `npm dist-tag` and `npm search` from the command line. Tokens are made in the browser, versions are removed from the page of the package.
 - A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.

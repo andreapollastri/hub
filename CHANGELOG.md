@@ -13,6 +13,7 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **[Renaming, moving and deleting](README.md#renaming-moving-deleting)** repositories and projects. Old addresses go on working for clones, links and the API.
 - **Personal data**: a file with everything Hub knows about a person, and erasure from the security log.
 - The pages of a project and of a repository have tabs.
+- Fixed: a new access token, which is shown once, could stay above the edge of the screen on the page that made it. It comes into view, and so do a new deploy token and a link for somebody.
 
 ### Pull requests and branches
 
@@ -77,7 +78,8 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 ### Docs
 
 - [Updates](docs/updates.md), [Backups](docs/backups.md) and [Mirror and proxy](docs/mirror.md) have pages of their own, in the menu, instead of a section at the end of *Production* and *Packages*.
-- Every screenshot and every video with the screens of Hub is made again, and there are new pictures: the updates, what a backup holds, and the restore of a repository.
+- New pages for people, pull requests, security scans, notifications, deployments and the copy on GitHub, and the [API](docs/api.md) with every request it answers.
+- Every screenshot and every video with the screens of Hub is made again, with the new pages. The home page shows only what is built: the pictures of the design are gone from it.
 
 ## 1.0.0 — 2026-12-28
 

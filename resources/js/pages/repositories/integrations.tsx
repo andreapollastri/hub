@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useInView } from '@/hooks/use-in-view';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, timeAgo, urls } from '@/lib/hub';
 import { type DeployTokenInfo, type MirrorInfo, type RepositoryPageProps, type WebhookEvent, type WebhookInfo } from '@/types/hub';
@@ -211,6 +212,7 @@ function Webhooks({ base, webhooks }: { base: string; webhooks: WebhookInfo[] })
 }
 
 function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployTokenInfo[]; created: string | null }) {
+    const box = useInView<HTMLDivElement>(created);
     const form = useForm<{ name: string; packages: boolean }>({ name: '', packages: true });
 
     const submit: FormEventHandler = (event) => {
@@ -236,7 +238,7 @@ function DeployTokens({ base, tokens, created }: { base: string; tokens: DeployT
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     {created && (
-                        <Alert>
+                        <Alert role="status" ref={box} className="scroll-m-8">
                             <AlertTitle>Copy the token now</AlertTitle>
                             <AlertDescription className="grid gap-3">
                                 <span>Only a hash is stored. If you lose the token, create a new one.</span>
