@@ -6,7 +6,7 @@ and commit both. It shares the look and the machinery of [checkin.web.ap.it](htt
 [studio.web.ap.it](https://studio.web.ap.it/), [hackly.web.ap.it](https://hackly.web.ap.it/) and the other sites of
 the family, in Hub's indigo. The generator was copied from `andreapollastri/checkin` and adapted.
 
-It lives beside the application, on `main`. The website hub.ap.it is another site: the `website/` folder.
+It lives beside the application, on `main`.
 
 | Source | What it is |
 | --- | --- |
