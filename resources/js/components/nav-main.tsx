@@ -17,6 +17,9 @@ export function NavMain({ items = [], label = 'Workspace' }: { items: NavItem[];
                             <Link href={item.url} prefetch>
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
+                                {item.alert && (
+                                    <span className="bg-destructive ml-auto size-2 shrink-0 rounded-full" role="img" aria-label={item.alert} />
+                                )}
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

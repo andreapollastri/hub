@@ -27,6 +27,8 @@ export const urls = {
     twoFactor: () => '/settings/two-factor',
     activity: () => '/settings/activity',
     updates: () => '/updates',
+    backups: () => '/backups',
+    backupDestination: (id: number) => `/backups/destinations/${id}`,
     docs: (page: string) => `https://hub.web.ap.it/docs/${page}/`,
 };
 

@@ -20,6 +20,8 @@ use App\Enums\ProjectRole;
 use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use App\Models\AuditEvent;
+use App\Models\BackupDestination;
+use App\Models\BackupRun;
 use App\Models\DeployToken;
 use App\Models\Package;
 use App\Models\PackageEvent;
@@ -28,6 +30,7 @@ use App\Models\PipelineRun;
 use App\Models\Project;
 use App\Models\Secret;
 use App\Models\User;
+use App\Services\Backups\RecoverySheet;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Packages\Policy;
@@ -505,6 +508,32 @@ foreach ([
         'subject' => $subject, 'door' => $door, 'ip' => $ip, 'agent' => $agent, 'created_at' => now()->subMinutes($ago),
     ]);
 }
+
+// ------------------------------------------------------------------ two places for the backups, and what happened there
+
+$bucket = BackupDestination::create(['name' => 'Backblaze', 'driver' => 's3', 'config' => [
+    'endpoint' => 'https://s3.eu-central-003.backblazeb2.com', 'region' => 'eu-central-003', 'bucket' => 'acme-hub', 'path' => '', 'key' => '003a1', 'secret' => 'a-secret-of-the-demo',
+]]);
+$nas = BackupDestination::create(['name' => 'Office NAS', 'driver' => 'sftp', 'config' => [
+    'host' => 'nas.example.com', 'port' => 22, 'username' => 'hub', 'auth' => 'key', 'password' => null, 'path' => 'backups/hub', 'host_key' => 'SHA256:demo',
+]]);
+$night = now()->startOfDay()->addHours(3)->addMinutes(17);
+$night = $night->isFuture() ? $night->subDay() : $night;
+foreach ([[$bucket, 34], [$nas, 12]] as [$destination, $seconds]) {
+    $destination->forceFill(['last_ok_at' => $night, 'tested_at' => $night->copy()->subDays(2), 'created_at' => now()->subDays(20)])->save();
+}
+foreach ([2, 1, 0] as $ago) {
+    foreach ([[$bucket, 34], [$nas, 12]] as [$destination, $seconds]) {
+        $at = $night->copy()->subDays($ago);
+        $run = ['status' => BackupRun::OK, 'snapshot' => $at->format('Ymd-His'), 'started_at' => $at, 'done' => 12, 'total' => 12];
+        $destination->runs()->create($run + ['kind' => BackupRun::BACKUP, 'size' => 418_300_000 - $ago * 2_100_000, 'uploaded' => [6_400_000, 2_800_000, 11_900_000][$ago], 'finished_at' => $at->copy()->addSeconds($seconds)]);
+
+        if ($ago === 2) {
+            $destination->runs()->create($run + ['kind' => BackupRun::TEST, 'message' => 'The database and acme-shop/shop-api came back whole.', 'finished_at' => $at->copy()->addSeconds(9)]);
+        }
+    }
+}
+app(RecoverySheet::class)->markSaved();
 
 (new Process(['rm', '-rf', $work]))->run();
 echo "Demo ready: sign in as andrea@example.com with the password \"password\".\n";

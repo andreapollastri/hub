@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\BackupDestination;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,6 +48,8 @@ class HandleInertiaRequests extends Middleware
             ],
             // The Clone dialog opens on the way that is ready for this person.
             'has_ssh_keys' => fn () => (bool) $request->user()?->sshKeys()->exists(),
+            // A mark beside Backups, for the administrators: a backup that fails is found out before it is needed.
+            'backups_in_trouble' => fn () => (bool) $request->user()?->isAdmin() && BackupDestination::inTrouble()->exists(),
             // An access token that was just made: shown once, on the page it was asked from.
             'new_token' => fn () => $request->hasSession() ? $request->session()->get('new_token') : null,
         ]);

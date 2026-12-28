@@ -64,7 +64,13 @@ class HubAdmin
 
         $pid = $state['pid'] ?? null;
 
-        return is_int($pid) ? is_dir('/proc/'.$pid) : self::time($state['started_at'] ?? null) > time() - 120;
+        return is_int($pid) ? self::processExists($pid) : self::time($state['started_at'] ?? null) > time() - 120;
+    }
+
+    public static function processExists(?int $pid): bool
+    {
+        // Without /proc (a computer that is not Linux) nobody can tell: believe it
+        return $pid !== null && (! is_dir('/proc/self') || is_dir('/proc/'.$pid));
     }
 
     public static function time(mixed $date): ?int

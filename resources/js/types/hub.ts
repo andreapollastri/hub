@@ -316,3 +316,54 @@ export interface UpdatesInfo {
     message: string | null;
     last: { status: 'ok' | 'up-to-date' | 'failed'; message: string | null; finished_at: number | null; automatic: boolean; log: string[] } | null;
 }
+
+/** Where backups are sent. What signs Hub in there never comes to the browser. */
+export interface BackupDestinationInfo {
+    id: number;
+    name: string;
+    driver: 's3' | 'sftp';
+    place: string;
+    config: Record<string, string | number | null>;
+    enabled: boolean;
+    last_ok_at: number | null;
+    tested_at: number | null;
+    failing_since: number | null;
+    late: boolean;
+}
+
+export interface BackupRunInfo {
+    id: number;
+    kind: 'backup' | 'test' | 'restore';
+    status: 'queued' | 'running' | 'ok' | 'warning' | 'failed';
+    destination: string | null;
+    destination_id: number;
+    snapshot: string | null;
+    message: string | null;
+    done: number;
+    total: number;
+    size: number;
+    uploaded: number;
+    user: string | null;
+    at: number | null;
+    seconds: number | null;
+}
+
+export interface BackupSnapshot {
+    name: string;
+    size: number;
+    problems: string[];
+    packages: number;
+    archive: string;
+    repositories: BackedUpRepository[];
+}
+
+export interface BackedUpRepository {
+    key: string;
+    name: string;
+    project_id: number | null;
+    branches: number;
+    size: number;
+    path: string;
+    saved_at: string;
+    here: string | null;
+}

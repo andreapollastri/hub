@@ -168,6 +168,16 @@ async function session(colorScheme) {
   await go('/packages/rules');
   await snap('package-rules');
 
+  // For administrators, who type their password again.
+  await go('/backups');
+  if (page.url().includes('confirm')) {
+    await page.fill('#password', 'password');
+    await page.click('button[type=submit]');
+    await page.waitForURL('**/backups');
+  }
+  await page.getByText('History').waitFor();
+  await snap('backups');
+
   await go('/settings/tokens');
   await snap('tokens');
   if (want('token-new')) {
@@ -199,7 +209,7 @@ async function session(colorScheme) {
   const page = await context.newPage();
   if (hljs) await page.route('**/highlight.min.js', async route => route.fulfill({ contentType: 'text/javascript', body: await readFile(hljs, 'utf8') }));
   for (const [name, view] of [['preview-pull-request', 'pull-request'], ['preview-pipeline', 'pipeline-run'], ['preview-deployments', 'deployments'], ['preview-servers', 'servers'],
-    ['preview-security', 'security'], ['preview-github-sync', 'github-sync'], ['preview-audit', 'audit'], ['preview-backups', 'backups'],
+    ['preview-security', 'security'], ['preview-github-sync', 'github-sync'], ['preview-audit', 'audit'],
     ['preview-secrets', 'secrets'], ['preview-webhooks', 'webhooks'], ['preview-api', 'api']]) {
     if (!want(name)) continue;
     await page.goto('file://' + join(root, 'prototype/index.html') + '#' + view, { waitUntil: 'load' });

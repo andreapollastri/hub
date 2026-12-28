@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# The updater of hub-admin, end to end, in a sandbox: a local Git repository stands in for GitHub, a
+# The updates, the backups and the restores of hub-admin, end to end, in a sandbox: a local Git repository stands in for GitHub, a
 # directory stands in for /, and the commands that belong to a server (runuser, systemctl, nginx,
 # composer, npm, curl…) are stubs that write down what they were asked. Git, PHP and bash are real.
 #
-#   bash tests/installer/hub-admin-update.test.sh       (also run by  php artisan test)
+#   bash tests/installer/hub-admin.test.sh       (also run by  php artisan test)
 #
 set -euo pipefail
 
@@ -89,6 +89,15 @@ match ($argv[1]) {
     'migrate' => file_put_contents("$box/var/lib/hub/database.sqlite", "migrated by $build\n", FILE_APPEND),
     default => null,
 };
+// a backup that comes from somewhere else
+if ($argv[1] === 'hub:backup-fetch' && ! in_array('--look', $argv, true)) {
+    is_file("$box/download-fails") && exit(1);
+    file_put_contents("$argv[2]/database.sqlite", "from far away\n");
+    file_put_contents("$argv[2]/env", "APP_KEY=base64:old=\nMAIL_FROM_NAME=\"Hub & Co\"\n");
+    touch("$argv[2]/packages-are-partial");
+    mkdir("$argv[2]/repositories/theirs", 0777, true);
+    mkdir("$argv[2]/packages/npm/private", 0777, true);
+}
 if ($argv[1] === 'migrate' && is_file(__DIR__.'/kill-me')) {
     posix_kill(posix_getppid(), SIGKILL);
     exec('kill -KILL $(cat '.escapeshellarg("$box/pid").')');
@@ -278,4 +287,56 @@ if hub_admin update channel nightly; then fail "an unknown channel"; fi
 if hub_admin update --frce; then fail "an unknown option"; fi
 ok "the page starts one update at a time"
 
-printf '\033[32mThe updater does what it says.\033[0m\n'
+# ----------------------------------------------------------------- backups ---
+
+: >"$BOX/calls.log"
+rm -f "$BOX"/var/backups/hub/*
+hub_admin backup --nightly || fail "the backup of the night"
+ls "$BOX"/var/backups/hub/hub-*.tar.gz >/dev/null 2>&1 || fail "no archive was made"
+called 'artisan hub:backup --night' || fail "nothing was sent elsewhere"
+grep -q 'hub-admin backup --nightly ' "$BOX/etc/cron.d/hub" || fail "the nightly backup is not in cron"
+ok "the night makes an archive here and sends a backup elsewhere"
+
+hub_admin backup start || fail "the backup of the page"
+called 'systemd-run .*hub-admin backup queued' || fail "start did not start a unit of its own"
+grep -q '/usr/local/bin/hub-admin backup start' "$BOX/etc/sudoers.d/hub-web" || fail "the page cannot ask for a backup"
+hub_admin backup queued || fail "what the page asked for"
+called 'artisan hub:backup --queued' || fail "the queue was left alone"
+if ( flock 9; HUB_ADMIN_SANDBOX=$BOX bash "$BOX/usr/local/bin/hub-admin" backup offsite >"$BOX/output" 2>&1 ) 9>"$BOX/run/hub-admin.lock"; then fail "a backup ran beside an update"; fi
+if hub_admin backup offsit; then fail "an unknown kind of backup"; fi
+ok "the page asks for a backup, and none runs beside an update"
+
+mkdir -p "$DATA/repositories/ours" "$DATA/packages/npm/mirrored"
+echo '{}' >"$BOX/sheet.json"
+data=$(cat "$DATA/database.sqlite")
+left() { [ -z "$(find "$DATA" -name '.restore*')" ] || fail "something of the restore was left behind"; }
+if hub_admin restore offsite "$BOX/sheet.json"; then fail "a restore that nobody confirmed"; fi
+same "$(cat "$DATA/database.sqlite")" "$data" "the database"
+left
+touch "$BOX/download-fails"
+if hub_admin restore offsite "$BOX/sheet.json" --yes; then fail "a restore without its files"; fi
+rm "$BOX/download-fails"
+same "$(cat "$DATA/database.sqlite")" "$data" "the database"
+whole 3.0.0
+left
+: >"$BOX/calls.log"
+hub_admin restore offsite "$BOX/sheet.json" --snapshot 20261228-031700 --yes || fail "the restore from elsewhere"
+called 'artisan hub:backup-fetch .*/data --snapshot=20261228-031700 --sheet=.*sheet.json --look' || fail "the options were lost"
+whole 3.0.0
+same "$(head -n 1 "$DATA/database.sqlite")" "from far away" "the database"
+if [ ! -d "$DATA/repositories/theirs" ] || [ -d "$DATA/repositories/ours" ]; then fail "the repositories are not the ones of the backup"; fi
+if [ ! -d "$DATA/packages/npm/private" ] || [ ! -d "$DATA/packages/npm/mirrored" ]; then fail "the packages"; fi
+grep -qx 'APP_KEY=base64:old=' "$APP/.env" && grep -qx 'MAIL_FROM_NAME="Hub & Co"' "$APP/.env" && grep -q '^HUB_PACKAGES_PATH=' "$APP/.env" || fail "the settings: $(cat "$APP/.env")"
+grep -q '^APP_KEY=base64:x$' "$BOX/var/backups/hub/env-before-restore" || fail "the settings of before were lost"
+same "$(grep -E '^artisan (down|migrate|optimize|up)' "$BOX/calls.log" | cut -d' ' -f2 | tr '\n' ' ')" "down migrate optimize up " "the order"
+left
+ok "a restore from elsewhere puts back the data and the key, and keeps what the server had aside"
+
+archive=$(ls "$BOX"/var/backups/hub/hub-*.tar.gz | tail -n 1)
+hub_admin restore "$archive" --yes || fail "the restore of an archive"
+same "$(head -n 1 "$DATA/database.sqlite")" "$(printf '%s' "$data" | head -n 1)" "the database"
+if [ ! -d "$DATA/repositories/ours" ] || [ ! -d "$DATA/packages/npm/mirrored" ]; then fail "the archive did not come back"; fi
+left
+ok "and an archive of this server puts all of that back"
+
+printf '\033[32mhub-admin does what it says.\033[0m\n'

@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowUpCircle, FolderGit2, Package } from 'lucide-react';
+import { Archive, ArrowUpCircle, FolderGit2, Package } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -20,7 +20,13 @@ const mainNavItems: NavItem[] = [
 ];
 
 /** What belongs to the whole server: administrators only. */
-const serverNavItems: NavItem[] = [
+const serverNavItems = (backupsInTrouble: boolean): NavItem[] => [
+    {
+        title: 'Backups',
+        url: '/backups',
+        icon: Archive,
+        alert: backupsInTrouble ? 'The backups need a look' : undefined,
+    },
     {
         title: 'Updates',
         url: '/updates',
@@ -29,7 +35,7 @@ const serverNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, backups_in_trouble } = usePage<SharedData>().props;
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -47,7 +53,7 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
-                {auth.user?.is_admin && <NavMain label="Server" items={serverNavItems} />}
+                {auth.user?.is_admin && <NavMain label="Server" items={serverNavItems(backups_in_trouble)} />}
             </SidebarContent>
 
             <SidebarFooter>

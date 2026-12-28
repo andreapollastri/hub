@@ -454,7 +454,7 @@ fi
 note "Next: sign in, then create a project and a repository. The Clone button of the repository shows"
 note "how to sign in from Git, with an SSH key or with an access token, step by step."
 note "Look after it with  hub-admin:  update · backup · restore · user · password · certificate · ssh · status · uninstall"
-note "Backups are made every night in /var/backups/hub. Copy them off this server: Hub does not yet."
+note "Backups are made every night in /var/backups/hub. For copies off this server, add S3 or SFTP on the Backups page."
 note "Pipelines are off: they run the code of your repositories, in Docker.  sudo hub-admin pipelines enable  turns them on."
 note "Mail (password resets) is off: set MAIL_* in $ENV_FILE, then  hub-admin artisan optimize"
 printf '\n'

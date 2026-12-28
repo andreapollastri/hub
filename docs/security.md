@@ -142,13 +142,25 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | Name and email address in commits | The repositories | For as long as the history exists |
 | Who started a pipeline, and the author of its commit | The database | The repository is deleted |
 
+With a [backup to another place](production.md#to-s3-or-sftp), an encrypted copy of all this is there too, for as long as backups are kept: a year, unless you change it. The provider of the bucket is then a processor you chose.
+
 A person deletes their own account under **Settings › Profile**. Their memberships, tokens and keys go with it. Their commits stay as they are, as in every Git history, and so do their lines in the security log, with their name, until they are old enough: that is what a log is for. Choose the days with that in mind.
 
 Exports for access requests and erasure are on the [roadmap](roadmap.md). They do not exist yet.
 
 ## Updates
 
-An administrator can start an update of Hub from the browser, and an update runs as root. The web server can ask root for seven commands and no other, and root takes what it installs from its own copy of the repository of Hub: [what the page can ask of the server](production.md#what-the-page-can-ask-of-the-server). The page asks for the password again, and every update started there and every change of its settings is in the security log. What you trust is the repository of Hub on GitHub: turn automatic updates off if you want to read a release before it runs.
+An administrator can start an update of Hub from the browser, and an update runs as root. The web server can ask root for eight commands and no other, and root takes what it installs from its own copy of the repository of Hub: [what the page can ask of the server](production.md#what-the-page-can-ask-of-the-server). The page asks for the password again, and every update started there and every change of its settings is in the security log. What you trust is the repository of Hub on GitHub: turn automatic updates off if you want to read a release before it runs.
+
+## Backups to another place
+
+A [backup on S3 or SFTP](production.md#to-s3-or-sftp) is encrypted on this server, with AES-256, before it leaves. Its list is signed with the same key, so a zip that somebody changed, or swapped for another, is refused by a restore. Names and sizes can be read there, contents cannot.
+
+- **The recovery key** is made by Hub and never sent to a destination. It is in the database, encrypted with the `APP_KEY`, and in the recovery sheet an administrator downloads. Who has the sheet can read every backup: treat it like the server itself. Each download is in the security log.
+- **The backups page is for administrators**, asks for the password again, and never shows a password or a secret key that was saved. Each destination that is added, changed or removed, and each repository that is brought back, is in the security log.
+- **An SFTP server is recognised by its key**, as SSH does: if another one answers in its place, Hub sends it neither the password nor a file.
+- **Sessions, reset links and queued jobs are left out**, so nobody is signed in by a restore.
+- **Hub can delete what it wrote**, because it deletes old backups. Against somebody who takes over the whole server, turn on versioning or object lock in the bucket, or use an SFTP server that makes snapshots.
 
 ## Known gaps
 

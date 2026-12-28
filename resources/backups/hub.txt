@@ -1,0 +1,11 @@
+What :hub knew at the moment of the backup.
+
+  projects.json     the projects, who works on them with which role, their
+                    repositories, and the zip of each one
+  database.sqlite   the whole database of Hub: all of the above, the accounts,
+                    the tokens (as hashes), the secrets (encrypted), the logs
+  env.txt           the settings of the server. The APP_KEY in it is what the
+                    secrets in the database are encrypted with.
+
+"hub-admin restore offsite" puts all of it back. Keep these files as you keep
+a password.

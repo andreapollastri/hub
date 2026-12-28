@@ -132,6 +132,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Backups
+    |--------------------------------------------------------------------------
+    |
+    | Where they go is set on the Backups page. This is the directory where the
+    | zips are made and opened, one at a time: it needs room for twice the
+    | largest repository.
+    |
+    */
+
+    'backups' => [
+        'path' => env('HUB_BACKUPS_PATH', storage_path('app/backups')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Webhooks
     |--------------------------------------------------------------------------
     |

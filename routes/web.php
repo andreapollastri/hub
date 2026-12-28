@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\PackageController;
 use App\Http\Controllers\PackageRulesController;
@@ -35,6 +36,7 @@ Route::middleware(['auth'])->group(function () {
     // The server itself, for administrators.
     Route::middleware(RequireAdmin::class)->group(function () {
         Route::get('updates/status', [UpdateController::class, 'status'])->name('updates.status');
+        Route::get('backups/status', [BackupController::class, 'status'])->name('backups.status');
 
         Route::middleware('password.confirm')->group(function () {
             Route::get('updates', [UpdateController::class, 'index'])->name('updates.index');
@@ -42,6 +44,18 @@ Route::middleware(['auth'])->group(function () {
             Route::post('updates/check', [UpdateController::class, 'check'])->name('updates.check');
             Route::put('updates/channel', [UpdateController::class, 'channel'])->name('updates.channel');
             Route::put('updates/automatic', [UpdateController::class, 'automatic'])->name('updates.automatic');
+
+            Route::get('backups', [BackupController::class, 'index'])->name('backups.index');
+            Route::post('backups', [BackupController::class, 'start'])->name('backups.start');
+            Route::put('backups/settings', [BackupController::class, 'settings'])->name('backups.settings');
+            Route::get('backups/recovery-sheet', [BackupController::class, 'sheet'])->name('backups.sheet');
+            Route::post('backups/destinations', [BackupController::class, 'store'])->name('backups.store');
+            Route::get('backups/destinations/{destination}', [BackupController::class, 'show'])->name('backups.show');
+            Route::put('backups/destinations/{destination}', [BackupController::class, 'update'])->name('backups.update');
+            Route::delete('backups/destinations/{destination}', [BackupController::class, 'destroy'])->name('backups.destroy');
+            Route::put('backups/destinations/{destination}/enabled', [BackupController::class, 'pause'])->name('backups.pause');
+            Route::post('backups/destinations/{destination}/test', [BackupController::class, 'test'])->name('backups.test');
+            Route::post('backups/destinations/{destination}/restore', [BackupController::class, 'restore'])->name('backups.restore');
         });
     });
 

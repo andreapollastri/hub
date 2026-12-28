@@ -21,6 +21,7 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Cipi**: a server connected with a token deploys an application [on every push](cipi.md)
 - A [security log](security.md#the-security-log) of accounts, projects and code, for each person, each project and the server, with a retention period
 - **Updates** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
+- **[Backups](production.md#to-s3-or-sftp)** every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
 - **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`
 - **A mirror of Packagist and npm**, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
@@ -62,11 +63,9 @@ Secrets left in the code and risky patterns in your own repositories, found on e
 
 A mirror towards GitHub, to keep open-source projects there while working here. Webhooks for pipelines, access tokens limited to a project, and an API for everything the interface does.
 
-#### Backups and notifications
+#### Notifications
 
-Encrypted backups to S3 and SFTP. Notifications by email.
-
-![Design preview of the backups: where they go, how often, and the last ones made](img/shots/preview-backups-1080.webp)
+By email, about pipelines and what happens in a project. Today one is sent when a password is reset, and when the backups stop working.
 
 ## The design preview
 

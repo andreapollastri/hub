@@ -35,6 +35,7 @@ enum AuditAction: string
     case MemberAdded = 'member.added';
     case MemberRoleChanged = 'member.role_changed';
     case RepositoryCreated = 'repository.created';
+    case RepositoryRestored = 'repository.restored';
     case SecretSet = 'secret.set';
     case SecretDeleted = 'secret.deleted';
     case WebhookAdded = 'webhook.added';
@@ -49,6 +50,9 @@ enum AuditAction: string
     case Fetched = 'code.fetched';
     case Downloaded = 'code.downloaded';
 
+    case BackupStarted = 'server.backup_started';
+    case BackupsChanged = 'server.backups_changed';
+    case RecoverySheetRead = 'server.recovery_sheet_read';
     case UpdateStarted = 'server.update_started';
     case UpdatesChanged = 'server.updates_changed';
 
@@ -81,6 +85,7 @@ enum AuditAction: string
             self::MemberAdded => 'Member added',
             self::MemberRoleChanged => 'Role changed',
             self::RepositoryCreated => 'Repository created',
+            self::RepositoryRestored => 'Repository restored from a backup',
             self::SecretSet => 'Secret set',
             self::SecretDeleted => 'Secret deleted',
             self::WebhookAdded => 'Webhook added',
@@ -94,6 +99,9 @@ enum AuditAction: string
             self::ForcePushed => 'Force-pushed or deleted',
             self::Fetched => 'Cloned or fetched',
             self::Downloaded => 'Downloaded as a ZIP',
+            self::BackupStarted => 'Backup started',
+            self::BackupsChanged => 'Backups changed',
+            self::RecoverySheetRead => 'Recovery sheet downloaded',
             self::UpdateStarted => 'Update of Hub started',
             self::UpdatesChanged => 'Updates of Hub changed',
         };
@@ -103,7 +111,7 @@ enum AuditAction: string
     public function isWarning(): bool
     {
         return in_array($this, [
-            self::SignInFailed, self::SignInBlocked, self::TwoFactorDisabled, self::RecoveryCodeUsed, self::PasswordReset, self::ForcePushed,
+            self::SignInFailed, self::SignInBlocked, self::TwoFactorDisabled, self::RecoveryCodeUsed, self::PasswordReset, self::ForcePushed, self::RecoverySheetRead,
         ], true);
     }
 

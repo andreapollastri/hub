@@ -26,13 +26,14 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
 | **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
+| **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/production.md#to-s3-or-sftp) |
 | **Cipi** | A server connected with a token deploys on every push. | [Deploying with Cipi](docs/cipi.md) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
 ### What is not built yet
 
-Pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, protected branches, backups to another place and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+Pull requests, releases decided by Hub, security scans of your own code on every push, GitHub sync, protected branches and notifications are planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
 
 ## How it works
 
@@ -89,7 +90,7 @@ On a fresh Ubuntu server, as root. It asks four things and shows them back befor
 3. **The first account**: a name and an e-mail. The password is generated and shown to you before the installation starts and again at the end; type your own if you prefer.
 4. **Who can register**: closed unless you say yes. Closed, you make the accounts with `hub-admin user`.
 
-Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in `/opt/hub`, the database and the repositories are in `/var/lib/hub`, and a backup of both is made every night in `/var/backups/hub`.
+Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in `/opt/hub`, the database and the repositories are in `/var/lib/hub`, and a backup of both is made every night in `/var/backups/hub`. Add a bucket or an SFTP server under **Backups** and an [encrypted copy](docs/production.md#to-s3-or-sftp) leaves the server too.
 
 If Let's Encrypt gives no certificate, because the domain does not point to the server yet, the installation still completes, but Hub answers nobody: a password or a token must not travel over plain HTTP. Fix the DNS and run `sudo hub-admin certificate`.
 
@@ -109,7 +110,9 @@ The installer leaves a command to look after Hub, `hub-admin`:
 | `sudo hub-admin update channel beta` | Follows the main branch instead of the releases (`stable`) |
 | `sudo hub-admin update auto off` | No update by itself every night (`on`) |
 | `sudo hub-admin backup` | The database and the repositories, in one archive in `/var/backups/hub` |
+| `sudo hub-admin backup offsite` | The same, encrypted, to the S3 and SFTP destinations of the Backups page |
 | `sudo hub-admin restore FILE` | Puts back the database and the repositories of a backup |
+| `sudo hub-admin restore offsite` | Puts back everything from S3 or SFTP, on a new server too |
 | `sudo hub-admin user` | Creates an account |
 | `sudo hub-admin password EMAIL` | Sets a new password and signs the account out everywhere |
 | `sudo hub-admin reset-two-factor EMAIL` | Lets in somebody who lost their phone and their recovery codes |
@@ -313,6 +316,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
 | `HUB_REQUIRE_TWO_FACTOR` | `false` | Whether every account needs a second factor or a passkey: [Security](docs/security.md#for-everybody) |
+| `HUB_BACKUPS_PATH` | `storage/app/backups` | Where the zips of the [backups](docs/production.md#to-s3-or-sftp) are made and opened, one at a time. It needs room for twice the largest repository. |
 | `HUB_AUDIT_DAYS` | `365` | How many days the lines of the [security log](docs/security.md#the-security-log) are kept. `0` keeps them forever |
 | `HUB_SSH` | `false` | Whether Hub answers [over SSH](docs/git.md#over-ssh). `hub-admin ssh enable` sets it, with what the server needs |
 | `HUB_SSH_HOST`, `HUB_SSH_PORT`, `HUB_SSH_USER` | the host of `APP_URL`, `22`, `git` | What the SSH addresses are made of |
@@ -342,7 +346,7 @@ Pipelines are tested by running them: small `.hub.yml` files, with their steps a
 HUB_TEST_DOCKER=1 php artisan test --group=docker
 ```
 
-The updater of a server is tested by `tests/installer/hub-admin-update.test.sh`, which `php artisan test` runs too: `hub-admin` itself, in a directory that stands in for the server, against a repository with real releases, with updates that break at every step.
+The command that looks after a server is tested by `tests/installer/hub-admin.test.sh`, which `php artisan test` runs too: `hub-admin` itself, in a directory that stands in for the server, against a repository with real releases, with updates that break at every step, backups and restores.
 
 The package registry is tested against a public registry that exists only in the tests: every request Hub would send to Packagist, GitHub or npm is answered by the test, with real zip and tar archives made on the spot, and the test fails if Hub asks for anything else. The scanner is tested with archives that hold what it must find, and what it must not mistake for it.
 
@@ -375,6 +379,7 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Packages/Policy.php`, `PolicyEngine.php` | The rules of the registry, and how they decide about a version |
 | `app/Services/Packages/Scan/` | The scanner: how an archive is read, and `Rules.php` with everything it looks for |
 | `app/Services/Packages/Composer/`, `Npm/` | Private packages: from a repository for Composer, from `npm publish` for npm |
+| `app/Services/Backups/` | The backups to S3 and SFTP: what goes in a zip, what is kept, and how it comes back |
 | `installer/hub-admin`, `app/Services/Server/` | What looks after a server: updates, backups, certificate; and how the web pages ask for them |
 | `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |

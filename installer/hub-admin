@@ -10,7 +10,11 @@
 #   hub-admin update auto on|off the update of every night
 #   hub-admin update status      the last check and the last update, as JSON
 #   hub-admin backup [--quiet]   the database, the repositories and the packages, in one archive in /var/backups/hub
+#   hub-admin backup offsite     the same, encrypted, to the S3 and SFTP destinations of the Backups page
+#   hub-admin backup test        open the last of those as a restore would, without changing anything
 #   hub-admin restore FILE       put back the database, the repositories and the packages of a backup (asks first; --yes)
+#   hub-admin restore offsite [SHEET]  the same from S3 or SFTP; on a new server, with the recovery sheet of the old one
+#                                (--snapshot 20261228-031700, --destination NAME, --yes)
 #   hub-admin user               create an account (asks for name, e-mail and password)
 #   hub-admin password EMAIL     set a new password for an account, and sign it out everywhere
 #   hub-admin reset-two-factor EMAIL  let in somebody who lost their phone and their recovery codes
@@ -79,6 +83,7 @@ NIGHTLY="04:23"
 PHASE=""
 RUNLOG=""
 LAST_ERROR=""
+RESTORING=""
 
 # While an update runs, what is said here is also kept for the Updates page
 keep() { if [ -n "$RUNLOG" ]; then printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$*" >>"$RUNLOG"; fi; }
@@ -131,8 +136,9 @@ ensure_server() {
 
     cat >"$ROOT/etc/cron.d/hub" <<CRON
 # Managed by Hub: hub-admin writes this file again on every update.
-# Hub: a backup of the database, the repositories and the packages every night (kept in $BACKUP_DIR)
-17 3 * * * root /usr/local/bin/hub-admin backup --quiet >>/var/log/hub-backup.log 2>&1
+# Hub: a backup of the database, the repositories and the packages every night (kept in $BACKUP_DIR),
+# then the one that goes to the destinations of the Backups page
+17 3 * * * root /usr/local/bin/hub-admin backup --nightly >>/var/log/hub-backup.log 2>&1
 # Hub: new releases, advisories and the malware list for the mirrored packages, every night
 41 2 * * * root /usr/local/bin/hub-admin artisan hub:packages-sync >>/var/log/hub-packages.log 2>&1
 # Hub: the newest build of its channel, every night. With automatic updates off it only looks
@@ -153,14 +159,15 @@ ROTATE
     chmod 644 "$ROOT/etc/logrotate.d/hub"
 
     if ! command -v visudo >/dev/null 2>&1; then
-        warn "sudo is not installed: the Updates page shows the updates but cannot start them (apt-get install sudo, then  hub-admin update --force)"
+        warn "sudo is not installed: the Updates and the Backups page can start nothing (apt-get install sudo, then  hub-admin update --force)"
         return 0
     fi
     tmp=$(mktemp)
     cat >"$tmp" <<'SUDO'
 # Managed by Hub: hub-admin writes this file again on every update.
-# What the Updates page may ask of root: these commands, word for word, and nothing else.
-hub ALL=(root) NOPASSWD: /usr/local/bin/hub-admin update check, \
+# What the Updates and the Backups page may ask of root: these commands, word for word, and nothing else.
+hub ALL=(root) NOPASSWD: /usr/local/bin/hub-admin backup start, \
+    /usr/local/bin/hub-admin update check, \
     /usr/local/bin/hub-admin update start, \
     /usr/local/bin/hub-admin update start --force, \
     /usr/local/bin/hub-admin update channel stable, \
@@ -171,7 +178,7 @@ SUDO
     if visudo -cqf "$tmp" >>"$LOG" 2>&1; then
         install -m 440 "$tmp" "$ROOT/etc/sudoers.d/hub-web"
     else
-        warn "the rules of sudo for the Updates page were not accepted: it shows the updates but cannot start them"
+        warn "the rules of sudo for the web pages were not accepted: the Updates and the Backups page can start nothing"
     fi
     rm -f "$tmp"
 }
@@ -200,10 +207,11 @@ confirm_no() { # confirm_no "Question" -> 0 yes; Enter alone, or no terminal, is
     [[ "$ans" =~ ^[Yy] ]]
 }
 
-# One update or restore at a time
+# One update, one restore or one backup to somewhere else at a time: the first two take the application
+# away from under the third
 lock() { # lock [SECONDS] — how long to wait for the one that is running
     exec 9>"$LOCK"
-    flock -w "${1:-0}" 9 || die "another hub-admin update or restore is running"
+    flock -w "${1:-0}" 9 || die "an update, a restore or a backup to another place is running: try again when it is done"
 }
 lock_free() { (flock -n 8) 8>"$LOCK"; }
 
@@ -212,6 +220,8 @@ on_exit() {
     trap - EXIT
     set +e
     [ "$code" -eq 0 ] && return 0
+    if [ -n "$RESTORING" ] && [ "$PHASE" != restore ]; then rm -rf "$RESTORING"; fi
+    rm -f "${RESTORING:-/nonexistent}/sheet.json"
     case "$PHASE" in
         check)
             finish_state failed "${LAST_ERROR:-The update stopped before it began.} Nothing was changed." ;;
@@ -287,6 +297,39 @@ report_health() {
 LAST_BACKUP=""
 
 cmd_backup() {
+    local result=0
+    case "${1:-}" in
+        --nightly)
+            # one of the two is better than none
+            make_archive --quiet || { result=1; warn "the backup in $BACKUP_DIR failed"; }
+            # an update that somebody started may be going
+            lock 7200
+            artisan hub:backup --night || result=1
+            return "$result" ;;
+        offsite)
+            lock
+            artisan hub:backup ;;
+        test)
+            lock
+            artisan hub:backup --test ;;
+        start)
+            # From the Backups page, which has written down what to do: in a unit of its own, because it can take
+            # hours. When a backup is running already it sees to this as well, or this one waits for its turn.
+            systemd-run --quiet --collect --no-block --unit "hub-backup-$(date +%s%N)" --description "Hub backup" \
+                "$SELF" backup queued || die "the backup could not be started (systemd-run)" ;;
+        queued)
+            exec >>"$ROOT/var/log/hub-backup.log" 2>&1
+            lock 21600
+            artisan hub:backup --queued ;;
+        ""|--quiet)
+            make_archive "$@" ;;
+        *)
+            die "usage: hub-admin backup [--quiet|offsite|test]" ;;
+    esac
+}
+
+# The database, the repositories and the packages in one archive, on this server
+make_archive() {
     local quiet=0 out
     if [ "${1:-}" = --quiet ]; then quiet=1; fi
     if [ ! -s "$DATA_DIR/database.sqlite" ]; then
@@ -317,15 +360,100 @@ cmd_backup() {
     [ "$quiet" = 1 ] || note "Backup written: $out ($(du -h "$out" | cut -f1))"
 }
 
+# Puts a backup that is unpacked in a directory in the place of what is there. The directory holds
+# database.sqlite, repositories/ and, not always, packages/ and env: the settings that come along.
+put_back() { # put_back DIRECTORY
+    local tmp=$1 line
+    chown -R hub:hub "$tmp"
+    chmod 640 "$tmp/database.sqlite"
+    make_archive
+
+    PHASE=restore
+    artisan down --render="errors::503" --retry=15 >>"$LOG" 2>&1 || true
+    rm -f "$DATA_DIR"/database.sqlite-journal "$DATA_DIR"/database.sqlite-wal "$DATA_DIR"/database.sqlite-shm
+    mv -f "$tmp/database.sqlite" "$DATA_DIR/database.sqlite"
+    if [ -e "$DATA_DIR/repositories" ]; then mv "$DATA_DIR/repositories" "$tmp/repositories.replaced"; fi
+    mv "$tmp/repositories" "$DATA_DIR/repositories"
+    chmod 750 "$DATA_DIR/repositories"
+    if [ -e "$tmp/packages-are-partial" ]; then
+        # only the private ones were saved: the mirrored ones that are here are as good as any
+        if [ -d "$tmp/packages" ]; then as_hub cp -a "$tmp/packages/." "$DATA_DIR/packages/"; fi
+    elif [ -d "$tmp/packages" ]; then
+        # a backup from before Hub had packages holds none: what is there stays
+        if [ -e "$DATA_DIR/packages" ]; then mv "$DATA_DIR/packages" "$tmp/packages.replaced"; fi
+        mv "$tmp/packages" "$DATA_DIR/packages"
+        chmod 750 "$DATA_DIR/packages"
+    fi
+    if [ -f "$tmp/env" ]; then
+        # among them the APP_KEY, which the secrets in the database are encrypted with
+        cp -p "$APP_DIR/.env" "$BACKUP_DIR/env-before-restore"
+        chown root:root "$BACKUP_DIR/env-before-restore"
+        chmod 600 "$BACKUP_DIR/env-before-restore"
+        while IFS= read -r line || [ -n "$line" ]; do set_env "${line%%=*}" "${line#*=}" </dev/null; done <"$tmp/env"
+    fi
+    # the backup may come from an older Hub
+    run artisan migrate --force
+    reload_settings
+    run artisan up
+    PHASE=""
+    rm -rf "$tmp"
+    note "✓ restored. What was there before is in $LAST_BACKUP"
+    report_health
+}
+
+# From S3 or SFTP. On the server that made the backup Hub knows where to look; on a new one the recovery
+# sheet says it.
+restore_offsite() {
+    local sheet="" a tmp args=()
+    while [ $# -gt 0 ]; do
+        a=$1; shift
+        case "$a" in
+            --yes|-y)                 HUB_ASSUME_YES=1 ;;
+            --snapshot|--destination) [ $# -gt 0 ] || die "$a needs a value"; args+=("$a=$1"); shift ;;
+            --snapshot=*|--destination=*) args+=("$a") ;;
+            -*)                       die "usage: hub-admin restore offsite [SHEET] [--snapshot NAME] [--destination NAME] [--yes]" ;;
+            *)                        sheet=$a ;;
+        esac
+    done
+    [ -z "$sheet" ] || [ -f "$sheet" ] || die "$sheet is not there: copy the recovery sheet to this server first"
+
+    lock
+    log_header "restore offsite"
+    rm -rf "$DATA_DIR"/.restore.*
+    tmp=$(mktemp -d "$DATA_DIR/.restore.XXXXXX")
+    # with the keys of everything in it: gone whatever happens
+    RESTORING=$tmp
+    if [ -n "$sheet" ]; then install -m 400 -o hub -g hub "$sheet" "$tmp/sheet.json"; args+=("--sheet=$tmp/sheet.json"); fi
+    chown hub:hub "$tmp"
+
+    say "Restore from S3 or SFTP"
+    artisan hub:backup-fetch "$tmp/data" "${args[@]}" --look || die "nothing was changed"
+    note "The database, every repository and every private package are replaced by the ones of this backup, and"
+    note "everybody signs in again. What is there now is backed up first, in $BACKUP_DIR."
+    confirm_no "Restore?" || die "nothing was changed"
+
+    say "Download"
+    as_hub mkdir -m 700 "$tmp/data"
+    artisan hub:backup-fetch "$tmp/data" "${args[@]}" || die "nothing was changed"
+    [ -s "$tmp/data/database.sqlite" ] && [ -d "$tmp/data/repositories" ] || die "the download is not whole: nothing was changed"
+
+    say "Restore"
+    put_back "$tmp/data"
+    rm -rf "$tmp"
+    RESTORING=""
+    [ -z "$sheet" ] || note "The recovery sheet opens every backup: delete it from this server now ($sheet)."
+}
+
 cmd_restore() {
     local file="" tmp a
+    if [ "${1:-}" = offsite ]; then shift; restore_offsite "$@"; return; fi
     for a in "$@"; do
         case "$a" in
             --yes|-y) HUB_ASSUME_YES=1 ;;
             *)        file=$a ;;
         esac
     done
-    [ -n "$file" ] && [ -f "$file" ] || die "usage: hub-admin restore $BACKUP_DIR/hub-DATE-TIME.tar.gz [--yes]"
+    [ -n "$file" ] && [ -f "$file" ] || die "usage: hub-admin restore $BACKUP_DIR/hub-DATE-TIME.tar.gz [--yes], or  hub-admin restore offsite"
     file=$(readlink -f "$file")
     tar -tzf "$file" database.sqlite >/dev/null 2>&1 || die "$file is not a backup of Hub"
 
@@ -343,31 +471,7 @@ cmd_restore() {
     tar -xzf "$file" -C "$tmp" --no-same-owner
     [ -s "$tmp/database.sqlite" ] || die "$file holds no database"
     mkdir -p "$tmp/repositories"
-    chown -R hub:hub "$tmp"
-    chmod 640 "$tmp/database.sqlite"
-    cmd_backup
-
-    PHASE=restore
-    artisan down --render="errors::503" --retry=15 >>"$LOG" 2>&1 || true
-    rm -f "$DATA_DIR"/database.sqlite-journal "$DATA_DIR"/database.sqlite-wal "$DATA_DIR"/database.sqlite-shm
-    mv -f "$tmp/database.sqlite" "$DATA_DIR/database.sqlite"
-    if [ -e "$DATA_DIR/repositories" ]; then mv "$DATA_DIR/repositories" "$tmp/repositories.replaced"; fi
-    mv "$tmp/repositories" "$DATA_DIR/repositories"
-    chmod 750 "$DATA_DIR/repositories"
-    # a backup from before Hub had packages holds none: what is there stays
-    if [ -d "$tmp/packages" ]; then
-        if [ -e "$DATA_DIR/packages" ]; then mv "$DATA_DIR/packages" "$tmp/packages.replaced"; fi
-        mv "$tmp/packages" "$DATA_DIR/packages"
-        chmod 750 "$DATA_DIR/packages"
-    fi
-    # the backup may come from an older Hub
-    run artisan migrate --force
-    run artisan optimize
-    run artisan up
-    PHASE=""
-    rm -rf "$tmp"
-    note "✓ restored. What was there before is in $LAST_BACKUP"
-    report_health
+    put_back "$tmp"
 }
 
 # --------------------------------------------------------------- configure ---
@@ -860,7 +964,7 @@ cmd_update() {
             if [ -s "$STATE" ]; then cat "$STATE"; else echo '{}'; fi ;;
         channel)
             [[ "${2:-}" =~ ^(stable|beta)$ ]] || die "usage: hub-admin update channel stable|beta"
-            lock_free || die "an update is running"
+            lock_free || die "an update or a backup is running: try again when it is done"
             UPDATE_CHANNEL=$2
             set_conf UPDATE_CHANNEL "$2"
             state_set channel="$2"
@@ -876,7 +980,7 @@ cmd_update() {
         start)
             # From the Updates page: in a unit of its own, because the update reloads the PHP-FPM that asked for it
             [[ "${2:-}" =~ ^(--force)?$ ]] || die "usage: hub-admin update start [--force]"
-            lock_free || die "an update is running"
+            lock_free || die "an update or a backup is running: try again when it is done"
             state_set status=running message="The update is starting" pid:=null started_at="$(now)" finished_at:=null automatic:=false log:=[]
             systemd-run --quiet --collect --no-block --unit "hub-update-$(date +%s)" --description "Hub update" \
                 "$SELF" update ${2:+"$2"} || { finish_state failed "The update could not be started (systemd-run)."; exit 1; } ;;
@@ -937,6 +1041,7 @@ cmd_status() {
     else
         printf '%-14s %s\n' "Backups" "none yet: one is made every night, or now with  hub-admin backup"
     fi
+    printf '%-14s %s\n' "Elsewhere" "$(artisan hub:backup --status 2>/dev/null || echo 'unknown')"
 }
 
 # --------------------------------------------------------------------- ssh ---
