@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\User;
+use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
+use App\Support\TokenAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,17 +66,7 @@ class GitHttpController extends Controller
      */
     private function authenticate(Request $request): ?User
     {
-        $token = AccessToken::findUsable((string) ($request->getPassword() ?: $request->getUser()));
-
-        if ($token === null) {
-            return null;
-        }
-
-        if ($token->last_used_at === null || $token->last_used_at->lt(now()->subMinute())) {
-            $token->forceFill(['last_used_at' => now()])->save();
-        }
-
-        return $token->user;
+        return TokenAuth::user($request);
     }
 
     private function backend(Request $request, Repository $repository, User $user, string $suffix, bool $pushed): Response
@@ -161,6 +152,9 @@ class GitHttpController extends Controller
             if ($pushed) {
                 $head = $repository->git()->ensureHead();
                 $repository->forceFill(['pushed_at' => now(), 'default_branch' => $head ?? $repository->default_branch])->save();
+
+                // A repository that is published as a Composer package gets its new tags and branches as versions.
+                rescue(fn () => app(ComposerPackages::class)->pushed($repository));
 
                 if ($before !== null) {
                     // The push is done and answered: a pipeline that cannot start must not turn it into an error.

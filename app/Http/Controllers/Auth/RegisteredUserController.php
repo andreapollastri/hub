@@ -47,6 +47,11 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // Somebody has to be able to change what belongs to the whole server: the first account can.
+        if (User::where('is_admin', true)->doesntExist()) {
+            $user->forceFill(['is_admin' => true])->save();
+        }
+
         event(new Registered($user));
 
         Auth::login($user);

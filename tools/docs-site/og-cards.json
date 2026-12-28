@@ -78,6 +78,12 @@
         "path": "/docs/pipelines/"
     },
     {
+        "slug": "packages",
+        "title": "Packages",
+        "kicker": "Docs · Using Hub",
+        "path": "/docs/packages/"
+    },
+    {
         "slug": "configuration",
         "title": "Configuration",
         "kicker": "Docs · Run",
