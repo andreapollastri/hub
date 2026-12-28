@@ -1,0 +1,191 @@
+
+<!-- ============ PACKAGES ============ -->
+<section class="view" id="v-packages" data-nav="packages" data-crumbs="Packages">
+<div class="page-h">
+<div><h1>Packages</h1><p>A private Composer registry for your organisation, plus a mirror of the public packages you depend on.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-package">{i:plus}Add package</button></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Use the registry</h2><div class="card-d">Run once per project or machine. Pipelines and Cipi servers are set up automatically.</div></div><button class="btn btn-outline btn-sm" data-copy-from="#pk-setup">{i:copy}Copy</button></div>
+<div class="card-c"><pre class="code" id="pk-setup" data-lang="bash">composer config repositories.hub composer https://hub.acme.dev/packages
+composer config --auth http-basic.hub.acme.dev token YOUR_ACCESS_TOKEN
+composer require acme/shop-sdk</pre></div>
+</div>
+<div data-tabs>
+<div class="tabs-list" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="private">Private packages <span class="badge b-secondary">12</span></button>
+<button class="tab" role="tab" aria-selected="false" data-tab="mirror">Mirrored</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="access">Access</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="policy">Policy</button>
+</div>
+<div class="tab-panel" data-panel="private">
+<div class="grid g21">
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Package</th><th>Latest</th><th>Source</th><th class="r">Installs, 30 days</th><th>Used by</th><th>Security</th></tr></thead>
+<tbody>
+<tr><td class="mono fw">acme/shop-sdk</td><td><span class="badge b-outline">2.4.1</span></td><td>Shop Platform / shop-sdk</td><td class="r num">1,204</td><td>4 projects</td><td><span class="badge b-ok">Clean</span></td></tr>
+<tr><td class="mono fw">acme/shop-contracts</td><td><span class="badge b-outline">1.9.0</span></td><td>Shop Platform / shop-api</td><td class="r num">986</td><td>3 projects</td><td><span class="badge b-ok">Clean</span></td></tr>
+<tr><td class="mono fw">acme/laravel-audit</td><td><span class="badge b-outline">3.2.0</span></td><td>Internal Tools / audit</td><td class="r num">1,311</td><td>5 projects</td><td><span class="badge b-warn">1 medium</span></td></tr>
+<tr><td class="mono fw">acme/billing-client</td><td><span class="badge b-outline">0.14.2</span></td><td>Billing Service / client</td><td class="r num">612</td><td>2 projects</td><td><span class="badge b-ok">Clean</span></td></tr>
+<tr><td class="mono fw">acme/ui-kit</td><td><span class="badge b-outline">5.0.0-beta.2</span></td><td>Shop Platform / shop-admin</td><td class="r num">197</td><td>1 project</td><td><span class="badge b-ok">Clean</span></td></tr>
+</tbody></table></div></div></div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t mono">acme/shop-sdk</h2><div class="card-d">PHP client for the Shop API · MIT</div></div><a class="btn btn-ghost btn-sm" href="#project-code">Source</a></div>
+<div class="card-c col" style="gap:1rem">
+<pre class="code" data-lang="bash">composer require acme/shop-sdk:^2.4</pre>
+<div class="list">
+<div><span class="grow mono">2.4.1</span><span class="badge b-ok">Latest</span><span class="muted xs">2 h ago</span></div>
+<div><span class="grow mono">2.4.0</span><span class="muted xs">3 weeks ago</span></div>
+<div><span class="grow mono">2.3.2</span><span class="muted xs">2 months ago</span></div>
+<div><span class="grow mono">dev-main</span><span class="muted xs">1 h ago</span></div>
+</div>
+<p class="xs muted">Tags that match <span class="mono">v*</span> are published once the pipeline passes.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="tab-panel" data-panel="mirror" hidden>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Mirror of packagist.org</h2><div class="card-d">Installs keep working when upstream is slow or down, and new releases wait before they reach your projects</div></div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Package</th><th class="r">Cached versions</th><th>Last synced</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="mono">laravel/framework</td><td class="r num">14</td><td class="muted">6 min ago</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr><td class="mono">pestphp/pest</td><td class="r num">9</td><td class="muted">1 h ago</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr><td class="mono">symfony/console</td><td class="r num">11</td><td class="muted">1 h ago</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr><td class="mono">example/new-http-kit 1.0.0</td><td class="r num">0</td><td class="muted">2 h ago</td><td><span class="badge b-warn">Held: released 1 day ago</span></td></tr>
+<tr><td class="mono">example/pdf-renderer 2.1.0</td><td class="r num">3</td><td class="muted">2 h ago</td><td><span class="badge b-err">Blocked: open advisory</span></td></tr>
+</tbody></table></div></div>
+</div>
+</div>
+<div class="tab-panel" data-panel="access" hidden>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Composer tokens</h2><div class="card-d">Read access to the registry for people, pipelines and servers</div></div><a class="btn btn-outline btn-sm" href="#tokens">All access tokens</a></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Token</th><th>Can read</th><th>Used by</th><th>Last used</th><th>Expires</th></tr></thead>
+<tbody>
+<tr><td class="fw">composer-ci</td><td>All packages</td><td>Pipelines</td><td class="muted">4 min ago</td><td><span class="badge b-secondary">Managed by Hub</span></td></tr>
+<tr><td class="fw">composer-prod-01</td><td>Shop Platform, Billing Service</td><td>Cipi prod-01</td><td class="muted">1 h ago</td><td><span class="badge b-secondary">Managed by Hub</span></td></tr>
+<tr><td class="fw">andrea-laptop</td><td>All packages</td><td>Andrea P.</td><td class="muted">yesterday</td><td>in 23 days</td></tr>
+<tr><td class="fw">partner-agency</td><td class="mono">acme/shop-sdk</td><td>External partner</td><td class="muted">6 days ago</td><td>in 12 days</td></tr>
+</tbody></table></div></div>
+</div>
+</div>
+<div class="tab-panel" data-panel="policy" hidden>
+<div class="card"><div class="card-c"><div class="list">
+<div><span class="grow"><span class="fw">Mirror packagist.org through Hub</span><div class="xs muted">Every install is served from this server</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Mirror packagist.org through Hub"></button></div>
+<div><span class="grow"><span class="fw">Hold new upstream releases for 3 days</span><div class="xs muted">Gives the community time to spot a malicious release</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Hold new upstream releases for 3 days"></button></div>
+<div><span class="grow"><span class="fw">Block versions with a high or critical advisory</span><div class="xs muted">Composer gets a clear error with the fixed version</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Block versions with a high or critical advisory"></button></div>
+<div><span class="grow"><span class="fw">Require signed tags for private packages</span><div class="xs muted">Unsigned tags are not published</div></span><button class="switch" role="switch" aria-checked="false" aria-label="Require signed tags for private packages"></button></div>
+<div><span class="grow"><span class="fw">Publish branches as dev versions</span><div class="xs muted">For example <span class="mono">dev-main</span></div></span><button class="switch" role="switch" aria-checked="true" aria-label="Publish branches as dev versions"></button></div>
+</div></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ SECURITY ============ -->
+<section class="view" id="v-security" data-nav="security" data-crumbs="Security">
+<div class="page-h">
+<div><h1>Security</h1><p>Checkpoint scans every push and every night: known CVEs in dependencies, risky code, leaked secrets and supply-chain signals.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-run="scan">{i:shield}Run scan now</button></div>
+</div>
+<div class="grid g4">
+<div class="card"><div class="card-c"><div class="row muted"><span class="dot"></span>Critical</div><div class="stat">0</div></div></div>
+<div class="card"><div class="card-c"><div class="row muted"><span class="dot err"></span>High</div><div class="stat">1</div></div></div>
+<div class="card"><div class="card-c"><div class="row muted"><span class="dot warn"></span>Medium</div><div class="stat">2</div></div></div>
+<div class="card"><div class="card-c"><div class="row muted"><span class="dot ok"></span>Low</div><div class="stat">4</div></div></div>
+</div>
+<div class="card"><div class="card-c col"><div class="row wrap between"><span id="scan-label">Last scan: 02:30 UTC · 6 projects · 1 new finding</span><span class="muted xs">Advisory database updated 14 min ago</span></div><div class="progress" id="scan-progress" hidden><i style="width:0"></i></div></div></div>
+<div data-tabs>
+<div class="tabs-list" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="adv">Advisories <span class="badge b-secondary">3</span></button>
+<button class="tab" role="tab" aria-selected="false" data-tab="code">Code findings</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="secrets">Secrets</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="policy">Policy</button>
+</div>
+<div class="tab-panel" data-panel="adv">
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Advisory</th><th>Package</th><th>Installed</th><th>Fixed in</th><th>Severity</th><th>Project</th><th></th></tr></thead>
+<tbody>
+<tr><td class="mono">SAMPLE-2026-0412</td><td class="mono">example/pdf-renderer</td><td class="mono">2.1.0</td><td class="mono">2.1.4</td><td><span class="badge b-err">High</span></td><td>Partner Portal</td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Fix pull request opened|Partner Portal #18 updates example/pdf-renderer to 2.1.4. The pipeline is running.">Open fix PR</button></td></tr>
+<tr><td class="mono">SAMPLE-2026-0388</td><td class="mono">example/http-client</td><td class="mono">7.4.1</td><td class="mono">7.4.3</td><td><span class="badge b-warn">Medium</span></td><td>Shop Platform</td><td class="r"><a class="btn btn-ghost btn-sm" href="#project-pulls">Fix PR #43</a></td></tr>
+<tr><td class="mono">SAMPLE-2026-0297</td><td class="mono">example/markdown</td><td class="mono">1.8.0</td><td class="mono">1.8.2</td><td><span class="badge b-warn">Medium</span></td><td>Marketing Site</td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Fix pull request opened|Marketing Site #7 updates example/markdown to 1.8.2. The pipeline is running.">Open fix PR</button></td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="code" hidden>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Check</th><th>Location</th><th>Severity</th><th>Project</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>SQL injection: query built from request input</td><td class="mono">app/Reports/ExportQuery.php:48</td><td><span class="badge b-err">High</span></td><td>Partner Portal</td><td><span class="badge b-outline">Open, blocks deploy</span></td></tr>
+<tr><td>XSS: unescaped Blade output</td><td class="mono">resources/views/invoice.blade.php:17</td><td><span class="badge b-warn">Medium</span></td><td>Billing Service</td><td><span class="badge b-outline">Open</span></td></tr>
+<tr><td>Mass assignment: model without guarded fields</td><td class="mono">app/Models/Coupon.php:12</td><td><span class="badge b-warn">Medium</span></td><td>Shop Platform</td><td><span class="badge b-secondary">Suppressed with a reason</span></td></tr>
+<tr><td>Debug mode on in the example environment file</td><td class="mono">.env.example:4</td><td><span class="badge b-secondary">Low</span></td><td>Internal Tools</td><td><span class="badge b-outline">Open</span></td></tr>
+<tr><td>Login route without a rate limit</td><td class="mono">routes/web.php:22</td><td><span class="badge b-secondary">Low</span></td><td>Partner Portal</td><td><span class="badge b-outline">Open</span></td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="secrets" hidden>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Finding</th><th>Location</th><th>Detected</th><th>Action taken</th></tr></thead>
+<tbody>
+<tr><td>Payment provider key</td><td class="mono">config/services.php:31</td><td class="muted">At push, 3 days ago</td><td><span class="badge b-ok">Push rejected</span></td></tr>
+<tr><td>Private SSH key</td><td class="mono">deploy/id_ed25519</td><td class="muted">At push, 2 weeks ago</td><td><span class="badge b-ok">Push rejected</span></td></tr>
+<tr><td>Cloud access key</td><td class="mono">tests/fixtures/s3.json:4</td><td class="muted">Nightly scan</td><td><span class="badge b-secondary">Suppressed: test fixture</span></td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="policy" hidden>
+<div class="card"><div class="card-c"><div class="list">
+<div><span class="grow fw">Scan on every push and pull request</span><button class="switch" role="switch" aria-checked="true" aria-label="Scan on every push and pull request"></button></div>
+<div><span class="grow fw">Scan all projects every night</span><button class="switch" role="switch" aria-checked="true" aria-label="Scan all projects every night"></button></div>
+<div><span class="grow fw">Block merges on high or critical findings</span><button class="switch" role="switch" aria-checked="true" aria-label="Block merges on high or critical findings"></button></div>
+<div><span class="grow fw">Block deployments on high or critical findings</span><button class="switch" role="switch" aria-checked="true" aria-label="Block deployments on high or critical findings"></button></div>
+<div><span class="grow fw">Reject pushes that contain secrets</span><button class="switch" role="switch" aria-checked="true" aria-label="Reject pushes that contain secrets"></button></div>
+<div><span class="grow fw">Open fix pull requests automatically</span><button class="switch" role="switch" aria-checked="false" aria-label="Open fix pull requests automatically"></button></div>
+</div></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ GITHUB SYNC ============ -->
+<section class="view" id="v-github-sync" data-nav="github-sync" data-crumbs="GitHub sync">
+<div class="page-h">
+<div><h1>GitHub sync</h1><p>Work in Hub and keep GitHub up to date. Made for open-source projects: contributors keep using GitHub, you review and merge here.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-sync">{i:plus}Connect repository</button></div>
+</div>
+<div class="alert">{i:link}<div class="grow"><div class="fw">Connected through the GitHub App “Hub Sync”</div><div class="muted">Installed on acme and acme-oss · 4 repositories authorised · webhooks healthy</div></div><button class="btn btn-outline btn-sm" data-toast="GitHub App access|Choose which organisations and repositories Hub may read and write.">Manage</button></div>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Hub repository</th><th>GitHub repository</th><th>Direction</th><th>What syncs</th><th>Last sync</th><th>Status</th><th></th></tr></thead>
+<tbody>
+<tr><td class="fw">PHP SDK / php-sdk</td><td class="mono">acme-oss/php-sdk</td><td><span class="badge b-default">Two-way</span></td><td>Branches, tags, releases, pull requests</td><td class="muted">2 min ago</td><td><span class="badge b-ok">In sync</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Sync finished|php-sdk: nothing to push, nothing to import.">Sync now</button></td></tr>
+<tr><td class="fw">Shop Platform / shop-api</td><td class="mono">acme/shop-api</td><td><span class="badge b-secondary">Push only</span></td><td>Branches, tags</td><td class="muted">2 min ago</td><td><span class="badge b-ok">In sync</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Sync finished|shop-api: 1 commit pushed to GitHub.">Sync now</button></td></tr>
+<tr><td class="fw">Internal Tools / tools</td><td class="mono">acme/tools</td><td><span class="badge b-secondary">Push only</span></td><td>Branches</td><td class="muted">5 h ago</td><td><span class="badge b-warn">Diverged: 1 commit only on GitHub</span></td><td class="r"><button class="btn btn-outline btn-sm" data-toast="Resolve divergence|Import the GitHub commit into Hub, or overwrite GitHub with Hub. Nothing changes until you choose.">Resolve</button></td></tr>
+<tr><td class="fw">Marketing Site / www</td><td class="mono">acme/www</td><td><span class="badge b-secondary">Pull only</span></td><td>Branches, tags</td><td class="muted">Running</td><td><span class="badge b-info">Importing, 62%</span></td><td></td></tr>
+</tbody></table></div></div></div>
+<div class="grid g21">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Settings for <span class="mono">acme-oss/php-sdk</span></h2><div class="card-d">Hub is the place where code is reviewed and merged</div></div></div>
+<div class="card-c col" style="gap:1rem">
+<div class="grid g2">
+<div class="field"><label class="label" for="gs-dir">Direction</label><select class="select" id="gs-dir"><option>Two-way</option><option>Push only, Hub to GitHub</option><option>Pull only, GitHub to Hub</option></select></div>
+<div class="field"><label class="label" for="gs-conflict">When both sides change a branch</label><select class="select" id="gs-conflict"><option>Stop, notify, let a maintainer decide</option><option>Hub wins</option><option>Replay GitHub commits on top of Hub</option></select></div>
+</div>
+<div class="list">
+<div><span class="grow"><span class="fw">Branches</span><div class="xs muted mono">main, release/*</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Sync branches"></button></div>
+<div><span class="grow"><span class="fw">Tags and releases</span><div class="xs muted">Release notes are copied too</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Sync tags and releases"></button></div>
+<div><span class="grow"><span class="fw">Import GitHub pull requests</span><div class="xs muted">Review and merge in Hub. GitHub shows them as merged.</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Import GitHub pull requests"></button></div>
+<div><span class="grow"><span class="fw">Report pipeline results to GitHub</span><div class="xs muted">Contributors see Hub checks on their pull request</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Report pipeline results to GitHub"></button></div>
+<div><span class="grow"><span class="fw">Link GitHub issues</span><div class="xs muted">Issues stay on GitHub and are linked from Hub</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Link GitHub issues"></button></div>
+<div><span class="grow"><span class="fw">Never expose secrets to pipelines from GitHub contributors</span><div class="xs muted">Their runs get no secrets until a maintainer approves</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Never expose secrets to pipelines from GitHub contributors"></button></div>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">How two-way sync works</h2></div></div>
+<div class="card-c"><div class="list">
+<div style="align-items:flex-start"><span class="badge b-secondary">1</span><span>You push or merge in Hub. Hub pushes the same commits to GitHub within seconds.</span></div>
+<div style="align-items:flex-start"><span class="badge b-secondary">2</span><span>A contributor opens a pull request on GitHub. It appears in Hub with a “From GitHub” label and runs the pipeline.</span></div>
+<div style="align-items:flex-start"><span class="badge b-secondary">3</span><span>You merge in Hub. GitHub marks the pull request as merged and credits the author.</span></div>
+<div style="align-items:flex-start"><span class="badge b-secondary">4</span><span>Someone pushes straight to GitHub. Hub imports the commits when they fast-forward and asks you when they do not.</span></div>
+</div></div>
+</div>
+</div>
+</section>

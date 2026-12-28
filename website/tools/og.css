@@ -1,0 +1,10 @@
+/* Cartolina 1200×630 per le anteprime dei link. Usa lo stile del sito (../assets/hub.css). */
+html, body.og { width: 1200px; height: 630px; margin: 0; overflow: hidden; background: #000; }
+.og-sign { height: 362px; padding: 42px 56px 0; background: var(--giallo); }
+.og .brand { gap: 14px; font-size: 30px; }
+.og .brand .box { --b: 52px; font-size: 23px; }
+.og-lead { display: flex; align-items: center; gap: 38px; margin-top: 44px; }
+.og-lead .box { --b: 172px; }
+.og-title { font-weight: 700; font-size: 90px; line-height: .98; letter-spacing: -.03em; }
+.og-board { --cw: 24.9px; --gap: calc(var(--cw) * .8); display: grid; row-gap: 9px; padding: 30px 56px 0; color: var(--bianco); }
+.og-board .row { grid-template-columns: calc(3 * var(--cw)) calc(13 * var(--cw)) calc(26 * var(--cw)); }

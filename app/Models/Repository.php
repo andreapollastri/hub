@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use App\Services\Git\GitRepository;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class Repository extends Model
+{
+    /**
+     * Slugs that would collide with routes under a project.
+     */
+    public const RESERVED_SLUGS = ['repositories', 'members', 'settings', 'new'];
+
+    protected $fillable = ['name', 'slug', 'description', 'default_branch'];
+
+    protected function casts(): array
+    {
+        return [
+            'pushed_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Repository $repository) {
+            $repository->storage_key ??= (string) Str::ulid();
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * @return BelongsTo<Project, $this>
+     */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * Absolute path of the bare repository on disk. The path never contains
+     * the project or repository name, so renames do not move anything.
+     */
+    public function storagePath(): string
+    {
+        $key = strtolower($this->storage_key);
+
+        return rtrim(config('hub.repositories_path'), '/').'/'.substr($key, -2).'/'.$key.'.git';
+    }
+
+    public function git(): GitRepository
+    {
+        return new GitRepository($this->storagePath());
+    }
+}

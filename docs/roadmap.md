@@ -1,0 +1,70 @@
+# Roadmap
+
+Hub is being built in the open, one block at a time. This page is the plain list: what works today, what comes next, and what is still a design.
+
+## Built
+
+- **Accounts**: registration, sign-in, password reset, profile, light and dark
+- **Projects** with four roles: owner, maintainer, developer, reporter
+- **Repositories** created from the browser, stored as bare Git repositories on your server
+- **Git over HTTPS** with personal access tokens, hashed and with an expiration
+- **Code browser** with syntax highlighting and the last commit of every entry
+- **ZIP downloads** of any branch, tag or commit
+- **Web editor** with commits to the current branch or to a new one
+
+All of it is covered by tests, the Git transport included.
+
+## Next: the rest of the core
+
+- Git over SSH, with keys
+- Members: invitations, a screen for roles, and registration that can be closed
+- Renaming and deleting projects and repositories
+- Protected branches
+
+## Planned
+
+What follows is designed, not built. The pictures come from the [design preview](https://hub.web.ap.it/preview/), a navigable mock with sample data.
+
+#### Pull requests
+
+Coloured diffs, review and approval, and the notes of the checks next to the lines they are about.
+
+![Design preview of a pull request: a coloured diff with the notes of the static analysis next to the lines](img/shots/preview-pull-request-1080.webp)
+
+#### Pipelines
+
+Pipelines for PHP only, with their own format: no compatibility with the workflow files of other platforms, on purpose. Tests, static analysis and code style on every push, with secrets that never appear in a log.
+
+![Design preview of a pipeline run: build, test, quality, security, deploy and approval steps](img/shots/preview-pipeline-1080.webp)
+
+#### Deployments through Cipi
+
+Zero-downtime releases on your own servers. Nothing goes out unless the tests and the security scan passed, production waits for an approval, and a release that fails its health check never gets the traffic. [Deploying with Cipi](cipi.md) describes the design.
+
+![Design preview of the deployments: production, staging and a preview environment, each with its release](img/shots/preview-deployments-1080.webp)
+
+#### A private Composer registry
+
+Your own packages, served to Composer from your server, with a mirror of the public ones your projects depend on.
+
+![Design preview of the Composer registry: private packages with their versions and the projects that use them](img/shots/preview-packages-1080.webp)
+
+#### Security scans
+
+Known vulnerabilities in dependencies, secrets left in the code and risky patterns, found on every push with [Checkpoint](https://checkpoint.web.ap.it/) and able to stop a release.
+
+![Design preview of the security page: advisories by severity, with the package and the fixed version](img/shots/preview-security-1080.webp)
+
+#### GitHub sync, webhooks, tokens and the API
+
+A mirror towards GitHub, to keep open-source projects there while working here. Signed webhooks, tokens limited to a repository or to reading, and an API for everything the interface does.
+
+#### Audit log, backups and notifications
+
+An audit log kept the way the GDPR asks, with a retention period. Encrypted backups to S3 and SFTP. Notifications by email.
+
+![Design preview of the audit log: who did what, when and from where, with retention and integrity](img/shots/preview-audit-1080.webp)
+
+## The design preview
+
+The [design preview](https://hub.web.ap.it/preview/) is the whole platform as a navigable page with sample data. It is the reference for the screens that are not built yet, and it lives in `prototype/` in the repository. Nothing in it is connected to anything: it is a drawing you can click.

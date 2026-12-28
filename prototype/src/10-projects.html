@@ -1,0 +1,119 @@
+
+<!-- ============ PROJECTS ============ -->
+<section class="view active" id="v-projects" data-nav="projects" data-crumbs="Projects">
+<style>.pcard{transition:border-color .15s}.pcard:hover{border-color:var(--ring)}.pcard .card-c{display:flex;flex-direction:column;gap:.75rem}</style>
+<div class="page-h">
+<div><h1>Projects</h1><p>A project keeps its repositories, packages, pipelines, environments and people in one place.</p></div>
+<div class="row wrap"><button class="btn btn-outline" data-open="dlg-sync">{i:refresh}Import from GitHub</button><button class="btn btn-primary" data-open="dlg-project">{i:plus}New project</button></div>
+</div>
+<div class="grid g4">
+<div class="card"><div class="card-c"><div class="muted">Pipelines today</div><div class="stat">23</div><div class="xs muted">22 passed, 1 failed</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Deployments this week</div><div class="stat">14</div><div class="xs muted">0 s downtime, 1 automatic rollback</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Open advisories</div><div class="stat">3</div><div class="xs muted">1 high, 2 medium</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Private packages</div><div class="stat">12</div><div class="xs muted">4,310 installs in 30 days</div></div></div>
+</div>
+<div class="row wrap">
+<input class="input" id="project-filter" type="search" placeholder="Filter projects…" aria-label="Filter projects" style="max-width:20rem">
+<span class="muted xs" id="project-count">6 projects</span>
+</div>
+<div class="grid g3" id="project-grid">
+<a class="card pcard" href="#project">
+<div class="card-h"><div><div class="card-t">Shop Platform</div><div class="card-d">Storefront API, admin panel and SDK</div></div><span class="badge b-outline">Laravel</span></div>
+<div class="card-c"><div class="xs muted">3 repositories · 2 packages · 5 members</div>
+<div class="row wrap"><span class="badge b-ok">{i:check}Pipeline passed</span><span class="badge b-secondary">{i:refresh}GitHub sync</span></div>
+<div class="row wrap xs"><span class="dot ok"></span>production<span class="dot ok"></span>staging<span class="muted ml">1 h ago</span></div></div>
+</a>
+<a class="card pcard" href="#project">
+<div class="card-h"><div><div class="card-t">Billing Service</div><div class="card-d">Invoices, subscriptions and tax rules</div></div><span class="badge b-outline">Laravel</span></div>
+<div class="card-c"><div class="xs muted">1 repository · 1 package · 3 members</div>
+<div class="row wrap"><span class="badge b-info">{i:loader}Pipeline running</span></div>
+<div class="row wrap xs"><span class="dot ok"></span>production<span class="dot ok"></span>staging<span class="muted ml">4 min ago</span></div></div>
+</a>
+<a class="card pcard" href="#project">
+<div class="card-h"><div><div class="card-t">Marketing Site</div><div class="card-d">Public website and blog</div></div><span class="badge b-outline">WordPress</span></div>
+<div class="card-c"><div class="xs muted">1 repository · 2 members</div>
+<div class="row wrap"><span class="badge b-ok">{i:check}Pipeline passed</span></div>
+<div class="row wrap xs"><span class="dot ok"></span>production<span class="muted ml">yesterday</span></div></div>
+</a>
+<a class="card pcard" href="#project">
+<div class="card-h"><div><div class="card-t">Partner Portal</div><div class="card-d">Reseller accounts and reporting</div></div><span class="badge b-outline">Symfony</span></div>
+<div class="card-c"><div class="xs muted">2 repositories · 4 members</div>
+<div class="row wrap"><span class="badge b-ok">{i:check}Pipeline passed</span><span class="badge b-err">{i:alert}1 high finding</span></div>
+<div class="row wrap xs"><span class="dot ok"></span>production<span class="dot warn"></span>staging<span class="muted ml">3 h ago</span></div></div>
+</a>
+<a class="card pcard" href="#project">
+<div class="card-h"><div><div class="card-t">PHP SDK</div><div class="card-d">Open-source client library</div></div><span class="badge b-outline">Composer package</span></div>
+<div class="card-c"><div class="xs muted">1 repository · 1 package · 6 members</div>
+<div class="row wrap"><span class="badge b-ok">{i:check}Pipeline passed</span><span class="badge b-secondary">{i:refresh}Two-way GitHub sync</span></div>
+<div class="row wrap xs"><span class="muted">Public on GitHub</span><span class="muted ml">2 days ago</span></div></div>
+</a>
+<a class="card pcard" href="#project">
+<div class="card-h"><div><div class="card-t">Internal Tools</div><div class="card-d">Back-office dashboards and scripts</div></div><span class="badge b-outline">Laravel</span></div>
+<div class="card-c"><div class="xs muted">2 repositories · 3 members</div>
+<div class="row wrap"><span class="badge b-err">{i:x}Pipeline failed</span><span class="badge b-warn">{i:refresh}Sync diverged</span></div>
+<div class="row wrap xs"><span class="dot ok"></span>production<span class="muted ml">5 h ago</span></div></div>
+</a>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Recent activity</h2><div class="card-d">Across all projects you can see</div></div><a class="btn btn-outline btn-sm" href="#audit">Open audit log</a></div>
+<div class="card-c"><div class="list">
+<div>{i:pr}<span class="grow">Giulia Bianchi merged <b class="fw">#41 Add VAT rules</b> into main · Shop Platform</span><span class="muted xs nowrap">12 min ago</span></div>
+<div>{i:rocket}<span class="grow">Release <span class="mono">r-214</span> went live on production with 0 s downtime · Shop Platform</span><span class="muted xs nowrap">1 h ago</span></div>
+<div>{i:package}<span class="grow"><span class="mono">acme/shop-sdk 2.4.1</span> published to the private registry</span><span class="muted xs nowrap">2 h ago</span></div>
+<div>{i:shield}<span class="grow">Checkpoint reported 1 high finding · Partner Portal</span><span class="muted xs nowrap">3 h ago</span></div>
+<div>{i:archive}<span class="grow">Nightly backup uploaded to S3 and SFTP, restore test passed</span><span class="muted xs nowrap">02:14 UTC</span></div>
+</div></div>
+</div>
+</section>
+
+<!-- ============ PROJECT OVERVIEW ============ -->
+<section class="view" id="v-project" data-nav="projects" data-ptab="overview" data-crumbs="Projects|projects>Shop Platform">
+<div class="grid g21">
+<div class="col" style="gap:1rem">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Repositories</h2><div class="card-d">Every repository shares this project's members, secrets and environments</div></div><button class="btn btn-outline btn-sm" data-toast="New repository|Name it, pick a template (Laravel, Symfony, WordPress, package) or push an existing one.">{i:plus}Add repository</button></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Repository</th><th>Type</th><th>Default branch</th><th>Last pipeline</th><th>GitHub</th></tr></thead>
+<tbody>
+<tr><td><a class="link" href="#project-code">shop-api</a></td><td>Laravel app</td><td class="mono">main</td><td><span class="badge b-ok">{i:check}#284 passed</span></td><td><span class="badge b-secondary">Push mirror</span></td></tr>
+<tr><td><a class="link" href="#project-code">shop-admin</a></td><td>Laravel app</td><td class="mono">main</td><td><span class="badge b-ok">{i:check}#97 passed</span></td><td class="muted">Not synced</td></tr>
+<tr><td><a class="link" href="#project-code">shop-sdk</a></td><td>Composer package</td><td class="mono">main</td><td><span class="badge b-ok">{i:check}#51 passed</span></td><td class="muted">Not synced</td></tr>
+</tbody></table></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Environments</h2><div class="card-d">Zero-downtime releases on Cipi servers</div></div><a class="btn btn-outline btn-sm" href="#deployments">All deployments</a></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Environment</th><th>Server</th><th>Release</th><th>Health</th><th>Last deploy</th><th></th></tr></thead>
+<tbody>
+<tr><td class="fw">production</td><td class="mono">prod-01</td><td class="mono">r-214 · a3f9c21</td><td><span class="badge b-ok">Healthy</span></td><td class="muted">1 h ago by Andrea P.</td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-deploy">Deploy</button></td></tr>
+<tr><td class="fw">staging</td><td class="mono">stg-01</td><td class="mono">r-388 · 7be04d1</td><td><span class="badge b-ok">Healthy</span></td><td class="muted">12 min ago, automatic</td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-deploy">Deploy</button></td></tr>
+<tr><td class="fw">preview · pr-42</td><td class="mono">stg-01</td><td class="mono">r-12 · 5c1e9aa</td><td><span class="badge b-ok">Healthy</span></td><td class="muted">20 min ago, removed on merge</td><td class="r"><a class="btn btn-outline btn-sm" href="#pull-request">Open PR</a></td></tr>
+</tbody></table></div></div>
+</div>
+</div>
+<div class="col" style="gap:1rem">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Quality gates</h2><div class="card-d">Latest run on main</div></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow">Pest tests</span><span class="c-ok fw">412 passed</span></div>
+<div><span class="grow">Coverage<div class="progress" style="margin-top:.375rem"><i style="width:87%"></i></div></span><span class="fw num">87%</span></div>
+<div><span class="grow">PHPStan level 8</span><span class="c-ok fw">0 errors</span></div>
+<div><span class="grow">Pint</span><span class="c-ok fw">Clean</span></div>
+<div><span class="grow">Checkpoint scan</span><span class="c-warn fw">1 medium</span></div>
+<div><span class="grow">composer audit</span><span class="c-ok fw">No known CVEs</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Packages</h2></div><a class="btn btn-ghost btn-sm" href="#packages">Registry</a></div>
+<div class="card-c"><div class="list">
+<div>{i:package}<span class="grow mono">acme/shop-sdk</span><span class="badge b-outline">2.4.1</span></div>
+<div>{i:package}<span class="grow mono">acme/shop-contracts</span><span class="badge b-outline">1.9.0</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Members</h2></div><a class="btn btn-ghost btn-sm" href="#members">Manage</a></div>
+<div class="card-c row wrap"><div class="avatars"><span class="avatar">AP</span><span class="avatar">GB</span><span class="avatar">MR</span><span class="avatar">LF</span><span class="avatar">SC</span></div><span class="muted">2 maintainers, 3 developers</span></div>
+</div>
+</div>
+</div>
+</section>

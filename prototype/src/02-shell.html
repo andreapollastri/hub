@@ -1,0 +1,62 @@
+
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+<div class="sb-head"><a class="brand" href="#projects" title="Hub"><span class="brand-mark">H</span><span class="brand-txt"><b>Hub</b><span class="xs muted">acme · self-hosted</span></span></a></div>
+<nav class="sb-content">
+<div><div class="sb-label">Workspace</div><ul class="sb-menu">
+<li><a class="sb-btn" href="#projects" data-nav="projects" title="Projects" aria-current="page">{i:grid}Projects</a></li>
+<li><a class="sb-btn" href="#deployments" data-nav="deployments" title="Deployments">{i:rocket}Deployments</a></li>
+<li><a class="sb-btn" href="#packages" data-nav="packages" title="Packages">{i:package}Packages</a></li>
+<li><a class="sb-btn" href="#security" data-nav="security" title="Security">{i:shield}Security</a></li>
+</ul></div>
+<div><div class="sb-label">Settings</div><ul class="sb-menu">
+<li><details class="sb-group"><summary class="sb-btn">{i:link}Integrations<svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary><ul class="sb-sub">
+<li><a class="sb-btn" href="#servers" data-nav="servers" title="Cipi servers">Cipi servers</a></li>
+<li><a class="sb-btn" href="#github-sync" data-nav="github-sync" title="GitHub sync">GitHub sync</a></li>
+<li><a class="sb-btn" href="#webhooks" data-nav="webhooks" title="Webhooks">Webhooks</a></li>
+<li><a class="sb-btn" href="#api" data-nav="api" title="API">API</a></li>
+</ul></details></li>
+<li><details class="sb-group"><summary class="sb-btn">{i:users}Access<svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary><ul class="sb-sub">
+<li><a class="sb-btn" href="#members" data-nav="members" title="Members">Members</a></li>
+<li><a class="sb-btn" href="#tokens" data-nav="tokens" title="Access tokens">Access tokens</a></li>
+<li><a class="sb-btn" href="#secrets" data-nav="secrets" title="Secrets">Secrets</a></li>
+</ul></details></li>
+<li><details class="sb-group"><summary class="sb-btn">{i:sliders}Operations<svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></summary><ul class="sb-sub">
+<li><a class="sb-btn" href="#notifications" data-nav="notifications" title="Notifications">Notifications</a></li>
+<li><a class="sb-btn" href="#backups" data-nav="backups" title="Backups">Backups</a></li>
+<li><a class="sb-btn" href="#audit" data-nav="audit" title="Audit log">Audit log</a></li>
+</ul></details></li>
+</ul></div>
+</nav>
+<div class="sb-foot"><div class="brand"><span class="avatar">AP</span><span class="brand-txt"><b>Andrea P.</b><span class="xs muted">Owner · andrea@acme.dev</span></span></div></div>
+</aside>
+
+<div class="main" id="main">
+<header class="topbar">
+<button class="btn btn-ghost btn-sm btn-icon" id="sb-toggle" aria-label="Toggle sidebar">{i:panel}</button>
+<span class="vsep"></span>
+<nav class="crumbs grow" id="crumbs" aria-label="Breadcrumb"><b>Projects</b></nav>
+<span class="badge b-warn" title="Every name, number and ID in this prototype is made up">Sample data</span>
+<button class="btn btn-outline btn-sm search" id="cmdk-open" aria-label="Open command menu">{i:search}<span class="lbl muted">Search or jump to…</span><span class="kbd">⌘K</span></button>
+<button class="btn btn-ghost btn-sm btn-icon" id="theme" aria-label="Toggle light and dark theme">{i:contrast}</button>
+<a class="btn btn-ghost btn-sm btn-icon" href="#notifications" aria-label="Notifications">{i:bell}</a>
+</header>
+<main class="page">
+
+<div id="phead" class="col" style="gap:1rem" hidden>
+<div class="page-h">
+<div><div class="row wrap"><h1>Shop Platform</h1><span class="badge b-outline">Laravel</span><span class="badge b-secondary">{i:lock}Private</span></div>
+<p>Storefront API, admin panel and SDK. 3 repositories, 2 packages, 3 environments on Cipi.</p></div>
+<div class="row wrap"><button class="btn btn-outline" data-open="dlg-clone">{i:download}Clone</button><button class="btn btn-primary" data-open="dlg-deploy">{i:rocket}Deploy</button></div>
+</div>
+<nav class="pnav" aria-label="Project sections">
+<a href="#project" data-ptab="overview">Overview</a>
+<a href="#project-code" data-ptab="code">Code</a>
+<a href="#project-pulls" data-ptab="pulls">Pull requests <span class="badge b-secondary">3</span></a>
+<a href="#project-pipelines" data-ptab="pipelines">Pipelines</a>
+<a href="#deployments">Environments</a>
+<a href="#secrets">Secrets</a>
+</nav>
+</div>
+
+<div class="views">

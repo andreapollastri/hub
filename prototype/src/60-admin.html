@@ -1,0 +1,279 @@
+
+<!-- ============ MEMBERS ============ -->
+<section class="view" id="v-members" data-nav="members" data-crumbs="Members">
+<div class="page-h">
+<div><h1>Members</h1><p>People, teams and what each role may do. Access is granted per project, never by default.</p></div>
+<div class="row wrap"><button class="btn btn-primary" data-open="dlg-invite">{i:plus}Invite member</button></div>
+</div>
+<div data-tabs>
+<div class="tabs-list" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="people">People <span class="badge b-secondary">7</span></button>
+<button class="tab" role="tab" aria-selected="false" data-tab="teams">Teams</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="roles">Roles</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="signin">Sign-in and security</button>
+</div>
+<div class="tab-panel" data-panel="people">
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Member</th><th>Role</th><th>Teams</th><th>Two-factor</th><th>Last active</th></tr></thead>
+<tbody>
+<tr><td><div class="row"><span class="avatar">AP</span><div><div class="fw">Andrea P. <span class="badge b-outline">You</span></div><div class="xs muted">andrea@acme.dev</div></div></div></td><td><span class="badge b-default">Owner</span></td><td>Platform</td><td><span class="badge b-ok">Passkey</span></td><td class="muted">Now</td></tr>
+<tr><td><div class="row"><span class="avatar">GB</span><div><div class="fw">Giulia Bianchi</div><div class="xs muted">giulia@acme.dev</div></div></div></td><td><select class="select" id="mr-gb" aria-label="Role for Giulia Bianchi" style="width:auto"><option>Admin</option><option>Developer</option><option>Reviewer</option><option>Guest</option></select></td><td>Backend</td><td><span class="badge b-ok">Authenticator app</span></td><td class="muted">12 min ago</td></tr>
+<tr><td><div class="row"><span class="avatar">MR</span><div><div class="fw">Marco Rossi</div><div class="xs muted">marco@acme.dev</div></div></div></td><td><select class="select" id="mr-mr" aria-label="Role for Marco Rossi" style="width:auto"><option>Developer</option><option>Admin</option><option>Reviewer</option><option>Guest</option></select></td><td>Backend</td><td><span class="badge b-ok">Authenticator app</span></td><td class="muted">1 h ago</td></tr>
+<tr><td><div class="row"><span class="avatar">LF</span><div><div class="fw">Luca Ferri</div><div class="xs muted">luca@acme.dev</div></div></div></td><td><select class="select" id="mr-lf" aria-label="Role for Luca Ferri" style="width:auto"><option>Developer</option><option>Admin</option><option>Reviewer</option><option>Guest</option></select></td><td>Frontend</td><td><span class="badge b-ok">Passkey</span></td><td class="muted">3 h ago</td></tr>
+<tr><td><div class="row"><span class="avatar">SC</span><div><div class="fw">Sara Conti</div><div class="xs muted">sara@acme.dev</div></div></div></td><td><select class="select" id="mr-sc" aria-label="Role for Sara Conti" style="width:auto"><option>Reviewer</option><option>Admin</option><option>Developer</option><option>Guest</option></select></td><td>QA</td><td><span class="badge b-warn">Not set up</span></td><td class="muted">Yesterday</td></tr>
+<tr><td><div class="row"><span class="avatar">TB</span><div><div class="fw">Tom Becker <span class="badge b-outline">From GitHub</span></div><div class="xs muted">PHP SDK only</div></div></div></td><td><select class="select" id="mr-tb" aria-label="Role for Tom Becker" style="width:auto"><option>Guest</option><option>Reviewer</option><option>Developer</option></select></td><td class="muted">None</td><td class="muted">Signs in with GitHub</td><td class="muted">2 days ago</td></tr>
+<tr><td><div class="row"><span class="avatar">HB</span><div><div class="fw">hub-bot <span class="badge b-outline">Service account</span></div><div class="xs muted">Pipelines and fix pull requests</div></div></div></td><td><span class="badge b-secondary">Automation</span></td><td class="muted">None</td><td class="muted">Token only</td><td class="muted">4 min ago</td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="teams" hidden>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Teams</h2><div class="card-d">Give a team access to a project once, instead of adding people one by one</div></div><button class="btn btn-outline btn-sm" data-toast="New team|Name it, add members, then grant it projects with a default role.">{i:plus}New team</button></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Team</th><th class="r">Members</th><th>Projects</th><th>Role in those projects</th></tr></thead>
+<tbody>
+<tr><td class="fw">Backend</td><td class="r num">3</td><td>Shop Platform, Billing Service, Partner Portal</td><td>Developer</td></tr>
+<tr><td class="fw">Frontend</td><td class="r num">2</td><td>Shop Platform, Marketing Site</td><td>Developer</td></tr>
+<tr><td class="fw">Platform</td><td class="r num">2</td><td>All projects</td><td>Admin</td></tr>
+<tr><td class="fw">QA</td><td class="r num">1</td><td>Shop Platform, Billing Service</td><td>Reviewer</td></tr>
+</tbody></table></div></div>
+</div>
+</div>
+<div class="tab-panel" data-panel="roles" hidden>
+<div class="card"><div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Permission</th><th>Owner</th><th>Admin</th><th>Developer</th><th>Reviewer</th><th>Guest</th></tr></thead>
+<tbody>
+<tr><td>Read code and pull requests</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td></tr>
+<tr><td>Push to branches, open pull requests</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Approve pull requests</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td></tr>
+<tr><td>Merge into protected branches</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Approve production deployments</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Publish packages</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Create and rotate secrets</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Manage members and teams</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Read the audit log</td><td class="fw">Yes</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td></tr>
+<tr><td>Restore backups, connect servers</td><td class="fw">Yes</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td><td class="muted">No</td></tr>
+</tbody></table></div></div></div>
+</div>
+<div class="tab-panel" data-panel="signin" hidden>
+<div class="card"><div class="card-c"><div class="list">
+<div><span class="grow"><span class="fw">Require two-factor sign-in for everyone</span><div class="xs muted">1 member has not set it up and cannot push</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Require two-factor sign-in for everyone"></button></div>
+<div><span class="grow"><span class="fw">Allow passkeys</span><div class="xs muted">Sign in with a fingerprint, face or security key</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Allow passkeys"></button></div>
+<div><span class="grow"><span class="fw">Single sign-on with OpenID Connect</span><div class="xs muted">Connect your identity provider to create and remove accounts automatically</div></span><button class="switch" role="switch" aria-checked="false" aria-label="Single sign-on with OpenID Connect"></button></div>
+<div><span class="grow"><span class="fw">Sign out idle sessions after 12 hours</span><div class="xs muted">Applies to the web app, not to tokens</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Sign out idle sessions after 12 hours"></button></div>
+<div><span class="grow"><span class="fw">Only allow access from listed IP ranges</span><div class="xs muted">Applies to the web app, git and the API</div></span><button class="switch" role="switch" aria-checked="false" aria-label="Only allow access from listed IP ranges"></button></div>
+<div><span class="grow"><span class="fw">Email members when a new device signs in</span><div class="xs muted">With a link to end that session</div></span><button class="switch" role="switch" aria-checked="true" aria-label="Email members when a new device signs in"></button></div>
+</div></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ NOTIFICATIONS ============ -->
+<section class="view" id="v-notifications" data-nav="notifications" data-crumbs="Notifications">
+<style>.table input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--primary);display:block}</style>
+<div class="page-h">
+<div><h1>Notifications</h1><p>Choose where each event goes. Members can then tune what reaches them personally.</p></div>
+</div>
+<div class="grid g4">
+<div class="card"><div class="card-c col" style="gap:.75rem"><div class="row">{i:mail}<span class="fw grow">Email</span><span class="badge b-ok">Connected</span></div><div class="muted">SMTP through <span class="mono">smtp.acme.dev</span></div><button class="btn btn-outline btn-sm" data-toast="Test queued|The real app sends a test email to andrea@acme.dev.">Send test</button></div></div>
+<div class="card"><div class="card-c col" style="gap:.75rem"><div class="row">{i:message}<span class="fw grow">Slack</span><span class="badge b-ok">Connected</span></div><div class="muted">#engineering and #security</div><button class="btn btn-outline btn-sm" data-toast="Test queued|The real app posts a test message to #engineering.">Send test</button></div></div>
+<div class="card"><div class="card-c col" style="gap:.75rem"><div class="row">{i:send}<span class="fw grow">Telegram</span><span class="badge b-secondary">Not connected</span></div><div class="muted">Add a bot token and a chat</div><button class="btn btn-outline btn-sm" data-toast="Connect Telegram|Paste a bot token, then pick the chat that receives alerts.">Connect</button></div></div>
+<div class="card"><div class="card-c col" style="gap:.75rem"><div class="row">{i:webhook}<span class="fw grow">Webhook</span><span class="badge b-ok">Connected</span></div><div class="muted">Signed events to your services</div><a class="btn btn-outline btn-sm" href="#webhooks">Manage webhooks</a></div></div>
+</div>
+<div class="grid g21">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Where events go</h2><div class="card-d">Workspace defaults. Projects can override them.</div></div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Event</th><th>Email</th><th>Slack</th><th>Telegram</th><th>Webhook</th></tr></thead>
+<tbody>
+<tr><td>Pipeline failed</td><td><input type="checkbox" id="nt-1-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-1-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-1-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-1-w" aria-label="Webhook" checked></td></tr>
+<tr><td>Pipeline fixed</td><td><input type="checkbox" id="nt-2-e" aria-label="Email"></td><td><input type="checkbox" id="nt-2-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-2-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-2-w" aria-label="Webhook"></td></tr>
+<tr><td>Approval requested for a deployment</td><td><input type="checkbox" id="nt-3-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-3-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-3-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-3-w" aria-label="Webhook" checked></td></tr>
+<tr><td>Deployment went live</td><td><input type="checkbox" id="nt-4-e" aria-label="Email"></td><td><input type="checkbox" id="nt-4-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-4-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-4-w" aria-label="Webhook" checked></td></tr>
+<tr><td>Deployment failed or rolled back</td><td><input type="checkbox" id="nt-5-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-5-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-5-t" aria-label="Telegram" checked></td><td><input type="checkbox" id="nt-5-w" aria-label="Webhook" checked></td></tr>
+<tr><td>Review requested on a pull request</td><td><input type="checkbox" id="nt-6-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-6-s" aria-label="Slack"></td><td><input type="checkbox" id="nt-6-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-6-w" aria-label="Webhook"></td></tr>
+<tr><td>New security advisory or finding</td><td><input type="checkbox" id="nt-7-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-7-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-7-t" aria-label="Telegram" checked></td><td><input type="checkbox" id="nt-7-w" aria-label="Webhook" checked></td></tr>
+<tr><td>Backup failed</td><td><input type="checkbox" id="nt-8-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-8-s" aria-label="Slack" checked></td><td><input type="checkbox" id="nt-8-t" aria-label="Telegram" checked></td><td><input type="checkbox" id="nt-8-w" aria-label="Webhook"></td></tr>
+<tr><td>GitHub sync diverged</td><td><input type="checkbox" id="nt-9-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-9-s" aria-label="Slack"></td><td><input type="checkbox" id="nt-9-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-9-w" aria-label="Webhook"></td></tr>
+<tr><td>Token, secret or certificate about to expire</td><td><input type="checkbox" id="nt-10-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-10-s" aria-label="Slack"></td><td><input type="checkbox" id="nt-10-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-10-w" aria-label="Webhook"></td></tr>
+<tr><td>Sign-in from a new device</td><td><input type="checkbox" id="nt-11-e" aria-label="Email" checked></td><td><input type="checkbox" id="nt-11-s" aria-label="Slack"></td><td><input type="checkbox" id="nt-11-t" aria-label="Telegram"></td><td><input type="checkbox" id="nt-11-w" aria-label="Webhook"></td></tr>
+</tbody></table></div></div>
+</div>
+<div class="col" style="gap:1rem">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Your inbox</h2><div class="card-d">3 unread</div></div><button class="btn btn-ghost btn-sm" data-toast="Inbox cleared|All notifications are marked as read.">Mark all read</button></div>
+<div class="card-c"><div class="list">
+<div><span class="dot warn"></span><span class="grow"><a class="link" href="#pipeline-run">Approve production deploy</a><div class="xs muted">Shop Platform · pipeline #284 · 1 h ago</div></span></div>
+<div><span class="dot err"></span><span class="grow"><a class="link" href="#security">1 high finding from Checkpoint</a><div class="xs muted">Partner Portal · 3 h ago</div></span></div>
+<div><span class="dot"></span><span class="grow"><a class="link" href="#pull-request">Review requested on #42</a><div class="xs muted">Shop Platform · 20 min ago</div></span></div>
+<div><span class="dot ok"></span><span class="grow"><a class="link" href="#backups">Nightly backup verified</a><div class="xs muted">Workspace · 02:20 UTC</div></span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Your preferences</h2></div></div>
+<div class="card-c col" style="gap:1rem">
+<div class="field"><label class="label" for="nt-digest">Email delivery</label><select class="select" id="nt-digest"><option>Immediately</option><option>Hourly digest</option><option>Daily digest at 08:00</option></select></div>
+<div class="list">
+<div><span class="grow">Only projects I am a member of</span><button class="switch" role="switch" aria-checked="true" aria-label="Only projects I am a member of"></button></div>
+<div><span class="grow">Quiet hours, 20:00 to 08:00</span><button class="switch" role="switch" aria-checked="false" aria-label="Quiet hours"></button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ BACKUPS ============ -->
+<section class="view" id="v-backups" data-nav="backups" data-crumbs="Backups">
+<div class="page-h">
+<div><h1>Backups</h1><p>Encrypted backups of everything Hub stores, sent to S3-compatible storage and SFTP. A restore test runs every week.</p></div>
+<div class="row wrap"><button class="btn btn-outline" data-open="dlg-dest">{i:plus}Add destination</button><button class="btn btn-primary" data-run="backup">{i:play}Run backup now</button></div>
+</div>
+<div class="grid g3">
+<div class="card"><div class="card-h"><div class="row">{i:cloud}<h2 class="card-t">S3-compatible</h2></div><span class="badge b-ok">Healthy</span></div><div class="card-c col" style="gap:.75rem"><div class="list">
+<div><span class="grow muted">Bucket</span><span class="mono">acme-hub-backups</span></div>
+<div><span class="grow muted">Region</span><span class="mono">eu-central-1</span></div>
+<div><span class="grow muted">Last upload</span><span>02:14 UTC</span></div>
+</div><button class="btn btn-outline btn-sm" data-toast="S3 destination works|A test file was written, read back and deleted in 1.1 s.">Test connection</button></div></div>
+<div class="card"><div class="card-h"><div class="row">{i:server}<h2 class="card-t">SFTP</h2></div><span class="badge b-ok">Healthy</span></div><div class="card-c col" style="gap:.75rem"><div class="list">
+<div><span class="grow muted">Host</span><span class="mono">backup.acme.dev</span></div>
+<div><span class="grow muted">Path</span><span class="mono">/srv/backups/hub</span></div>
+<div><span class="grow muted">Last upload</span><span>02:19 UTC</span></div>
+</div><button class="btn btn-outline btn-sm" data-toast="SFTP destination works|A test file was written, read back and deleted in 0.8 s.">Test connection</button></div></div>
+<div class="card"><div class="card-h"><div class="row">{i:drive}<h2 class="card-t">Local snapshots</h2></div><span class="badge b-ok">Healthy</span></div><div class="card-c col" style="gap:.75rem"><div class="list">
+<div><span class="grow muted">Path</span><span class="mono">/var/lib/hub/snapshots</span></div>
+<div><span class="grow muted">Kept for</span><span>7 days</span></div>
+<div><span class="grow muted">Used</span><span class="num">33.6 GB</span></div>
+</div><span class="xs muted">Fast restores when the server itself is fine.</span></div></div>
+</div>
+<div class="card"><div class="card-c col"><div class="row wrap between"><span id="bk-label">Last backup: 02:00 UTC · 4.8 GB · uploaded to S3 and SFTP</span><span class="muted xs">Next run in 9 h 12 min</span></div><div class="progress" id="bk-progress" hidden><i style="width:0"></i></div></div></div>
+<div class="grid g2">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Schedule and retention</h2></div><button class="btn btn-ghost btn-sm" data-toast="Edit schedule|Change the time, how long backups are kept, and who holds the recovery key.">Edit</button></div>
+<div class="card-c"><div class="list">
+<div><span class="grow muted">Schedule</span><span>Every day at 02:00 UTC</span></div>
+<div><span class="grow muted">Retention</span><span>7 daily, 4 weekly, 12 monthly</span></div>
+<div><span class="grow muted">Encryption</span><span>AES-256, key held by owners</span></div>
+<div><span class="grow muted">Restore test</span><span>Every Sunday, last one passed</span></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">What is included</h2></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow">Git repositories</span><button class="switch" role="switch" aria-checked="true" aria-label="Back up Git repositories"></button></div>
+<div><span class="grow">Database</span><button class="switch" role="switch" aria-checked="true" aria-label="Back up the database"></button></div>
+<div><span class="grow">Package registry files</span><button class="switch" role="switch" aria-checked="true" aria-label="Back up package registry files"></button></div>
+<div><span class="grow">Secrets vault, stays encrypted</span><button class="switch" role="switch" aria-checked="true" aria-label="Back up the secrets vault"></button></div>
+<div><span class="grow">Audit log</span><button class="switch" role="switch" aria-checked="true" aria-label="Back up the audit log"></button></div>
+<div><span class="grow">Pipeline artifacts</span><button class="switch" role="switch" aria-checked="false" aria-label="Back up pipeline artifacts"></button></div>
+</div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">History</h2><div class="card-d">Each backup is checked against its checksum after upload</div></div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Started</th><th>Type</th><th>Size</th><th>S3</th><th>SFTP</th><th>Duration</th><th>Check</th><th></th></tr></thead>
+<tbody id="backup-rows">
+<tr><td class="nowrap">13 Dec, 02:00 UTC</td><td>Scheduled</td><td class="num">4.8 GB</td><td><span class="badge b-ok">Uploaded</span></td><td><span class="badge b-ok">Uploaded</span></td><td class="num">3 min 10 s</td><td><span class="badge b-ok">Verified</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-restore">Restore</button></td></tr>
+<tr><td class="nowrap">12 Dec, 02:00 UTC</td><td>Scheduled</td><td class="num">4.8 GB</td><td><span class="badge b-ok">Uploaded</span></td><td><span class="badge b-ok">Uploaded</span></td><td class="num">3 min 04 s</td><td><span class="badge b-ok">Verified</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-restore">Restore</button></td></tr>
+<tr><td class="nowrap">11 Dec, 02:00 UTC</td><td>Scheduled</td><td class="num">4.7 GB</td><td><span class="badge b-ok">Uploaded</span></td><td><span class="badge b-warn">Uploaded after 1 retry</span></td><td class="num">5 min 41 s</td><td><span class="badge b-ok">Verified</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-restore">Restore</button></td></tr>
+<tr><td class="nowrap">10 Dec, 17:42 UTC</td><td>Before upgrade</td><td class="num">4.7 GB</td><td><span class="badge b-ok">Uploaded</span></td><td><span class="badge b-ok">Uploaded</span></td><td class="num">3 min 01 s</td><td><span class="badge b-ok">Verified</span></td><td class="r"><button class="btn btn-outline btn-sm" data-open="dlg-restore">Restore</button></td></tr>
+</tbody></table></div></div>
+</div>
+</section>
+
+<!-- ============ AUDIT LOG ============ -->
+<section class="view" id="v-audit" data-nav="audit" data-crumbs="Audit log">
+<div class="page-h">
+<div><h1>Audit log</h1><p>Who did what, when and from where. Entries cannot be edited or deleted. Built to support GDPR accountability, access requests and erasure requests.</p></div>
+<div class="row wrap"><button class="btn btn-outline" data-run="auditcsv">{i:copy}Copy as CSV</button><button class="btn btn-primary" data-toast="Integrity verified|18,244 entries checked. The hash chain is unbroken.">{i:shield}Verify integrity</button></div>
+</div>
+<div class="grid g4">
+<div class="card"><div class="card-c"><div class="muted">Retention</div><div class="stat">24 months</div><div class="xs muted">Older entries are deleted automatically</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Integrity</div><div class="stat">Hash-chained</div><div class="xs muted">Last verified 02:20 UTC</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Where it is stored</div><div class="stat">This server</div><div class="xs muted">No third party receives log data</div></div></div>
+<div class="card"><div class="card-c"><div class="muted">Personal data</div><div class="stat">Minimised</div><div class="xs muted">IP addresses pseudonymised after 90 days</div></div></div>
+</div>
+<div data-tabs>
+<div class="tabs-list" role="tablist">
+<button class="tab" role="tab" aria-selected="true" data-tab="events">Events</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="gdpr">GDPR requests <span class="badge b-secondary">1 open</span></button>
+<button class="tab" role="tab" aria-selected="false" data-tab="policy">Retention and policy</button>
+</div>
+<div class="tab-panel" data-panel="events">
+<div class="card">
+<div class="card-h" style="padding-bottom:.25rem"><div class="row wrap grow">
+<input class="input" id="audit-q" type="search" placeholder="Search events, targets, IPs…" aria-label="Search the audit log" style="max-width:18rem">
+<select class="select" id="audit-actor" aria-label="Actor" style="width:auto"><option value="">Everyone</option><option>Andrea P.</option><option>Giulia Bianchi</option><option>Marco Rossi</option><option>Luca Ferri</option><option>Sara Conti</option><option>hub-bot</option><option>System</option></select>
+<select class="select" id="audit-cat" aria-label="Category" style="width:auto"><option value="">All categories</option><option>Deployments</option><option>Secrets</option><option>Code</option><option>Access</option><option>Members</option><option>System</option></select>
+<span class="muted xs" id="audit-count">12 events</span>
+</div></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Time, UTC</th><th>Actor</th><th>Event</th><th>Target</th><th>Source</th><th>IP address</th><th>Result</th></tr></thead>
+<tbody id="audit-rows">
+<tr data-actor="Andrea P." data-cat="Deployments"><td class="mono nowrap">13 Dec 09:12:41</td><td>Andrea P.</td><td class="mono">deployment.approved</td><td>Shop Platform · production · r-214</td><td>Web</td><td class="mono">203.0.113.24</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="hub-bot" data-cat="Secrets"><td class="mono nowrap">13 Dec 09:12:40</td><td>hub-bot</td><td class="mono">secret.read</td><td>STRIPE_KEY · production</td><td>Pipeline #284</td><td class="mono muted">internal</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="Giulia Bianchi" data-cat="Code"><td class="mono nowrap">13 Dec 09:02:17</td><td>Giulia Bianchi</td><td class="mono">pull_request.merged</td><td>Shop Platform · #41</td><td>Web</td><td class="mono">198.51.100.7</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="Marco Rossi" data-cat="Code"><td class="mono nowrap">13 Dec 08:47:03</td><td>Marco Rossi</td><td class="mono">git.push</td><td>shop-api · feature/refunds · 4 commits</td><td>Git over SSH</td><td class="mono">198.51.100.88</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="Marco Rossi" data-cat="Code"><td class="mono nowrap">13 Dec 08:46:59</td><td>Marco Rossi</td><td class="mono">git.push_rejected</td><td>shop-api · secret found in config/services.php</td><td>Git over SSH</td><td class="mono">198.51.100.88</td><td><span class="badge b-err">Denied</span></td></tr>
+<tr data-actor="Sara Conti" data-cat="Access"><td class="mono nowrap">13 Dec 08:30:12</td><td>Sara Conti</td><td class="mono">auth.sign_in_failed</td><td>Wrong one-time code, 2 attempts</td><td>Web</td><td class="mono">192.0.2.61</td><td><span class="badge b-err">Denied</span></td></tr>
+<tr data-actor="Andrea P." data-cat="Access"><td class="mono nowrap">13 Dec 08:12:55</td><td>Andrea P.</td><td class="mono">token.created</td><td>laptop-cli · fine-grained · 30 days</td><td>Web</td><td class="mono">203.0.113.24</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="Luca Ferri" data-cat="Code"><td class="mono nowrap">13 Dec 07:58:20</td><td>Luca Ferri</td><td class="mono">repository.archive_downloaded</td><td>shop-admin · main.zip</td><td>Web</td><td class="mono">198.51.100.140</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="Giulia Bianchi" data-cat="Members"><td class="mono nowrap">13 Dec 07:41:09</td><td>Giulia Bianchi</td><td class="mono">member.role_changed</td><td>Sara Conti · Developer to Reviewer</td><td>Web</td><td class="mono">198.51.100.7</td><td><span class="badge b-ok">Allowed</span></td></tr>
+<tr data-actor="System" data-cat="System"><td class="mono nowrap">13 Dec 02:20:00</td><td>System</td><td class="mono">audit.integrity_verified</td><td>18,244 entries</td><td>Scheduler</td><td class="mono muted">internal</td><td><span class="badge b-ok">Passed</span></td></tr>
+<tr data-actor="System" data-cat="System"><td class="mono nowrap">13 Dec 02:14:31</td><td>System</td><td class="mono">backup.completed</td><td>4.8 GB to S3 and SFTP</td><td>Scheduler</td><td class="mono muted">internal</td><td><span class="badge b-ok">Passed</span></td></tr>
+<tr data-actor="Andrea P." data-cat="Secrets"><td class="mono nowrap">12 Dec 18:03:44</td><td>Andrea P.</td><td class="mono">secret.revealed</td><td>SENTRY_DSN · Shop Platform</td><td>API · laptop-cli</td><td class="mono">203.0.113.24</td><td><span class="badge b-ok">Allowed</span></td></tr>
+</tbody></table></div></div>
+</div>
+</div>
+<div class="tab-panel" data-panel="gdpr" hidden>
+<div class="grid g21">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Requests from data subjects</h2><div class="card-d">Each request gets a due date 30 days out and its own audit entries</div></div><button class="btn btn-outline btn-sm" data-toast="New request|Pick the person and the type: access, rectification or erasure.">{i:plus}New request</button></div>
+<div class="card-c flush"><div class="table-wrap"><table class="table">
+<thead><tr><th>Request</th><th>Person</th><th>Type</th><th>Received</th><th>Due</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="mono">DSR-0031</td><td>Former contractor</td><td>Erasure</td><td>2 Dec</td><td>1 Jan</td><td><span class="badge b-warn">In progress</span></td></tr>
+<tr><td class="mono">DSR-0030</td><td>Sara Conti</td><td>Access, full export</td><td>28 Nov</td><td>28 Dec</td><td><span class="badge b-ok">Completed</span></td></tr>
+<tr><td class="mono">DSR-0027</td><td>Former employee</td><td>Erasure</td><td>3 Oct</td><td>2 Nov</td><td><span class="badge b-ok">Completed, 412 entries pseudonymised</span></td></tr>
+</tbody></table></div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">What Hub does for each type</h2></div></div>
+<div class="card-c"><div class="list">
+<div style="align-items:flex-start"><span class="badge b-secondary">Access</span><span>Exports every entry and profile field about the person as JSON and CSV.</span></div>
+<div style="align-items:flex-start"><span class="badge b-secondary">Erasure</span><span>Replaces name, email and IP address with a pseudonym. The events stay, so the trail remains complete.</span></div>
+<div style="align-items:flex-start"><span class="badge b-secondary">Rectification</span><span>Corrects profile data and records who changed what.</span></div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="tab-panel" data-panel="policy" hidden>
+<div class="grid g2">
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">What is recorded</h2></div></div>
+<div class="card-c"><div class="list">
+<div><span class="grow">Sign-ins and failed attempts</span><button class="switch" role="switch" aria-checked="true" aria-label="Record sign-ins and failed attempts"></button></div>
+<div><span class="grow">Every read of a secret</span><button class="switch" role="switch" aria-checked="true" aria-label="Record every read of a secret"></button></div>
+<div><span class="grow">Clones and ZIP downloads</span><button class="switch" role="switch" aria-checked="true" aria-label="Record clones and ZIP downloads"></button></div>
+<div><span class="grow">API calls that change something</span><button class="switch" role="switch" aria-checked="true" aria-label="Record API calls that change something"></button></div>
+<div><span class="grow">Pseudonymise IP addresses after 90 days</span><button class="switch" role="switch" aria-checked="true" aria-label="Pseudonymise IP addresses after 90 days"></button></div>
+<div><span class="grow">Stream events to an external log system</span><button class="switch" role="switch" aria-checked="false" aria-label="Stream events to an external log system"></button></div>
+</div></div>
+</div>
+<div class="card">
+<div class="card-h"><div><h2 class="card-t">Retention and records</h2></div></div>
+<div class="card-c col" style="gap:1rem">
+<div class="field"><label class="label" for="audit-keep">Keep entries for</label><select class="select" id="audit-keep"><option>24 months</option><option>12 months</option><option>36 months</option></select></div>
+<div class="list">
+<div><span class="grow muted">Who can read the log</span><span>Owners and admins</span></div>
+<div><span class="grow muted">Monthly signed export</span><span>Sent to both backup destinations</span></div>
+<div><span class="grow muted">Data location</span><span>This server only</span></div>
+</div>
+<p class="xs muted">Data leaves this server only through GitHub sync, backups and notifications that you configure yourself.</p>
+<button class="btn btn-outline btn-sm" data-copy="Hub audit log. Purpose: security and accountability. Data: name, email, IP address, actions. Retention: 24 months. Storage: self-hosted server. Recipients: none.">{i:copy}Copy summary for your record of processing</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>

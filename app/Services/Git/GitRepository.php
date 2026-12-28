@@ -1,0 +1,389 @@
+<?php
+
+namespace App\Services\Git;
+
+use Symfony\Component\Process\Process;
+
+/**
+ * Read and write access to one bare repository through the git command line.
+ *
+ * Every command is run with an argument list (never through a shell), and
+ * revisions and paths that come from a URL are validated before use.
+ */
+final class GitRepository
+{
+    private const ZERO = '0000000000000000000000000000000000000000';
+
+    public function __construct(public readonly string $path) {}
+
+    /**
+     * Create an empty bare repository.
+     */
+    public static function init(string $path, string $defaultBranch = 'main'): self
+    {
+        if (! is_dir(dirname($path)) && ! mkdir(dirname($path), 0775, true) && ! is_dir(dirname($path))) {
+            throw new GitException('Cannot create the repository directory.');
+        }
+
+        $process = new Process([self::binary(), 'init', '--quiet', '--bare', '--initial-branch='.$defaultBranch, $path]);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            throw new GitException(trim($process->getErrorOutput()) ?: 'git init failed.');
+        }
+
+        return new self($path);
+    }
+
+    public function exists(): bool
+    {
+        return is_file($this->path.'/HEAD');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function branches(): array
+    {
+        $refs = array_filter(explode("\n", $this->run(['for-each-ref', '--format=%(refname)', 'refs/heads'])));
+
+        return array_values(array_map(fn (string $ref) => substr($ref, strlen('refs/heads/')), $refs));
+    }
+
+    /**
+     * A repository without any branch has no commits to show.
+     */
+    public function isEmpty(): bool
+    {
+        return $this->branches() === [];
+    }
+
+    public function headBranch(): ?string
+    {
+        $ref = $this->tryRun(['symbolic-ref', '--quiet', 'HEAD']);
+
+        return $ref !== null && str_starts_with($ref, 'refs/heads/') ? substr($ref, strlen('refs/heads/')) : null;
+    }
+
+    /**
+     * Point HEAD at a branch that exists. After the first push, HEAD may still
+     * name a branch nobody pushed.
+     */
+    public function ensureHead(): ?string
+    {
+        $branches = $this->branches();
+        $head = $this->headBranch();
+
+        if ($branches === [] || ($head !== null && in_array($head, $branches, true))) {
+            return $head;
+        }
+
+        $pick = in_array('main', $branches, true) ? 'main' : (in_array('master', $branches, true) ? 'master' : $branches[0]);
+        $this->run(['symbolic-ref', 'HEAD', 'refs/heads/'.$pick]);
+
+        return $pick;
+    }
+
+    public static function isValidBranchName(string $name): bool
+    {
+        if ($name === '' || $name[0] === '-' || strlen($name) > 200 || ! self::isSafeRevision($name)) {
+            return false;
+        }
+
+        $process = new Process([self::binary(), 'check-ref-format', '--branch', $name]);
+        $process->run();
+
+        return $process->isSuccessful();
+    }
+
+    /**
+     * Turn a branch, tag or commit id into a full commit id.
+     */
+    public function resolveCommit(string $revision): ?string
+    {
+        if (! self::isSafeRevision($revision)) {
+            return null;
+        }
+
+        foreach (['refs/heads/'.$revision, 'refs/tags/'.$revision, $revision] as $candidate) {
+            $sha = $this->tryRun(['rev-parse', '--verify', '--quiet', $candidate.'^{commit}']);
+
+            if ($sha !== null && preg_match('/^[0-9a-f]{40,64}$/', $sha) === 1) {
+                return $sha;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Clean a path from a URL. Returns null for anything that is not a plain
+     * relative path inside the repository.
+     */
+    public static function normalizePath(string $path): ?string
+    {
+        $path = trim($path, '/');
+
+        if ($path === '') {
+            return '';
+        }
+
+        if (str_contains($path, "\0") || str_contains($path, '\\') || strlen($path) > 4096) {
+            return null;
+        }
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..' || strtolower($segment) === '.git') {
+                return null;
+            }
+        }
+
+        return $path;
+    }
+
+    /**
+     * List a directory. Returns null when the path is not a directory.
+     *
+     * @return list<array{name: string, path: string, type: string, mode: string, sha: string, size: int|null}>|null
+     */
+    public function tree(string $commit, string $path = ''): ?array
+    {
+        $out = $this->tryRun(['ls-tree', '-z', '-l', $path === '' ? $commit.'^{tree}' : $commit.':'.$path], trim: false);
+
+        if ($out === null) {
+            return null;
+        }
+
+        $entries = [];
+
+        foreach (explode("\0", rtrim($out, "\0")) as $record) {
+            if (preg_match('/^(\d{6}) (\w+) ([0-9a-f]+) +(\S+)\t(.*)$/s', $record, $m) !== 1) {
+                continue;
+            }
+
+            $name = mb_scrub($m[5], 'UTF-8');
+
+            $entries[] = [
+                'name' => $name,
+                'path' => ($path === '' ? '' : $path.'/').$name,
+                'type' => $m[2],
+                'mode' => $m[1],
+                'sha' => $m[3],
+                'size' => $m[4] === '-' ? null : (int) $m[4],
+            ];
+        }
+
+        usort($entries, fn (array $a, array $b) => [$a['type'] !== 'tree', strtolower($a['name'])] <=> [$b['type'] !== 'tree', strtolower($b['name'])]);
+
+        return $entries;
+    }
+
+    /**
+     * Read a file. The content is null when the file is binary or larger
+     * than the limit. Returns null when the path is not a file.
+     *
+     * @return array{sha: string, size: int, content: string|null, binary: bool, too_large: bool}|null
+     */
+    public function blob(string $commit, string $path, ?int $maxBytes = null): ?array
+    {
+        $sha = $this->tryRun(['rev-parse', '--verify', '--quiet', $commit.':'.$path]);
+
+        if ($sha === null || $this->tryRun(['cat-file', '-t', $sha]) !== 'blob') {
+            return null;
+        }
+
+        $size = (int) $this->run(['cat-file', '-s', $sha]);
+
+        if ($size > ($maxBytes ?? (int) config('hub.max_blob_bytes'))) {
+            return ['sha' => $sha, 'size' => $size, 'content' => null, 'binary' => false, 'too_large' => true];
+        }
+
+        $content = $this->run(['cat-file', 'blob', $sha], trim: false);
+        $binary = str_contains(substr($content, 0, 8000), "\0") || ! mb_check_encoding($content, 'UTF-8');
+
+        return ['sha' => $sha, 'size' => $size, 'content' => $binary ? null : $content, 'binary' => $binary, 'too_large' => false];
+    }
+
+    /**
+     * The most recent commit that touched a path (or the commit itself for the root).
+     *
+     * @return array{sha: string, short: string, author_name: string, author_email: string, date: int, subject: string}|null
+     */
+    public function lastCommit(string $commit, string $path = ''): ?array
+    {
+        $args = ['--literal-pathspecs', 'log', '-1', '--format=%H%x1f%an%x1f%ae%x1f%ct%x1f%s', $commit];
+
+        if ($path !== '') {
+            array_push($args, '--', $path);
+        }
+
+        $out = $this->tryRun($args);
+        $parts = $out === null ? [] : explode("\x1f", $out);
+
+        if (count($parts) !== 5) {
+            return null;
+        }
+
+        return [
+            'sha' => $parts[0],
+            'short' => substr($parts[0], 0, 7),
+            'author_name' => mb_scrub($parts[1], 'UTF-8'),
+            'author_email' => mb_scrub($parts[2], 'UTF-8'),
+            'date' => (int) $parts[3],
+            'subject' => mb_scrub($parts[4], 'UTF-8'),
+        ];
+    }
+
+    /**
+     * A process that writes a ZIP of the commit to its output. Start it and
+     * stream the output; nothing is buffered here.
+     */
+    public function archive(string $commit, string $prefix): Process
+    {
+        return $this->process(['archive', '--format=zip', '--prefix='.$prefix.'/', $commit])->setTimeout(600);
+    }
+
+    /**
+     * Commit one file on top of a parent commit without a working tree.
+     *
+     * With $newBranch the branch must not exist yet. Otherwise the branch
+     * must still point at $parent, so a concurrent push is never overwritten.
+     */
+    public function commitFile(
+        string $branch,
+        ?string $parent,
+        string $path,
+        string $content,
+        string $message,
+        string $authorName,
+        string $authorEmail,
+        bool $newBranch = false,
+    ): string {
+        $index = sys_get_temp_dir().'/hub-index-'.bin2hex(random_bytes(12));
+        $env = ['GIT_INDEX_FILE' => $index];
+
+        try {
+            $mode = '100644';
+
+            if ($parent !== null) {
+                $this->run(['read-tree', $parent], $env);
+                $mode = $this->fileMode($parent, $path) ?? $mode;
+            }
+
+            $blob = $this->run(['hash-object', '-w', '--stdin'], input: $content);
+            $this->run(['update-index', '--add', '--cacheinfo', $mode.','.$blob.','.$path], $env);
+            $tree = $this->run(['write-tree'], $env);
+
+            if ($parent !== null && $tree === $this->run(['rev-parse', $parent.'^{tree}'])) {
+                throw new GitException('Nothing changed in this file.');
+            }
+
+            $args = ['commit-tree', $tree, '-m', $message];
+
+            if ($parent !== null) {
+                array_push($args, '-p', $parent);
+            }
+
+            $commit = $this->run($args, [
+                'GIT_AUTHOR_NAME' => $authorName,
+                'GIT_AUTHOR_EMAIL' => $authorEmail,
+                'GIT_COMMITTER_NAME' => $authorName,
+                'GIT_COMMITTER_EMAIL' => $authorEmail,
+            ]);
+
+            $expected = $newBranch || $parent === null ? self::ZERO : $parent;
+            $moved = $this->tryRun(['update-ref', 'refs/heads/'.$branch, $commit, $expected]);
+
+            if ($moved === null) {
+                throw new GitException($newBranch ? 'A branch with this name already exists.' : 'The branch changed while you were editing. Reload the file and try again.');
+            }
+
+            return $commit;
+        } finally {
+            @unlink($index);
+            @unlink($index.'.lock');
+        }
+    }
+
+    /**
+     * The mode of a file in a commit, so executables stay executable after an edit.
+     */
+    private function fileMode(string $commit, string $path): ?string
+    {
+        $directory = str_contains($path, '/') ? substr($path, 0, strrpos($path, '/')) : '';
+
+        foreach ($this->tree($commit, $directory) ?? [] as $entry) {
+            if ($entry['path'] === $path && $entry['type'] === 'blob') {
+                return $entry['mode'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Characters that are never part of a branch or tag name but mean
+     * something in git's revision syntax.
+     */
+    private static function isSafeRevision(string $revision): bool
+    {
+        return $revision !== ''
+            && $revision[0] !== '-'
+            && strlen($revision) <= 255
+            && preg_match('/[\x00-\x20\x7f~^:?*\[\\\\]/', $revision) !== 1
+            && ! str_contains($revision, '..')
+            && ! str_contains($revision, '@{');
+    }
+
+    private static function binary(): string
+    {
+        return (string) config('hub.git_binary', 'git');
+    }
+
+    /**
+     * @param  list<string>  $args
+     * @param  array<string, string>  $env
+     */
+    private function process(array $args, array $env = [], ?string $input = null): Process
+    {
+        $process = new Process([self::binary(), '--git-dir', $this->path, ...$args], null, $env + ['GIT_TERMINAL_PROMPT' => '0', 'LC_ALL' => 'C']);
+        $process->setTimeout(120);
+
+        if ($input !== null) {
+            $process->setInput($input);
+        }
+
+        return $process;
+    }
+
+    /**
+     * @param  list<string>  $args
+     * @param  array<string, string>  $env
+     */
+    private function run(array $args, array $env = [], ?string $input = null, bool $trim = true): string
+    {
+        $process = $this->process($args, $env, $input);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            throw new GitException(trim($process->getErrorOutput()) ?: 'git '.$args[0].' failed.');
+        }
+
+        return $trim ? trim($process->getOutput()) : $process->getOutput();
+    }
+
+    /**
+     * @param  list<string>  $args
+     */
+    private function tryRun(array $args, bool $trim = true): ?string
+    {
+        $process = $this->process($args);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            return null;
+        }
+
+        return $trim ? trim($process->getOutput()) : $process->getOutput();
+    }
+}
