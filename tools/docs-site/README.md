@@ -11,7 +11,7 @@ It lives beside the application, on `main`.
 | Source | What it is |
 | --- | --- |
 | `pages/home.php`, `pages/404.php` | The home page and the page for an address that is not there |
-| `readme-pages.php` | **The docs.** The `## ` sections of `README.md` are pages, and so are the files of `docs/` (`git.md`, `webhooks.md`, `api.md`, `production.md`, `security.md`, `roadmap.md`, `cipi.md`) and `CHANGELOG.md`: one text to keep right. The map at the top says which section or file goes to which address |
+| `readme-pages.php` | **The docs.** The `## ` sections of `README.md` are pages, and so are the files of `docs/` (`git.md`, `webhooks.md`, `api.md`, `packages.md`, `mirror.md`, `production.md`, `updates.md`, `backups.md`, `security.md`, `roadmap.md`, `cipi.md`) and `CHANGELOG.md`: one text to keep right. The map at the top says which section or file goes to which address |
 | `partials/layout.php` | The shell of every page: head and SEO, header, docs sidebar and table of contents, footer with the family, search |
 | `helpers.php` | `shot()`, `clips()`, `term()`, `install_player()`, `code()`, `callout()`, `table()`, `cards()`, `icon()`, `logo()`, the addresses of the screenshots (`shot_url()`) and the order of the docs (`nav_sections()`) |
 | `family.php` | The products of the family, scrolling in the footer — the same band on every site of the family, here with Hub added |
@@ -19,7 +19,7 @@ It lives beside the application, on `main`.
 | `install-steps.php` | The installation step by step, for the terminal of the home page |
 | `legacy.json` | Old anchors of the home page and the page each one lives on now (none yet) |
 | `assets/` | `site.css`, `site.js` (search, theme, clips, terminal), the fonts — Geist, Geist Mono, Caveat (OFL) — and `vendor/highlight.min.js` (BSD-3-Clause) for the design preview |
-| `demo/seed.php`, `demo/router.php` | The demo installation the screenshots are taken from |
+| `demo/seed.php`, `demo/router.php`, `demo/hub.php` | The demo installation the screenshots are taken from. Its backups are real ones, sent to directories beside its database, so that a picture can open one |
 | `shots.mjs` | The screenshots: the real screens of the demo, and the screens of the design preview |
 | `media.mjs` | The PNGs of `.shots/` as WebP in `docs/img/shots/` (full size and 1080 wide), and the icons from `docs/favicon.svg` |
 | `og.mjs` | One 1200×630 social card per page in `docs/og/` |
@@ -70,14 +70,15 @@ project. The demo has no Docker: its runs are written by the seed as they would 
 ```bash
 export DB_DATABASE=/tmp/hub-demo/database.sqlite HUB_REPOSITORIES_PATH=/tmp/hub-demo/repositories HUB_PACKAGES_PATH=/tmp/hub-demo/packages
 php tools/docs-site/demo/seed.php                                   # an empty database, then the demo data
-HUB_PIPELINES=true APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
+HUB_PIPELINES=true HUB_SSH=true APP_URL=https://hub.example.com APP_ENV=production APP_DEBUG=false php -S 127.0.0.1:8123 -t public tools/docs-site/demo/router.php &
 cd tools/docs-site && node shots.mjs --chrome=/path/to/chrome       # needs port 443 on this machine
 node media.mjs && php build.php
 ```
 
 `shots.mjs` puts a TLS proxy with a throwaway certificate in front of the PHP server and tells Chrome that
 `hub.example.com` is this machine, so the clone address in the pictures is the one a real installation shows. Run
-`npm run build` at the root first: the demo serves the built interface. The dates of the demo are relative to the
+`npm run build` at the root first: the demo serves the built interface. When the menu of the application changes, take
+all of them again, not only the ones of the new page. The dates of the demo are relative to the
 moment it was seeded ("3 hours ago"), so seed again before taking the pictures again.
 
 The access token readable in `token-new` belongs to that throwaway demo and opens nothing.

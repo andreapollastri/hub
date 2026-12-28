@@ -11,7 +11,7 @@ $faq = [
     ['Will my GitHub Actions workflows run on it?', 'No, by design. Hub has pipelines of its own, for PHP only: a <code>.hub.yml</code> file with stages of ready-made steps (Composer, npm, Pest or PHPUnit, PHPStan, Pint, a security scan), each job in a Docker container on your server. <a href="/docs/pipelines/">Pipelines</a> has the format.'],
     ['Can I keep my open-source projects on GitHub?', 'Today, with plain Git: add GitHub as a second remote and push to both. A sync towards GitHub made by Hub itself is planned.'],
     ['Can it replace Private Packagist or a private npm registry?', 'For a team that wants its packages next to its code, yes. Hub serves your private Composer packages straight from their repositories and your private npm packages from <code>npm publish</code>, and it mirrors Packagist and npm on demand: a public package is copied to your server the first time a project asks for it. New releases wait a few days, versions with a known advisory or on the malware list of Packagist are refused, and every archive is scanned before it is served. <a href="/docs/packages/">Packages</a> has the rules.'],
-    ['What do I back up?', 'Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/production/#backups">Production</a> has the rest. Add a bucket or an SFTP server and an encrypted copy leaves the server every night too: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.'],
+    ['What do I back up?', 'Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; <code>hub-admin restore</code> puts one back, and <a href="/docs/backups/">Backups</a> has the rest. Add a bucket or an SFTP server and an encrypted copy leaves the server every night too: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.'],
 ];
 
 return [
@@ -212,7 +212,7 @@ return [
           <li>Reserved names are never looked up in public: no dependency confusion</li>
           <li>What was stored is what is served, even if the tag moves upstream</li>
         </ul>
-        <a class="more" href="/docs/packages/">Packages <?= icon('arrow') ?></a>
+        <a class="more" href="/docs/packages/">Packages <?= icon('arrow') ?></a> <a class="more" href="/docs/mirror/">The mirror and its rules <?= icon('arrow') ?></a>
       </div>
       <div class="feature-media reveal">
         <?= shot('package', 'A mirrored package in Hub: its versions, one waiting, one refused by the scan with the finding, one refused by an advisory', ['bare' => true]) ?>
@@ -239,6 +239,7 @@ return [
         ['security', 'Security', 'The second factor, the passkeys, and the browsers you are signed in with.'],
         ['audit', 'Security log', 'Who did what in a project, when, from where and through which door.'],
         ['backups', 'Backups', 'Encrypted copies on S3 and SFTP every night, and the day to bring something back from.'],
+        ['updates', 'Updates', 'The version that runs, the newest one, and the update of every night. One button installs it now.'],
         ['code-dark', 'Dark', 'Light, dark, or the system’s.'],
     ]; ?>
     <div class="tour-tabs" role="tablist" aria-label="The interface" data-tabs>
@@ -311,7 +312,10 @@ return [
           ['/docs/code/', 'archive', 'ZIP downloads', 'Any branch, tag or commit'],
           ['/docs/repositories/', 'branch', 'Repositories', 'Names, the first README, the default branch'],
           ['/docs/configuration/', 'layers', 'Configuration', 'The settings of its own in .env'],
-          ['/docs/production/', 'server', 'Production', 'nginx, large pushes, backups'],
+          ['/docs/production/', 'server', 'Production', 'What the installer sets up, and hub-admin'],
+          ['/docs/updates/', 'rocket', 'Updates', 'By itself every night, with a way back'],
+          ['/docs/backups/', 'archive', 'Backups', 'S3 and SFTP, encrypted, and the restore'],
+          ['/docs/mirror/', 'layers', 'Mirror and proxy', 'Packagist and npm, checked on the way in'],
           ['/docs/security/', 'shield', 'Security', 'What is protected, and the known gaps'],
           ['/docs/roadmap/', 'rocket', 'Roadmap', 'What is built, and what comes next'],
       ] as [$href, $i, $n, $t]): ?>

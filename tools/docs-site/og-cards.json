@@ -38,85 +38,103 @@
     {
         "slug": "projects",
         "title": "Projects and roles",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Code",
         "path": "/docs/projects/"
     },
     {
         "slug": "repositories",
         "title": "Repositories",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Code",
         "path": "/docs/repositories/"
     },
     {
         "slug": "git",
         "title": "Clone and push",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Code",
         "path": "/docs/git/"
     },
     {
         "slug": "tokens",
         "title": "Access tokens",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Code",
         "path": "/docs/tokens/"
     },
     {
         "slug": "code",
         "title": "Code browser and ZIP downloads",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Code",
         "path": "/docs/code/"
     },
     {
         "slug": "editor",
         "title": "Web editor",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Code",
         "path": "/docs/editor/"
     },
     {
         "slug": "pipelines",
         "title": "Pipelines",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Automation",
         "path": "/docs/pipelines/"
     },
     {
         "slug": "packages",
         "title": "Packages",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Packages",
         "path": "/docs/packages/"
+    },
+    {
+        "slug": "mirror",
+        "title": "Mirror and proxy",
+        "kicker": "Docs · Packages",
+        "path": "/docs/mirror/"
     },
     {
         "slug": "webhooks",
         "title": "Webhooks and deploy tokens",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Automation",
         "path": "/docs/webhooks/"
     },
     {
         "slug": "api",
         "title": "API",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Automation",
         "path": "/docs/api/"
     },
     {
         "slug": "configuration",
         "title": "Configuration",
-        "kicker": "Docs · Run",
+        "kicker": "Docs · Your server",
         "path": "/docs/configuration/"
     },
     {
         "slug": "production",
         "title": "Production",
-        "kicker": "Docs · Run",
+        "kicker": "Docs · Your server",
         "path": "/docs/production/"
+    },
+    {
+        "slug": "updates",
+        "title": "Updates",
+        "kicker": "Docs · Your server",
+        "path": "/docs/updates/"
+    },
+    {
+        "slug": "backups",
+        "title": "Backups",
+        "kicker": "Docs · Your server",
+        "path": "/docs/backups/"
     },
     {
         "slug": "security",
         "title": "Security",
-        "kicker": "Docs · Run",
+        "kicker": "Docs · Your server",
         "path": "/docs/security/"
     },
     {
         "slug": "testing",
         "title": "Testing",
-        "kicker": "Docs · Run",
+        "kicker": "Docs · Project",
         "path": "/docs/testing/"
     },
     {
@@ -128,7 +146,7 @@
     {
         "slug": "cipi",
         "title": "Deploying with Cipi",
-        "kicker": "Docs · Using Hub",
+        "kicker": "Docs · Automation",
         "path": "/docs/cipi/"
     },
     {

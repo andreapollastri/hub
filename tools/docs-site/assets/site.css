@@ -658,6 +658,11 @@ figure.shot.phone figcaption { text-align: center; }
 @media (max-width: 1240px) {
   .install-note { display: none; }
 }
+/* Between a tablet and a laptop the header has room for its links or for the words of the search, not for both */
+@media (max-width: 1140px) {
+  .search-btn { min-width: 0; }
+  .search-btn .label, .search-btn kbd { display: none; }
+}
 @media (max-width: 1180px) {
   .docs { grid-template-columns: 232px minmax(0, 1fr); gap: 44px; }
   .toc { display: none; }

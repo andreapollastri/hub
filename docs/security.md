@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure; a server's [nightly look](production.md#updating) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
 
 ## Accounts
 
@@ -118,7 +118,7 @@ The [registry](packages.md) is where code that nobody in your team wrote enters 
 - **Private names never leave.** A name that is a private package, or that is on the reserved list, is never looked up on a public registry, and `npm audit` is passed on without it. Publishing a public package under one of your names does nothing to your projects.
 - **One way in.** The metadata Hub serves for a public package points at Hub alone, without the address of its source repository, so a version Hub refuses cannot be fetched around it.
 - **What is served is what was checked.** An archive is stored with its SHA-256 the first time it is installed, and that file is the one served from then on. npm archives are compared with the checksum of the registry before they are stored. A release that changes upstream afterwards is flagged, not followed.
-- **New releases wait**, three days unless you change it; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the [scanner](packages.md#the-scan) before it is served.
+- **New releases wait**, three days unless you change it; versions with a known advisory of high severity, and the ones Packagist removed as malware, are refused; every archive is read by the [scanner](mirror.md#the-scan) before it is served.
 - **The scanner reads, it does not run.** Archives are never unpacked to disk and nothing in them is executed on the server: a file name that tries to leave its directory is a finding, not a file.
 - **What Hub fetches.** The address of an archive comes from the metadata of a package, which its author writes. Hub connects only over HTTPS and only to public addresses, and checks every redirect the same way, so a package cannot make your server read from its own network.
 - **Who decides.** Only administrators change the rules or approve a version the rules refuse, and each of those is written in the history of the registry with their name and their note.
@@ -142,7 +142,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | Name and email address in commits | The repositories | For as long as the history exists |
 | Who started a pipeline, and the author of its commit | The database | The repository is deleted |
 
-With a [backup to another place](production.md#to-s3-or-sftp), an encrypted copy of all this is there too, for as long as backups are kept: a year, unless you change it. The provider of the bucket is then a processor you chose.
+With a [backup to another place](backups.md#to-s3-or-sftp), an encrypted copy of all this is there too, for as long as backups are kept: a year, unless you change it. The provider of the bucket is then a processor you chose.
 
 A person deletes their own account under **Settings › Profile**. Their memberships, tokens and keys go with it. Their commits stay as they are, as in every Git history, and so do their lines in the security log, with their name, until they are old enough: that is what a log is for. Choose the days with that in mind.
 
@@ -150,11 +150,11 @@ Exports for access requests and erasure are on the [roadmap](roadmap.md). They d
 
 ## Updates
 
-An administrator can start an update of Hub from the browser, and an update runs as root. The web server can ask root for eight commands and no other, and root takes what it installs from its own copy of the repository of Hub: [what the page can ask of the server](production.md#what-the-page-can-ask-of-the-server). The page asks for the password again, and every update started there and every change of its settings is in the security log. What you trust is the repository of Hub on GitHub: turn automatic updates off if you want to read a release before it runs.
+An administrator can start an update of Hub from the browser, and an update runs as root. The web server can ask root for eight commands and no other, and root takes what it installs from its own copy of the repository of Hub: [what the page can ask of the server](updates.md#what-the-page-can-ask-of-the-server). The page asks for the password again, and every update started there and every change of its settings is in the security log. What you trust is the repository of Hub on GitHub: turn automatic updates off if you want to read a release before it runs.
 
 ## Backups to another place
 
-A [backup on S3 or SFTP](production.md#to-s3-or-sftp) is encrypted on this server, with AES-256, before it leaves. Its list is signed with the same key, so a zip that somebody changed, or swapped for another, is refused by a restore. Names and sizes can be read there, contents cannot.
+A [backup on S3 or SFTP](backups.md#to-s3-or-sftp) is encrypted on this server, with AES-256, before it leaves. Its list is signed with the same key, so a zip that somebody changed, or swapped for another, is refused by a restore. Names and sizes can be read there, contents cannot.
 
 - **The recovery key** is made by Hub and never sent to a destination. It is in the database, encrypted with the `APP_KEY`, and in the recovery sheet an administrator downloads. Who has the sheet can read every backup: treat it like the server itself. Each download is in the security log.
 - **The backups page is for administrators**, asks for the password again, and never shows a password or a secret key that was saved. Each destination that is added, changed or removed, and each repository that is brought back, is in the security log.

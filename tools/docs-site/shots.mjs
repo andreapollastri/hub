@@ -177,6 +177,15 @@ async function session(colorScheme) {
   }
   await page.getByText('History').waitFor();
   await snap('backups');
+  await page.getByRole('link', { name: 'Open and restore' }).first().click();
+  await page.waitForSelector('table tbody tr');
+  await snap('backup');
+  await page.getByRole('button', { name: /^Restore .*shop-api/ }).click();
+  await page.getByRole('dialog').waitFor();
+  await snap('restore');
+  await page.keyboard.press('Escape');
+  await go('/updates');
+  await snap('updates');
 
   await go('/settings/tokens');
   await snap('tokens');

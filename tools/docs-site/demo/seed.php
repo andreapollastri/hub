@@ -28,9 +28,11 @@ use App\Models\PackageEvent;
 use App\Models\PackageFinding;
 use App\Models\PipelineRun;
 use App\Models\Project;
+use App\Models\Repository;
 use App\Models\Secret;
 use App\Models\User;
 use App\Services\Backups\RecoverySheet;
+use App\Services\Backups\Worker;
 use App\Services\Git\GitRepository;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Packages\Policy;
@@ -39,13 +41,13 @@ use App\Services\Pipelines\PipelineConfig;
 use App\Services\Pipelines\PipelineRunner;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\Process\Process;
 
 $root = dirname(__DIR__, 3);
-require $root.'/vendor/autoload.php';
-$app = require $root.'/bootstrap/app.php';
+$app = require __DIR__.'/hub.php';
 $app->make(Kernel::class)->bootstrap();
 
 $database = (string) config('database.connections.sqlite.database');
@@ -519,21 +521,36 @@ $nas = BackupDestination::create(['name' => 'Office NAS', 'driver' => 'sftp', 'c
 ]]);
 $night = now()->startOfDay()->addHours(3)->addMinutes(17);
 $night = $night->isFuture() ? $night->subDay() : $night;
-foreach ([[$bucket, 34], [$nas, 12]] as [$destination, $seconds]) {
-    $destination->forceFill(['last_ok_at' => $night, 'tested_at' => $night->copy()->subDays(2), 'created_at' => now()->subDays(20)])->save();
-}
+$worker = app(Worker::class);
+// Real backups, to directories of the demo (hub.php), so that they can be opened: three nights, with a test on the first
 foreach ([2, 1, 0] as $ago) {
+    Date::setTestNow($night->copy()->subDays($ago));
     foreach ([[$bucket, 34], [$nas, 12]] as [$destination, $seconds]) {
-        $at = $night->copy()->subDays($ago);
-        $run = ['status' => BackupRun::OK, 'snapshot' => $at->format('Ymd-His'), 'started_at' => $at, 'done' => 12, 'total' => 12];
-        $destination->runs()->create($run + ['kind' => BackupRun::BACKUP, 'size' => 418_300_000 - $ago * 2_100_000, 'uploaded' => [6_400_000, 2_800_000, 11_900_000][$ago], 'finished_at' => $at->copy()->addSeconds($seconds)]);
-
-        if ($ago === 2) {
-            $destination->runs()->create($run + ['kind' => BackupRun::TEST, 'message' => 'The database and acme-shop/shop-api came back whole.', 'finished_at' => $at->copy()->addSeconds(9)]);
+        $kinds = $ago === 2 ? [BackupRun::BACKUP, BackupRun::TEST] : [BackupRun::BACKUP];
+        foreach ($kinds as $kind) {
+            $run = $worker->queue($destination, $kind, null);
+            $worker->work(fn () => null);
+            if ($run->refresh()->status !== BackupRun::OK) {
+                fwrite(STDERR, "The {$kind} of the demo failed: {$run->message}\n");
+                exit(1);
+            }
+            $run->forceFill(['finished_at' => $run->started_at->copy()->addSeconds($kind === BackupRun::TEST ? 9 : $seconds)])->save();
         }
     }
 }
+Date::setTestNow();
 app(RecoverySheet::class)->markSaved();
+
+// ------------------------------------------------------------------ what hub-admin would have written about the updates
+
+$version = (string) config('app.version');
+file_put_contents((string) config('hub.server.update_state'), json_encode([
+    'channel' => 'stable', 'version' => $version, 'repository' => 'https://github.com/andreapollastri/hub', 'nightly' => '04:23', 'auto' => true,
+    'current' => $version, 'latest' => $version, 'main' => '', 'target' => '', 'update_available' => false, 'waiting_reason' => '',
+    'checked_at' => $night->copy()->setTime(4, 23)->toIso8601ZuluString(), 'status' => 'ok', 'message' => "Updated from main-3964962 to {$version}.", 'pid' => null,
+    'started_at' => $night->copy()->setTime(4, 23)->toIso8601ZuluString(), 'finished_at' => $night->copy()->setTime(4, 27)->toIso8601ZuluString(),
+    'automatic' => true, 'log' => [],
+]));
 
 (new Process(['rm', '-rf', $work]))->run();
 echo "Demo ready: sign in as andrea@example.com with the password \"password\".\n";

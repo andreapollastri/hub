@@ -7,9 +7,11 @@ function nav_sections(): array
 {
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
-        'Using Hub' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pipelines/', '/docs/packages/', '/docs/webhooks/', '/docs/api/', '/docs/cipi/'],
-        'Run' => ['/docs/configuration/', '/docs/production/', '/docs/security/', '/docs/testing/'],
-        'Project' => ['/docs/changelog/', '/docs/roadmap/', '/docs/code-map/'],
+        'Code' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/'],
+        'Automation' => ['/docs/pipelines/', '/docs/webhooks/', '/docs/api/', '/docs/cipi/'],
+        'Packages' => ['/docs/packages/', '/docs/mirror/'],
+        'Your server' => ['/docs/production/', '/docs/updates/', '/docs/backups/', '/docs/configuration/', '/docs/security/'],
+        'Project' => ['/docs/changelog/', '/docs/roadmap/', '/docs/testing/', '/docs/code-map/'],
     ];
 }
 
@@ -239,7 +241,20 @@ function shot_url(string $name): string
         '/^file.*$/' => '/projects/acme-shop/shop-api/blob/main/app/Services/RefundService.php',
         '/^(editor|commit).*$/' => '/projects/acme-shop/shop-api/edit/main/app/Services/RefundService.php',
         '/^empty$/' => '/projects/acme-shop/storefront',
-        '/^tokens.*$/' => '/settings/tokens',
+        '/^token.*$/' => '/settings/tokens',
+        '/^security$/' => '/settings/security',
+        '/^pipelines$/' => '/projects/acme-shop/shop-api/pipelines',
+        '/^pipeline-run$/' => '/projects/acme-shop/shop-api/pipelines/7',
+        '/^pipeline-failed$/' => '/projects/acme-shop/shop-api/pipelines/6',
+        '/^secrets$/' => '/projects/acme-shop/secrets',
+        '/^integrations$/' => '/projects/acme-shop/shop-api/integrations',
+        '/^audit$/' => '/projects/acme-shop/-/audit',
+        '/^packages$/' => '/packages',
+        '/^package-rules$/' => '/packages/rules',
+        '/^package$/' => '/packages/composer/example/pdf-renderer',
+        '/^backups$/' => '/backups',
+        '/^(backup|restore)$/' => '/backups/1',
+        '/^updates$/' => '/updates',
     ];
     foreach ($map as $re => $path) {
         if (preg_match($re, $name)) {

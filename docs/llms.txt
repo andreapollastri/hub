@@ -11,7 +11,7 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 - [Requirements](https://hub.web.ap.it/docs/requirements/): A server running Ubuntu 24.04 or 26.04, amd64 or arm64, with 1 GB of memory or more (a small server gets a swap file for the build), and a domain with an A…
 - [Installation](https://hub.web.ap.it/docs/installation/): From an empty folder to the first push.
 
-## Using Hub
+## Code
 
 - [Projects and roles](https://hub.web.ap.it/docs/projects/): Repositories and people, kept together, with four roles.
 - [Repositories](https://hub.web.ap.it/docs/repositories/): Creating one, its name, its default branch.
@@ -19,23 +19,32 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 - [Access tokens](https://hub.web.ap.it/docs/tokens/): A password for a program: shown once, stored as a hash, with a level and an expiration, revoked in one click.
 - [Code browser and ZIP downloads](https://hub.web.ap.it/docs/code/): Branches, the last commit of every entry, highlighted files, and any revision as an archive.
 - [Web editor](https://hub.web.ap.it/docs/editor/): Edit a file in the browser and commit to the current branch or to a new one.
+
+## Automation
+
 - [Pipelines](https://hub.web.ap.it/docs/pipelines/): A .hub.yml in the repository, and every push runs its stages, each job in a fresh Docker container.
-- [Packages](https://hub.web.ap.it/docs/packages/): A private registry for Composer and npm: your own packages, and a mirror of the public ones that scans every archive before it serves it.
 - [Webhooks and deploy tokens](https://hub.web.ap.it/docs/webhooks/): How a server reads one repository, and how Hub tells it that the code changed.
 - [API](https://hub.web.ap.it/docs/api/): Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.
 - [Deploying with Cipi](https://hub.web.ap.it/docs/cipi/): Connect a server with a token, and a push deploys. What comes next is a design.
 
-## Run
+## Packages
 
+- [Packages](https://hub.web.ap.it/docs/packages/): A private registry for Composer and npm: your own packages, and a mirror of the public ones that scans every archive before it serves it.
+- [Mirror and proxy](https://hub.web.ap.it/docs/mirror/): Composer and npm ask Hub instead of Packagist and npm: public packages are copied to your server, checked, and served from there.
+
+## Your server
+
+- [Production](https://hub.web.ap.it/docs/production/): What the installer sets up, hub-admin, SSH, pipelines, mail, HTTPS, and Hub set up by hand.
+- [Updates](https://hub.web.ap.it/docs/updates/): Every night or when you ask, from the releases or from the main branch, with the previous version back if the new one does not work.
+- [Backups](https://hub.web.ap.it/docs/backups/): Every night, on the server and encrypted on S3 and SFTP. One repository comes back from the browser, a whole server with one command.
 - [Configuration](https://hub.web.ap.it/docs/configuration/): The settings of Hub in .env.
-- [Production](https://hub.web.ap.it/docs/production/): The web server, large pushes, the directory of the repositories, backups, pipelines, and who can register.
 - [Security](https://hub.web.ap.it/docs/security/): What Hub protects today, how, and the known gaps.
-- [Testing](https://hub.web.ap.it/docs/testing/): Terminalphp artisan test # feature tests, the Git layer against real repositories included vendor/bin/pint --test # PHP code style npx tsc --noEmit # TypeS…
 
 ## Project
 
 - [Changelog](https://hub.web.ap.it/docs/changelog/): What each release of Hub brought. Servers on the stable channel install them by themselves.
 - [Roadmap](https://hub.web.ap.it/docs/roadmap/): What works today, what comes next, and what is still a design.
+- [Testing](https://hub.web.ap.it/docs/testing/): Terminalphp artisan test # feature tests, the Git layer against real repositories included vendor/bin/pint --test # PHP code style npx tsc --noEmit # TypeS…
 - [Where things live](https://hub.web.ap.it/docs/code-map/): A map of the code, for whoever wants to read or change it.
 
 ## Elsewhere

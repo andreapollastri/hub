@@ -20,10 +20,10 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **An [API](api.md)** for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
 - **Cipi**: a server connected with a token deploys an application [on every push](cipi.md)
 - A [security log](security.md#the-security-log) of accounts, projects and code, for each person, each project and the server, with a retention period
-- **Updates** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
-- **[Backups](production.md#to-s3-or-sftp)** every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
+- **[Updates](updates.md)** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
+- **[Backups](backups.md)** every night to S3 and SFTP, encrypted: one zip for each repository and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command
 - **Private packages** for Composer and npm: a repository with a `composer.json` is a Composer package, npm packages arrive with `npm publish`
-- **A mirror of Packagist and npm**, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
+- **A [mirror](mirror.md) of Packagist and npm**, filled on demand, with rules: a waiting time for new releases, known advisories, the malware list of Packagist, a scan of every archive, reserved names, approvals
 
 All of it is covered by tests, the Git transport, the pipelines and the registry included.
 

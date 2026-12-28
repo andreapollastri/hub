@@ -155,7 +155,7 @@ To hub.example.com:acme-shop/shop-api.git
 
  What was stored is what is served, even if the tag moves upstream
 
- Packages
+ Packages The mirror and its rules
 
  07 — The interface
  Quiet screens, built with shadcn/ui
@@ -181,6 +181,8 @@ To hub.example.com:acme-shop/shop-api.git
  Who did what in a project, when, from where and through which door.
 
  Encrypted copies on S3 and SFTP every night, and the day to bring something back from.
+
+ The version that runs, the newest one, and the update of every night. One button installs it now.
 
  Light, dark, or the system’s.
 
@@ -271,7 +273,10 @@ The steps of a pipeline
  ZIP downloadsAny branch, tag or commit
  RepositoriesNames, the first README, the default branch
  ConfigurationThe settings of its own in .env
- Productionnginx, large pushes, backups
+ ProductionWhat the installer sets up, and hub-admin
+ UpdatesBy itself every night, with a way back
+ BackupsS3 and SFTP, encrypted, and the restore
+ Mirror and proxyPackagist and npm, checked on the way in
  SecurityWhat is protected, and the known gaps
  RoadmapWhat is built, and what comes next
 
@@ -325,7 +330,7 @@ Today, with plain Git: add GitHub as a second remote and push to both. A sync to
 Can it replace Private Packagist or a private npm registry?
 For a team that wants its packages next to its code, yes. Hub serves your private Composer packages straight from their repositories and your private npm packages from npm publish, and it mirrors Packagist and npm on demand: a public package is copied to your server the first time a project asks for it. New releases wait a few days, versions with a known advisory or on the malware list of Packagist are refused, and every archive is scanned before it is served. Packages has the rules.
 What do I back up?
-Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; hub-admin restore puts one back, and Production has the rest. Add a bucket or an SFTP server and an encrypted copy leaves the server every night too: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.
+Three things: the database, the directory of the repositories and the one of the packages. The installer makes an archive of them every night, on the same server; hub-admin restore puts one back, and Backups has the rest. Add a bucket or an SFTP server and an encrypted copy leaves the server every night too: one zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.
 
  Your code. On your server.
 
@@ -363,11 +368,12 @@ SecretsValues the pipelines of a project need, stored encrypted and never shown 
 Two-factor and passkeysA code after the password, or a fingerprint in place of both. A Hub can ask everybody for one.Security
 Security logWho signed in, pushed, cloned, made a token or changed a role, when and from where.Security
 Private packagesA Composer repository and an npm registry on your server. A repository with a composer.json is a package, its tags the versions; npm packages are sent with npm publish.Packages
-Mirror of the public registriesA public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served.Mirrored packages
+Mirror and proxy of the public registriesComposer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served.Mirror and proxy
 WebhooksHub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub.Webhooks and deploy tokens
 Deploy tokensA key for a server: it reads one repository and nothing else.Webhooks and deploy tokens
 APIProjects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.API
 BackupsEvery night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command.Backups
+UpdatesEvery night or when you ask, from the releases or from the main branch. The previous version comes back if the new one does not work.Updates
 CipiA server connected with a token deploys on every push.Deploying with Cipi
 
 What is not built yet
@@ -575,6 +581,15 @@ With Start with a README ticked, Hub makes the first commit in your name, and th
 The default branch
 
 New repositories start on main. If the first push brings other branches instead, Hub points the repository at one that exists: main, else master, else the first one.
+
+What a repository can do
+
+ItHow
+Is backed up every nightOn this server and, encrypted, on S3 and SFTP. It comes back from the browser, as it was on the day you choose
+Runs a pipeline on every pushWith a .hub.yml in it: Pipelines
+Is a Composer packageWith a composer.json that has a name: Private Composer packages
+Gets its dependencies through HubFrom the mirror of Packagist and npm, which checks them first
+Tells other servers that it changed, and lets them read itWebhooks and deploy tokens, under Integrations
 
 What is missing
 
@@ -1071,6 +1086,57 @@ A version is published once: sending 1.2.0 again is refused, as on the public re
 
 Mirrored packages
 
+Hub is also a proxy of packagist.org and registry.npmjs.org. You do not add a public package: a project asks for it, Hub copies it to your server, checks it, and serves it from there from then on. Mirror and proxy has how that goes, the rules that decide which versions are served, and the scan of every archive.
+
+Who can do what
+
+ReporterDeveloperMaintainer, ownerAdministrator
+Install the private packages of the projectYesYesYes
+Install mirrored packagesYesYesYesYes
+Publish an npm package into the projectYesYes
+Publish a repository as a Composer package, remove a package or a versionYes
+Approve or block versions, change the rules, delete a mirrorYes
+
+Any account of the server can install mirrored packages and see the Packages pages, with or without a project.
+
+Settings
+
+In .env:
+
+SettingDefaultWhat it is
+HUB_PACKAGEStrueWhether the registry answers at all
+HUB_PACKAGES_PATHstorage/app/packagesWhere the upstream documents and the archives are kept. The installer sets it to /var/lib/hub/packages.
+HUB_PACKAGES_METADATA_TTL300Seconds a mirror answers from what it has before it asks upstream again
+HUB_PACKAGES_GITHUB_TOKENA GitHub token with no scope. Archives are fetched without one, from the host GitHub does not count against its hourly allowance; set a token if your server is still limited. It is sent to GitHub only.
+HUB_PACKAGES_MAX_ARCHIVE_BYTES200 MBThe largest archive mirrored
+HUB_PACKAGES_MAX_PUBLISH_BYTES50 MBThe largest npm package published
+HUB_PACKAGES_COMPOSER_UPSTREAM, HUB_PACKAGES_NPM_UPSTREAMThe public registriesAnother registry to mirror instead
+
+Hub fetches archives only over HTTPS and only from public addresses. The address of an archive is written in the metadata of a package by its author: without that check, a package could make your server fetch something from its own network.
+
+What is not built yet
+
+A token made by Hub for each pipeline run and for each Cipi server. Today a pipeline uses a token you store as a secret.
+Tokens that open only packages and not Git, or only some packages.
+Private packages that wait for their pipeline to pass before a tag becomes a version.
+npm login, npm unpublish, npm dist-tag and npm search from the command line. Tokens are made in the browser, versions are removed from the page of the package.
+A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.
+Rules about licences.
+
+---
+
+# Mirror and proxy
+
+URL: https://hub.web.ap.it/docs/mirror/
+
+Composer and npm ask Hub instead of Packagist and npm: public packages are copied to your server, checked, and served from there.
+
+Hub stands between your projects and the public registries, packagist.org and registry.npmjs.org. It works as a proxy: Composer and npm ask Hub, and Hub asks the public registry when it has to. And it keeps a mirror: what was asked for once is stored on your server and served from there.
+
+No version reaches a developer or a server before the rules allowed it and its archive was scanned. To send a project through it, point Composer and npm at Hub.
+
+How a package gets here
+
 You do not add a public package to Hub. You ask for it:
 
 A project runs composer require spatie/laravel-pdf, or installs from a lock file that names it.
@@ -1179,44 +1245,9 @@ sudo hub-admin artisan hub:admin
 
 The last line lists them. hub:make-user --admin creates an account that is one.
 
-Who can do what
-
-ReporterDeveloperMaintainer, ownerAdministrator
-Install the private packages of the projectYesYesYes
-Install mirrored packagesYesYesYesYes
-Publish an npm package into the projectYesYes
-Publish a repository as a Composer package, remove a package or a versionYes
-Approve or block versions, change the rules, delete a mirrorYes
-
-Any account of the server can install mirrored packages and see the Packages pages, with or without a project.
-
 History
 
 The page of a package keeps the list of what happened to it: who asked for it first, every download that was refused and why (once an hour for the same version, however many times a client retries), every version the scan flagged, every change upstream, every approval and block with its note and its author.
-
-Settings
-
-In .env:
-
-SettingDefaultWhat it is
-HUB_PACKAGEStrueWhether the registry answers at all
-HUB_PACKAGES_PATHstorage/app/packagesWhere the upstream documents and the archives are kept. The installer sets it to /var/lib/hub/packages.
-HUB_PACKAGES_METADATA_TTL300Seconds a mirror answers from what it has before it asks upstream again
-HUB_PACKAGES_GITHUB_TOKENA GitHub token with no scope. Archives are fetched without one, from the host GitHub does not count against its hourly allowance; set a token if your server is still limited. It is sent to GitHub only.
-HUB_PACKAGES_MAX_ARCHIVE_BYTES200 MBThe largest archive mirrored
-HUB_PACKAGES_MAX_PUBLISH_BYTES50 MBThe largest npm package published
-HUB_PACKAGES_COMPOSER_UPSTREAM, HUB_PACKAGES_NPM_UPSTREAMThe public registriesAnother registry to mirror instead
-
-Hub fetches archives only over HTTPS and only from public addresses. The address of an archive is written in the metadata of a package by its author: without that check, a package could make your server fetch something from its own network.
-
-What is not built yet
-
-A token made by Hub for each pipeline run and for each Cipi server. Today a pipeline uses a token you store as a secret.
-Tokens that open only packages and not Git, or only some packages.
-Private packages that wait for their pipeline to pass before a tag becomes a version.
-npm login, npm unpublish, npm dist-tag and npm search from the command line. Tokens are made in the browser, versions are removed from the page of the package.
-A copy of the Git history of a public package. Hub mirrors what Composer and npm install, which is the archive of each version.
-Rules about licences.
 
 ---
 
@@ -1463,14 +1494,14 @@ Set APP_URL to the public HTTPS address of the installation, and APP_ENV=product
 
 URL: https://hub.web.ap.it/docs/production/
 
-The web server, large pushes, the directory of the repositories, backups, pipelines, and who can register.
+What the installer sets up, hub-admin, SSH, pipelines, mail, HTTPS, and Hub set up by hand.
 
 Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu server the installer sets it up; this page says what it put where, how to look after it, and what to do if you would rather set it up by hand.
 
 What the installer sets up
 
 WhatWhere
-The application/opt/hub/app, a checkout of the branch it installs. Its settings are in /opt/hub/app/.env
+The application/opt/hub/app, a checkout of the release it installs. Its settings are in /opt/hub/app/.env
 The database (SQLite)/var/lib/hub/database.sqlite
 The repositories/var/lib/hub/repositories
 The packages: mirrored documents and archives, private npm packages/var/lib/hub/packages
@@ -1490,7 +1521,7 @@ hub-admin
 The installer leaves one command to look after Hub.
 
 CommandWhat it does
-sudo hub-admin updateInstalls the newest Hub now, or puts the previous one back if it does not work. More below
+sudo hub-admin updateInstalls the newest Hub now, or puts the previous one back if it does not work. More
 sudo hub-admin backupThe database, the repositories and the packages, in one archive
 sudo hub-admin backup offsiteThe same, encrypted, to the S3 and SFTP destinations. backup test rehearses a restore
 sudo hub-admin restore FILEPuts back the database, the repositories and the packages of a backup
@@ -1511,112 +1542,11 @@ Run php artisan through hub-admin artisan, not as root in the application direct
 
 Updating
 
-Hub updates itself every night at 04:23, after the nightly backup, when there is something newer to install. An administrator follows it under Updates, where the same buttons start an update now. From a shell:
-
-CommandWhat it does
-sudo hub-admin updateInstalls the newest build of the channel now
-sudo hub-admin update --forceBuilds and installs it again even when it is the one that runs, which also repairs an installation somebody changed by hand
-sudo hub-admin update checkSays what there is, and installs nothing
-sudo hub-admin update channel stable or betaChooses the builds to follow
-sudo hub-admin update auto off or onThe update of every night. Off, Hub still looks, and the page says what it found
-sudo hub-admin update statusThe last check and the last update with its log, as JSON
-
-The two channels
-
-stable, the default, follows the releases: the tags such as 1.2.3 or v1.2.3. A tag with something after the numbers, such as 1.3.0-rc.1, is not one of them.
-beta follows the head of the main branch: every commit, the night after it lands and before it is part of a release.
-
-An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. --force does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.
-
-What each release brings is in the changelog, which the page links too. The version that runs is under the name of Hub, at the top of the menu.
-
-A server installed before the channels existed takes main one last time with its next hub-admin update, then follows stable, with the update of every night on. A repository without releases, such as a fork, works too: on stable, Hub is installed from its main branch and stays on that commit until there is one.
-
-What an update does
-
-It makes a backup first (the one of 03:17 will do for the update of the same night). Then the new version is built aside, in /opt/hub/next, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code in place, migrate the database, write the configuration of nginx and PHP-FPM again and reload them. A clone or a push that is running at that moment is cut off and has to be repeated. The runner of the pipelines starts again with the new code: a pipeline that is running is stopped and marked as failed, to be run again.
-
-Before Hub opens again, the new version has to answer its health check. If it does not, or if any step of the switch fails, the previous version comes back with its database as it was, and the page and hub-admin update status say what went wrong. An update cut short by a restart of the server is made good by the next one.
-
-What happens during the night is in /var/log/hub-update.log.
-
-What the page can ask of the server
-
-The web server runs as hub, which is not an administrator of the machine. /etc/sudoers.d/hub-web lets it run eight commands as root, written out word for word: the check, the update with and without --force, the two channels, automatic updates on and off, and the start of the backups somebody asked for. What root then installs comes from a copy of the Hub repository that belongs to root, in /var/lib/hub-update, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.
+Hub updates itself every night at 04:23, and an administrator can start an update from the browser or with sudo hub-admin update. Updates has the two channels, what happens during an update and how the previous version comes back.
 
 Backups
 
-Two backups are made every night at 03:17: one stays on this server, for an update or a command that went wrong, and one goes to another place, for the day this server is gone. The second starts when you add a destination under Backups, in the browser.
-
-On this server
-
-An archive in /var/backups/hub holds a consistent copy of the database, the whole directory of the repositories and the one of the packages. The last seven are kept (BACKUP_KEEP in /etc/hub/hub.conf), so they take seven times that space. sudo hub-admin backup makes one when you want. To restore one:
-
-Terminal
-sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
-
-It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub.
-
-A push that arrives while an archive is being made can be incomplete in that copy. The nightly time is chosen for it; run a manual backup when nobody pushes.
-
-An archive does not hold the .env of the application, and so not its APP_KEY. If you take one to another server, copy that line too: without it the secrets of the pipelines and of the webhooks cannot be read. The backups to another place hold it.
-
-To S3 or SFTP
-
-An administrator adds one or more destinations under Backups: a bucket of Amazon S3 or of any service that speaks its language (Backblaze B2, Cloudflare R2, Hetzner, MinIO…), or a directory of an SFTP server. For SFTP, Hub shows the public key to add to ~/.ssh/authorized_keys over there, or signs in with a password. A destination is saved after Hub wrote a file there, read it back and deleted it. Give each Hub a bucket or a directory of its own: it refuses one that holds the backups of another.
-
-Then download the recovery sheet and keep it somewhere that is not this server, in a password manager for example. The backups are encrypted, and the sheet has the only other copy of their key, with how to sign in at the destinations. The page reminds you until it is done, and again when a destination changes.
-
-What is there:
-
-FileWhat it holds
-repositories/shop/api/….zipOne repository: a Git bundle with its whole history, its settings, and what its branches pointed to
-packages/npm/@acme/ui/….zipOne private package. Mirrored ones only if you ask for them: they can be downloaded again, as long as they are public
-snapshots/20261228-031700/hub.zipHub itself, for each backup: projects.json with the projects, their members and roles and the zip of every repository; the database; the settings in .env that belong to Hub and not to the server
-snapshots/20261228-031700/manifest.jsonThe list of the zips this backup is made of, with their checksums, signed
-
-A repository that did not change is not sent again: the new backup points to the zip that is there. So a backup of every night costs what changed that day, and each of them is whole. Hub keeps the last one of seven days, of four weeks and of twelve months, or as you set it on the page, and deletes a zip when no backup needs it any more.
-
-Every zip is read back after it is sent and compared with the one that left. Once a week Hub also rehearses a restore: it opens the last backup, checks the database and rebuilds one repository, a different one each time. When something fails, a red mark appears beside Backups in the menu, and administrators get one e-mail if mail is set up. A repository that cannot be read does not stop the others, and its last good zip stays.
-
-The zips are encrypted with AES-256. Whoever can read the bucket still sees the names of the projects, of the repositories and of the private packages, how large they are and when they changed, and the address of Hub. The code, the people and the settings are in the zips.
-
-CommandWhat it does
-sudo hub-admin backup offsiteSends a backup to every destination now
-sudo hub-admin backup testRehearses a restore now
-
-Making a backup needs free space for twice the largest repository. No update runs meanwhile: the one of the night waits for an hour, then for the next night.
-
-Bringing back a repository
-
-Under Backups, open the destination, choose the day and press Restore beside the repository. It comes back in one of two ways:
-
-as a new repository, beside the one that is there. Nothing else changes: compare, take what you need, or carry on with it. This is also how a repository that was deleted comes back.
-over the one that is there: its branches and tags become what they were. The ones of now are kept in the repository itself, under refs/hub/before-restore/, so this too can be undone. No pipeline and no webhook starts.
-
-Bringing back everything
-
-On a new server, install Hub, copy the recovery sheet to it, and run:
-
-Terminal
-sudo hub-admin restore offsite hub-recovery.json
-
-It says which backup it found, the newest of all the destinations, and asks before it changes anything. Projects, people, roles, tokens, repositories, private packages and settings come back, with the APP_KEY that opens the secrets. The domain, the certificate and what belongs to the server stay the ones of the new one. Delete the sheet from the server afterwards. If the old server still runs, stop its backups first: two copies of the same Hub would write in the same place.
-
-On the server that made the backups the sheet is not needed:
-
-Terminal
-sudo hub-admin restore offsite --snapshot 20261228-031700
-
---destination NAME takes it from one destination instead of the best one. The Hub that is installed must be as new as the one that made the backup: if it is not, the command says so, and hub-admin update comes first.
-
-Opening a backup without Hub
-
-The zips are ordinary ones. With the recovery key, dashes included, 7-Zip or Keka opens them, and Git reads the bundle:
-
-Terminal
-7z x repositories/shop/api/20261228-031700-1a2b3c4d.zip
-git clone repository.bundle api
+Two backups are made every night at 03:17: an archive on this server, and encrypted copies on S3 and SFTP once you add a destination in the browser. Backups has what they hold, and how a repository or a whole server comes back.
 
 Git over SSH
 
@@ -1636,7 +1566,7 @@ sudo hub-admin ssh disable takes the file away and leaves the keys in Hub.
 
 Packages
 
-The package registry needs nothing turned on: Composer and npm reach it at /composer and /npm of the address of Hub.
+The package registry and its mirror need nothing turned on: Composer and npm reach it at /composer and /npm of the address of Hub.
 
 The night. At 02:41 hub-admin runs php artisan hub:packages-sync: the news of every mirrored package, the advisories, the malware list of Packagist, and a scan of the latest release of the packages somebody installs. What it prints is in /var/log/hub-packages.log. A server that was installed before Hub had packages gets this job at its next sudo hub-admin update.
 What the server must reach. repo.packagist.org, packagist.org and registry.npmjs.org, and the code hosts the archives of Composer packages come from: codeload.github.com for nearly all of them, gitlab.com and bitbucket.org for a few. Hub connects only over HTTPS and only to public addresses.
@@ -1675,7 +1605,7 @@ and then add each person to their projects. There is no screen for it yet: Addin
 
 Mail
 
-Hub sends mail for password resets only, and the installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in /opt/hub/app/.env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS), then run sudo hub-admin artisan optimize. Until then, sudo hub-admin password EMAIL sets a new password from the server. It also signs that account out everywhere; its access tokens and SSH keys keep working, so revoke them if they may be known to someone else, and it still asks for the second factor if there is one.
+Hub sends mail for password resets, and to administrators when a backup fails. The installer does not set a mailer: until you do, the messages go to the log. Put your SMTP server in /opt/hub/app/.env (MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS), then run sudo hub-admin artisan optimize. Until then, sudo hub-admin password EMAIL sets a new password from the server. It also signs that account out everywhere; its access tokens and SSH keys keep working, so revoke them if they may be known to someone else, and it still asks for the second factor if there is one.
 
 HTTPS
 
@@ -1798,6 +1728,148 @@ php artisan migrate --force
 php artisan optimize
 
 Back up first.
+
+---
+
+# Updates
+
+URL: https://hub.web.ap.it/docs/updates/
+
+Every night or when you ask, from the releases or from the main branch, with the previous version back if the new one does not work.
+
+Hub updates itself every night at 04:23, after the nightly backup, when there is something newer to install. If the new version does not work, the one of before comes back by itself.
+
+From the browser
+
+Updates, in the menu of administrators, says which version runs, which one is the newest and what came of the last update, with its log. From there an administrator can:
+
+check now whether there is something newer;
+update at once, without waiting for the night;
+force an update, which builds and installs Hub again even when it is on the newest build;
+turn the update of every night off and on;
+choose the channel, stable or beta.
+
+Hub asks for the password again before it opens the page. It belongs to servers set up by the installer: elsewhere the page says so, and Hub is updated by hand.
+
+From a shell
+
+CommandWhat it does
+sudo hub-admin updateInstalls the newest build of the channel now
+sudo hub-admin update --forceBuilds and installs it again even when it is the one that runs, which also repairs an installation somebody changed by hand
+sudo hub-admin update checkSays what there is, and installs nothing
+sudo hub-admin update channel stable or betaChooses the builds to follow
+sudo hub-admin update auto off or onThe update of every night. Off, Hub still looks, and the page says what it found
+sudo hub-admin update statusThe last check and the last update with its log, as JSON
+
+The two channels
+
+stable, the default, follows the releases: the tags such as 1.2.3 or v1.2.3. A tag with something after the numbers, such as 1.3.0-rc.1, is not one of them.
+beta follows the head of the main branch: every commit, the night after it lands and before it is part of a release.
+
+An update never goes backwards: a build is installed only if it contains the commit that runs. Back on stable after beta, Hub keeps its build until a release contains it. --force does not change that. It does install a release whose history does not contain the installed commit, which a normal update refuses.
+
+What each release brings is in the changelog, which the page links too. The version that runs is under the name of Hub, at the top of the menu.
+
+A server installed before the channels existed takes main one last time with its next hub-admin update, then follows stable, with the update of every night on. A repository without releases, such as a fork, works too: on stable, Hub is installed from its main branch and stays on that commit until there is one.
+
+What an update does
+
+It makes a backup first (the one of 03:17 will do for the update of the same night). Then the new version is built aside, in /opt/hub/next, while the one that is installed keeps answering. If the build fails, because a download did not come or the server ran out of memory, nothing has changed. Only when the build is done does Hub go into maintenance mode, for the seconds it takes to put the new code in place, migrate the database, write the configuration of nginx and PHP-FPM again and reload them. A clone or a push that is running at that moment is cut off and has to be repeated. The runner of the pipelines starts again with the new code: a pipeline that is running is stopped and marked as failed, to be run again.
+
+Before Hub opens again, the new version has to answer its health check. If it does not, or if any step of the switch fails, the previous version comes back with its database as it was, and the page and hub-admin update status say what went wrong. An update cut short by a restart of the server is made good by the next one.
+
+What happens during the night is in /var/log/hub-update.log.
+
+What the page can ask of the server
+
+The web server runs as hub, which is not an administrator of the machine. /etc/sudoers.d/hub-web lets it run eight commands as root, written out word for word: the check, the update with and without --force, the two channels, automatic updates on and off, and the start of the backups somebody asked for. What root then installs comes from a copy of the Hub repository that belongs to root, in /var/lib/hub-update, and not from files the web server could have changed. To do without, delete the file: the page still shows everything, and only its buttons stop working until the next update writes it again.
+
+---
+
+# Backups
+
+URL: https://hub.web.ap.it/docs/backups/
+
+Every night, on the server and encrypted on S3 and SFTP. One repository comes back from the browser, a whole server with one command.
+
+Two backups are made every night at 03:17: one stays on this server, for an update or a command that went wrong, and one goes to another place, for the day this server is gone. The second starts when you add a destination under Backups, in the browser.
+
+What went wrongWhat brings it back
+A bad push, a deleted branch, a repository that is goneOne repository, from the browser, as it was on the day you choose
+A command or an update that damaged the dataThe archive on this server
+The whole serverEverything, with one command on a new one
+
+On this server
+
+An archive in /var/backups/hub holds a consistent copy of the database, the whole directory of the repositories and the one of the packages. The last seven are kept (BACKUP_KEEP in /etc/hub/hub.conf), so they take seven times that space. sudo hub-admin backup makes one when you want. To restore one:
+
+Terminal
+sudo hub-admin restore /var/backups/hub/hub-20261213-031700.tar.gz
+
+It asks first, backs up what is there now, puts Hub in maintenance mode, replaces the database and the repositories with the ones of the archive, and migrates the database in case the archive comes from an older Hub.
+
+A push that arrives while an archive is being made can be incomplete in that copy. The nightly time is chosen for it; run a manual backup when nobody pushes.
+
+An archive does not hold the .env of the application, and so not its APP_KEY. If you take one to another server, copy that line too: without it the secrets of the pipelines and of the webhooks cannot be read. The backups to another place hold it.
+
+To S3 or SFTP
+
+An administrator adds one or more destinations under Backups: a bucket of Amazon S3 or of any service that speaks its language (Backblaze B2, Cloudflare R2, Hetzner, MinIO…), or a directory of an SFTP server. For SFTP, Hub shows the public key to add to ~/.ssh/authorized_keys over there, or signs in with a password. A destination is saved after Hub wrote a file there, read it back and deleted it. Give each Hub a bucket or a directory of its own: it refuses one that holds the backups of another.
+
+Then download the recovery sheet and keep it somewhere that is not this server, in a password manager for example. The backups are encrypted, and the sheet has the only other copy of their key, with how to sign in at the destinations. The page reminds you until it is done, and again when a destination changes.
+
+What is there:
+
+FileWhat it holds
+repositories/shop/api/….zipOne repository: a Git bundle with its whole history, its settings, and what its branches pointed to
+packages/npm/@acme/ui/….zipOne private package. Mirrored ones only if you ask for them: they can be downloaded again, as long as they are public
+snapshots/20261228-031700/hub.zipHub itself, for each backup: projects.json with the projects, their members and roles and the zip of every repository; the database; the settings in .env that belong to Hub and not to the server
+snapshots/20261228-031700/manifest.jsonThe list of the zips this backup is made of, with their checksums, signed
+
+A repository that did not change is not sent again: the new backup points to the zip that is there. So a backup of every night costs what changed that day, and each of them is whole. Hub keeps the last one of seven days, of four weeks and of twelve months, or as you set it on the page, and deletes a zip when no backup needs it any more.
+
+Every zip is read back after it is sent and compared with the one that left. Once a week Hub also rehearses a restore: it opens the last backup, checks the database and rebuilds one repository, a different one each time. When something fails, a red mark appears beside Backups in the menu, and administrators get one e-mail if mail is set up. A repository that cannot be read does not stop the others, and its last good zip stays.
+
+The zips are encrypted with AES-256. Whoever can read the bucket still sees the names of the projects, of the repositories and of the private packages, how large they are and when they changed, and the address of Hub. The code, the people and the settings are in the zips.
+
+CommandWhat it does
+sudo hub-admin backup offsiteSends a backup to every destination now
+sudo hub-admin backup testRehearses a restore now
+
+Making a backup needs free space for twice the largest repository. No update runs meanwhile: the one of the night waits for an hour, then for the next night.
+
+Bringing back a repository
+
+Under Backups, open the destination and choose the day. The page lists every repository as it was then, with the zip that holds it.
+
+Press Restore beside the repository. It comes back in one of two ways:
+
+as a new repository, beside the one that is there. Nothing else changes: compare, take what you need, or carry on with it. This is also how a repository that was deleted comes back.
+over the one that is there: its branches and tags become what they were. The ones of now are kept in the repository itself, under refs/hub/before-restore/, so this too can be undone. No pipeline and no webhook starts.
+
+Bringing back everything
+
+On a new server, install Hub, copy the recovery sheet to it, and run:
+
+Terminal
+sudo hub-admin restore offsite hub-recovery.json
+
+It says which backup it found, the newest of all the destinations, and asks before it changes anything. Projects, people, roles, tokens, repositories, private packages and settings come back, with the APP_KEY that opens the secrets. The domain, the certificate and what belongs to the server stay the ones of the new one. Delete the sheet from the server afterwards. If the old server still runs, stop its backups first: two copies of the same Hub would write in the same place.
+
+On the server that made the backups the sheet is not needed:
+
+Terminal
+sudo hub-admin restore offsite --snapshot 20261228-031700
+
+--destination NAME takes it from one destination instead of the best one. The Hub that is installed must be as new as the one that made the backup: if it is not, the command says so, and hub-admin update comes first.
+
+Opening a backup without Hub
+
+The zips are ordinary ones. With the recovery key, dashes included, 7-Zip or Keka opens them, and Git reads the bundle:
+
+Terminal
+7z x repositories/shop/api/20261228-031700-1a2b3c4d.zip
+git clone repository.bundle api
 
 ---
 
@@ -2222,6 +2294,13 @@ What each release of Hub brought. Servers on the stable channel install them by 
 What changes in Hub, release by release. A version is a tag, 1.2.3, and the file VERSION holds the same number. Servers on the stable channel install it by themselves the night after it is pushed.
 
 The numbers follow Semantic Versioning. The first one grows when an update asks something of you: a step by hand on the server, or a change in a .hub.yml, in a script that uses the API or in a hub-admin command. The second one grows with new features, the third one with fixes.
+
+Unreleased
+
+Docs
+
+Updates, Backups and Mirror and proxy have pages of their own, in the menu, instead of a section at the end of Production and Packages.
+Every screenshot and every video with the screens of Hub is made again, and there are new pictures: the updates, what a backup holds, and the restore of a repository.
 
 1.0.0 — 2026-12-28
 

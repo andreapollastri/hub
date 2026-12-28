@@ -22,11 +22,12 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Two-factor and passkeys** | A code after the password, or a fingerprint in place of both. A Hub can ask everybody for one. | [Security](docs/security.md#the-second-factor) |
 | **Security log** | Who signed in, pushed, cloned, made a token or changed a role, when and from where. | [Security](docs/security.md#the-security-log) |
 | **Private packages** | A Composer repository and an npm registry on your server. A repository with a `composer.json` is a package, its tags the versions; npm packages are sent with `npm publish`. | [Packages](docs/packages.md) |
-| **Mirror of the public registries** | A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served. | [Mirrored packages](docs/packages.md#mirrored-packages) |
+| **Mirror and proxy of the public registries** | Composer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait, known advisories and malware are refused, and every archive is scanned before it is served. | [Mirror and proxy](docs/mirror.md) |
 | **Webhooks** | Hub calls an address, signed, when a branch or a tag moves. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository and nothing else. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
 | **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
-| **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/production.md#to-s3-or-sftp) |
+| **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/backups.md) |
+| **Updates** | Every night or when you ask, from the releases or from the main branch. The previous version comes back if the new one does not work. | [Updates](docs/updates.md) |
 | **Cipi** | A server connected with a token deploys on every push. | [Deploying with Cipi](docs/cipi.md) |
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
@@ -90,11 +91,11 @@ On a fresh Ubuntu server, as root. It asks four things and shows them back befor
 3. **The first account**: a name and an e-mail. The password is generated and shown to you before the installation starts and again at the end; type your own if you prefer.
 4. **Who can register**: closed unless you say yes. Closed, you make the accounts with `hub-admin user`.
 
-Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in `/opt/hub`, the database and the repositories are in `/var/lib/hub`, and a backup of both is made every night in `/var/backups/hub`. Add a bucket or an SFTP server under **Backups** and an [encrypted copy](docs/production.md#to-s3-or-sftp) leaves the server too.
+Then it installs nginx, a Let's Encrypt certificate, PHP, Git, Composer and Node, builds Hub, creates the first account and starts it. It takes a few minutes. The application is in `/opt/hub`, the database and the repositories are in `/var/lib/hub`, and a backup of both is made every night in `/var/backups/hub`. Add a bucket or an SFTP server under **Backups** and an [encrypted copy](docs/backups.md#to-s3-or-sftp) leaves the server too.
 
 If Let's Encrypt gives no certificate, because the domain does not point to the server yet, the installation still completes, but Hub answers nobody: a password or a token must not travel over plain HTTP. Fix the DNS and run `sudo hub-admin certificate`.
 
-Hub then [updates itself every night](docs/production.md#updating). Run the same command again later and it updates Hub at once. Every question can be answered beforehand, for a server nobody sits at:
+Hub then [updates itself every night](docs/updates.md). Run the same command again later and it updates Hub at once. Every question can be answered beforehand, for a server nobody sits at:
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/heads/main/installer/install.sh \
@@ -214,6 +215,8 @@ The stack of a project (Laravel, Symfony, WordPress, Composer package, other PHP
 
 **New repository** on the project page, for owners and maintainers. The name is also the address: lowercase letters, digits, dots, dashes and underscores, starting with a letter or a digit, not ending in `.git`, unique in its project. `repositories`, `members`, `settings` and `new` are reserved.
 
+![The form of a new repository: its name, a description, and a first README](docs/img/shots/new-repository-1080.webp)
+
 With *Start with a README* ticked, Hub makes the first commit in your name, and the repository can be cloned at once. Without it the repository is empty, and its page shows the commands for the first push.
 
 ![An empty repository: the commands to start a new one or to push an existing one](docs/img/shots/empty-1080.webp)
@@ -221,6 +224,16 @@ With *Start with a README* ticked, Hub makes the first commit in your name, and 
 ### The default branch
 
 New repositories start on `main`. If the first push brings other branches instead, Hub points the repository at one that exists: `main`, else `master`, else the first one.
+
+### What a repository can do
+
+| It | How |
+| --- | --- |
+| Is backed up every night | On this server and, encrypted, on S3 and SFTP. It comes back [from the browser](docs/backups.md#bringing-back-a-repository), as it was on the day you choose |
+| Runs a pipeline on every push | With a `.hub.yml` in it: [Pipelines](docs/pipelines.md) |
+| Is a Composer package | With a `composer.json` that has a name: [Private Composer packages](docs/packages.md#private-composer-packages) |
+| Gets its dependencies through Hub | From the [mirror](docs/mirror.md) of Packagist and npm, which checks them first |
+| Tells other servers that it changed, and lets them read it | [Webhooks and deploy tokens](docs/webhooks.md), under **Integrations** |
 
 ### What is missing
 
@@ -316,7 +329,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_GIT_BINARY` | `git` | The Git to run, when the one on the `PATH` is not the one you want |
 | `HUB_MAX_BLOB_BYTES` | `1048576` | The largest file shown or edited in the browser, in bytes |
 | `HUB_REQUIRE_TWO_FACTOR` | `false` | Whether every account needs a second factor or a passkey: [Security](docs/security.md#for-everybody) |
-| `HUB_BACKUPS_PATH` | `storage/app/backups` | Where the zips of the [backups](docs/production.md#to-s3-or-sftp) are made and opened, one at a time. It needs room for twice the largest repository. |
+| `HUB_BACKUPS_PATH` | `storage/app/backups` | Where the zips of the [backups](docs/backups.md#to-s3-or-sftp) are made and opened, one at a time. It needs room for twice the largest repository. |
 | `HUB_AUDIT_DAYS` | `365` | How many days the lines of the [security log](docs/security.md#the-security-log) are kept. `0` keeps them forever |
 | `HUB_SSH` | `false` | Whether Hub answers [over SSH](docs/git.md#over-ssh). `hub-admin ssh enable` sets it, with what the server needs |
 | `HUB_SSH_HOST`, `HUB_SSH_PORT`, `HUB_SSH_USER` | the host of `APP_URL`, `22`, `git` | What the SSH addresses are made of |

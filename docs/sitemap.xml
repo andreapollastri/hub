@@ -13,10 +13,13 @@
   <url><loc>https://hub.web.ap.it/docs/editor/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/pipelines/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/packages/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
+  <url><loc>https://hub.web.ap.it/docs/mirror/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/webhooks/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/api/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/configuration/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/production/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
+  <url><loc>https://hub.web.ap.it/docs/updates/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
+  <url><loc>https://hub.web.ap.it/docs/backups/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/security/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/testing/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>
   <url><loc>https://hub.web.ap.it/docs/roadmap/</loc><lastmod>2026-12-28</lastmod><priority>0.8</priority></url>

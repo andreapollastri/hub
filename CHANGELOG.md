@@ -1,8 +1,15 @@
 # Changelog
 
-What changes in Hub, release by release. A version is a tag, `1.2.3`, and the file `VERSION` holds the same number. Servers on the stable channel [install it by themselves](docs/production.md#updating) the night after it is pushed.
+What changes in Hub, release by release. A version is a tag, `1.2.3`, and the file `VERSION` holds the same number. Servers on the stable channel [install it by themselves](docs/updates.md) the night after it is pushed.
 
 The numbers follow [Semantic Versioning](https://semver.org/). The first one grows when an update asks something of you: a step by hand on the server, or a change in a `.hub.yml`, in a script that uses the API or in a `hub-admin` command. The second one grows with new features, the third one with fixes.
+
+## Unreleased
+
+### Docs
+
+- [Updates](docs/updates.md), [Backups](docs/backups.md) and [Mirror and proxy](docs/mirror.md) have pages of their own, in the menu, instead of a section at the end of *Production* and *Packages*.
+- Every screenshot and every video with the screens of Hub is made again, and there are new pictures: the updates, what a backup holds, and the restore of a repository.
 
 ## 1.0.0 — 2026-12-28
 
