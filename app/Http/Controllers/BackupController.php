@@ -23,7 +23,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
@@ -64,21 +63,14 @@ class BackupController extends Controller
     public function start(Request $request): RedirectResponse
     {
         $id = $request->validate(['destination' => ['nullable', 'integer', 'exists:backup_destinations,id']])['destination'] ?? null;
-        $destinations = $id === null ? BackupDestination::where('enabled', true)->orderBy('id')->get() : BackupDestination::whereKey($id)->get();
-
-        if ($destinations->isEmpty()) {
-            throw ValidationException::withMessages(['backups' => 'There is nowhere to send a backup: add a destination first.']);
-        }
-
-        $this->queue($destinations->map(fn (BackupDestination $destination) => fn () => $this->worker->queue($destination, BackupRun::BACKUP, $request->user()))->all());
-        $this->audit->record(AuditAction::BackupStarted, $request->user(), subject: $destinations->pluck('name')->implode(', '));
+        $this->worker->backUp($id === null ? null : (int) $id, $request->user());
 
         return back();
     }
 
     public function test(Request $request, BackupDestination $destination): RedirectResponse
     {
-        $this->queue([fn () => $this->worker->queue($destination, BackupRun::TEST, $request->user())]);
+        $this->worker->start([fn () => $this->worker->queue($destination, BackupRun::TEST, $request->user())]);
 
         return back();
     }
@@ -210,30 +202,11 @@ class BackupController extends Controller
             'project' => ['nullable', 'required_if:mode,'.Restorer::COPY, 'integer', 'exists:projects,id'],
         ], ['project.required_if' => 'Choose the project to put it in.']);
 
-        $this->queue([fn () => $this->worker->queue($destination, BackupRun::RESTORE, $request->user(), $data['snapshot'], [
+        $this->worker->start([fn () => $this->worker->queue($destination, BackupRun::RESTORE, $request->user(), $data['snapshot'], [
             'repository' => $data['repository'], 'mode' => $data['mode'], 'project' => $data['project'] ?? null,
         ])]);
 
         return back();
-    }
-
-    /**
-     * Write the work down, then wake the one who does it. If that fails, it
-     * must not be done by surprise some nights later.
-     *
-     * @param  list<callable(): BackupRun>  $work
-     */
-    private function queue(array $work): void
-    {
-        $runs = array_map(fn (callable $queue) => $queue(), $work);
-
-        try {
-            $this->worker->wake();
-        } catch (RuntimeException $e) {
-            BackupRun::whereKey(array_column($runs, 'id'))->where('status', BackupRun::QUEUED)->delete();
-
-            throw ValidationException::withMessages(['backups' => $e->getMessage()]);
-        }
     }
 
     /** A destination is saved when a file can be written there, read back and deleted. */

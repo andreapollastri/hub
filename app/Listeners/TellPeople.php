@@ -10,6 +10,7 @@ use App\Enums\ProjectRole;
 use App\Events\DeploymentChanged;
 use App\Events\FindingsOpened;
 use App\Events\MembershipChanged;
+use App\Events\MirrorStopped;
 use App\Events\PipelineFinished;
 use App\Events\PullRequestChanged;
 use App\Models\PipelineNote;
@@ -19,6 +20,7 @@ use App\Models\Project;
 use App\Models\PullRequest;
 use App\Models\SecurityFinding;
 use App\Models\User;
+use App\Services\Mirrors\GitMirrors;
 use App\Services\Notices\Notices;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -165,6 +167,22 @@ class TellPeople
             'quote' => collect($event->findings)->take(10)->map(fn (SecurityFinding $finding) => '- '.$finding->title.' ('.(isset($finding->details['package'])
                 ? $finding->details['package'].' '.$finding->details['version'].($finding->details['fixed'] === null ? '' : ', fixed in '.$finding->details['fixed'])
                 : $finding->path.($finding->line === null ? '' : ':'.$finding->line)).')')->when($count > 10, fn (Collection $lines) => $lines->push('…'))->implode("\n"),
+        ]);
+    }
+
+    public function handleMirror(MirrorStopped $event): void
+    {
+        $mirror = $event->mirror;
+        $repository = $mirror->repository;
+        $names = array_map(fn (array $stuck) => GitMirrors::short($stuck['ref']).($stuck['why'] === GitMirrors::DIVERGED ? ' has commits there that are not here' : ' was refused: '.$stuck['said']), $mirror->stuck ?? []);
+
+        $this->notices->tell($this->members($repository->project)->filter(fn (User $member) => ProjectRole::from($member->pivot->role)->canManage()), NoticeTopic::Mirrors, $repository->project, 'mirror:'.$repository->id, [
+            'subject' => '['.$repository->fullName().'] The copy on '.$mirror->place().' is behind',
+            'title' => 'The copy of '.$repository->fullName().' is behind',
+            'url' => $repository->htmlUrl().'/integrations',
+            'button' => 'See what to do',
+            'line' => $mirror->error !== null ? 'Hub could not write to '.$mirror->place().' for some time.' : 'Hub does not go on by itself on '.$mirror->place().':',
+            'quote' => $mirror->error ?? collect($names)->take(10)->map(fn (string $name) => '- '.$name)->when(count($names) > 10, fn (Collection $lines) => $lines->push('…'))->implode("\n"),
         ]);
     }
 

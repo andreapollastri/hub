@@ -387,6 +387,24 @@ export interface DeployTokenInfo {
 
 export type WebhookEvent = 'push' | 'pipeline' | 'pull_request' | 'deployment';
 
+/** The copy of a repository on GitHub. */
+export interface MirrorInfo {
+    url: string;
+    place: string;
+    html_url: string;
+    /** Names with * for anything, or null for every branch. */
+    branches: string[] | null;
+    tags: boolean;
+    state: 'new' | 'working' | 'fine' | 'stuck' | 'failed';
+    error: string | null;
+    stuck: { name: string; tag: boolean; why: 'diverged' | 'refused'; said: string | null }[];
+    synced_at: number | null;
+    tried_at: number | null;
+    retry_at: number | null;
+    created_by: string | null;
+    created_at: number | null;
+}
+
 export interface WebhookInfo {
     id: number;
     url: string;

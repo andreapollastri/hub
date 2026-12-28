@@ -514,6 +514,16 @@ tr:last-child td { border-bottom: 0; }
 td { color: var(--ink-2); }
 td:first-child { color: var(--ink); }
 td code { white-space: nowrap; }
+/* The tables of the API: what to ask and who may on one line, what it does under it. */
+.table-wrap.stack thead { display: none; }
+.table-wrap.stack table, .table-wrap.stack tbody { display: block; min-width: 0; }
+.table-wrap.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+.table-wrap.stack tr:last-child { border-bottom: 0; }
+.table-wrap.stack td { display: block; padding: 0; border: 0; grid-column: 1 / -1; }
+.table-wrap.stack td:nth-child(1):not(:nth-last-child(-n + 2)) { grid-column: 1; }
+.table-wrap.stack td:nth-child(2) { grid-row: 2; }
+.table-wrap.stack td:nth-child(3) { grid-column: 2; grid-row: 1; max-width: 17em; text-align: right; color: var(--muted); font-size: .85rem; }
+.table-wrap.stack code { white-space: normal; overflow-wrap: anywhere; }
 
 .code { position: relative; margin: 22px 0 28px; border-radius: 14px; background: var(--code-bg); color: var(--code-ink); overflow: hidden; border: 1px solid rgb(255 255 255 / .06); }
 .code-bar { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 8px 0 16px; border-bottom: 1px solid rgb(255 255 255 / .08); font: 500 .78rem/1 var(--mono); color: var(--code-dim); }
@@ -694,6 +704,9 @@ figure.shot.phone figcaption { text-align: center; }
   .clips-list small, .clips-n { display: none; }
 }
 @media (max-width: 640px) {
+  .table-wrap.stack tr { display: block; }
+  .table-wrap.stack td + td { margin-top: 6px; }
+  .table-wrap.stack td:nth-child(3) { max-width: none; text-align: left; }
   body { font-size: 1rem; }
   .header-in { padding: 0 16px; gap: 12px; }
   .brand .ver { display: none; }

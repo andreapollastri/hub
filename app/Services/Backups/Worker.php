@@ -2,13 +2,17 @@
 
 namespace App\Services\Backups;
 
+use App\Enums\AuditAction;
 use App\Models\BackupDestination;
 use App\Models\BackupRun;
 use App\Models\User;
 use App\Notifications\BackupFailed;
+use App\Services\Audit\AuditLog;
 use App\Services\Server\HubAdmin;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Throwable;
@@ -21,7 +25,7 @@ class Worker
     /** Finished runs that stay in the list, for each destination. */
     private const HISTORY = 100;
 
-    public function __construct(private readonly BackupMaker $maker, private readonly Restorer $restorer, private readonly HubAdmin $admin) {}
+    public function __construct(private readonly BackupMaker $maker, private readonly Restorer $restorer, private readonly HubAdmin $admin, private readonly AuditLog $audit) {}
 
     /** A backup at every destination that is on, and once a week a test of what is there. */
     public function queueNight(): void
@@ -42,6 +46,47 @@ class Worker
         $waiting = $kind === BackupRun::RESTORE ? null : $destination->runs()->where('kind', $kind)->where('status', BackupRun::QUEUED)->first();
 
         return $waiting ?? $destination->runs()->create(['kind' => $kind, 'status' => BackupRun::QUEUED, 'user_id' => $user?->id, 'snapshot' => $snapshot, 'options' => $options]);
+    }
+
+    /**
+     * Back up now: everywhere that is on, or at one destination.
+     *
+     * @return Collection<int, BackupRun>
+     */
+    public function backUp(?int $destination, User $by): Collection
+    {
+        $destinations = $destination === null ? BackupDestination::where('enabled', true)->orderBy('id')->get() : BackupDestination::whereKey($destination)->get();
+
+        if ($destinations->isEmpty()) {
+            throw ValidationException::withMessages(['backups' => 'There is nowhere to send a backup: add a destination first.']);
+        }
+
+        $runs = $this->start($destinations->map(fn (BackupDestination $destination) => fn () => $this->queue($destination, BackupRun::BACKUP, $by))->all());
+        $this->audit->record(AuditAction::BackupStarted, $by, subject: $destinations->pluck('name')->implode(', '));
+
+        return $runs;
+    }
+
+    /**
+     * Write the work down, then wake the one who does it. If that fails, it
+     * must not be done by surprise some nights later.
+     *
+     * @param  list<callable(): BackupRun>  $work
+     * @return Collection<int, BackupRun>
+     */
+    public function start(array $work): Collection
+    {
+        $runs = collect($work)->map(fn (callable $queue) => $queue());
+
+        try {
+            $this->wake();
+        } catch (RuntimeException $e) {
+            BackupRun::whereKey($runs->pluck('id'))->where('status', BackupRun::QUEUED)->delete();
+
+            throw ValidationException::withMessages(['backups' => $e->getMessage()]);
+        }
+
+        return $runs;
     }
 
     /**

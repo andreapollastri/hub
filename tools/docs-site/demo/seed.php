@@ -684,6 +684,8 @@ $shop = $shopApi->project;
 $webhook = $shopApi->webhooks()->make(['url' => 'https://webhooks.example.com/shop', 'secret' => 'a-secret-of-the-demo', 'branch' => 'main']);
 $webhook->createdBy()->associate($andrea);
 $webhook->forceFill(['delivered_at' => now()->subMinutes(189), 'status' => 200, 'created_at' => now()->subDays(12)])->save();
+$shopApi->mirror()->make(['url' => 'https://github.com/acme/shop-api.git', 'token' => 'a-token-of-the-demo', 'branches' => ['main', 'release/*']])
+    ->forceFill(['created_by' => $andrea->id, 'refs' => [], 'synced_at' => now()->subMinutes(189), 'tried_at' => now()->subMinutes(189), 'created_at' => now()->subDays(9)])->save();
 [$deploy] = DeployToken::issue($shopApi, $andrea, 'cipi:shop');
 $deploy->forceFill(['last_used_at' => now()->subMinutes(189), 'created_at' => now()->subDays(12)])->save();
 $passkey = $andrea->passkeys()->create(['name' => 'MacBook Pro', 'credential_id' => 'demo', 'credential' => []]);

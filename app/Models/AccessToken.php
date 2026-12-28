@@ -83,6 +83,7 @@ class AccessToken extends Model
 
         // From here on the person is somebody who is in that project only
         $token->user->onlyProject = $token->project_id;
+        $token->user->everydayToken = $token->access->isEveryday();
 
         return $token;
     }

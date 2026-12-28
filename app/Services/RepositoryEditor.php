@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AuditAction;
 use App\Enums\PipelineStatus;
+use App\Enums\ProjectRole;
 use App\Models\FormerAddress;
 use App\Models\Package;
 use App\Models\PipelineRun;
@@ -17,6 +18,7 @@ use App\Services\Packages\Policy;
 use App\Services\Packages\Registry;
 use App\Services\Pipelines\Schedules;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
@@ -89,6 +91,18 @@ final class RepositoryEditor
             'default_branch' => 'default branch: '.$repository->default_branch,
             default => $field,
         }, $changed)));
+    }
+
+    /**
+     * Where a person can bring a repository: where they could create one.
+     *
+     * @return Collection<int, Project>
+     */
+    public function targets(User $user, Project $from): Collection
+    {
+        $projects = $user->isAdmin() ? Project::query() : $user->projects()->wherePivotIn('role', [ProjectRole::Owner->value, ProjectRole::Maintainer->value]);
+
+        return $projects->where('projects.id', '!=', $from->id)->orderBy('name')->get();
     }
 
     /** To another project: its people, its secrets and its rules count from now on. */

@@ -17,6 +17,7 @@ use App\Services\Audit\AuditLog;
 use App\Services\Git\GitException;
 use App\Services\Packages\Severity;
 use App\Services\Security\Scan\CommitScanner;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -189,6 +190,17 @@ final class SecurityScans
         return array_values(array_filter($findings, fn (array $finding) => Severity::reaches($finding['severity'], self::STOPS)));
     }
 
+    /** Whether a push that brings a new secret is sent back. */
+    public function refuseSecrets(Repository $repository, bool $refuse, User $by): void
+    {
+        $repository->refuse_secrets = $refuse;
+
+        if ($repository->isDirty('refuse_secrets')) {
+            $repository->save();
+            $this->audit->record(AuditAction::SecretsRuleChanged, $by, $repository, $refuse ? 'Pushes with a secret are refused' : 'Pushes with a secret are taken');
+        }
+    }
+
     /**
      * Somebody looked at it: it does not count any more, here and in the pull
      * requests that have it.
@@ -252,6 +264,19 @@ final class SecurityScans
         $wanted = PullRequest::where('status', PullRequestStatus::Open)->get(['head_sha', 'base_sha'])->flatMap(fn (PullRequest $pull) => [$pull->head_sha, $pull->base_sha])->unique();
 
         return SecurityScan::where('created_at', '<', now()->subDays(self::KEEP))->whereNotIn('id', SecurityScan::selectRaw('max(id)')->groupBy('repository_id'))->whereNotIn('commit_sha', $wanted)->delete();
+    }
+
+    /**
+     * The findings of a list, the worst first. One that is only in a pull
+     * request is not among them, until it comes in or somebody dismisses it.
+     *
+     * @param  Builder<SecurityFinding>  $query
+     * @return Builder<SecurityFinding>
+     */
+    public static function listed(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $either) => $either->whereNotNull('seen_at')->orWhere('state', FindingState::Dismissed))
+            ->orderByRaw("case severity when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end")->orderByDesc('seen_at')->orderBy('id');
     }
 
     /**

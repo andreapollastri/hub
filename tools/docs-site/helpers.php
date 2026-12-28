@@ -8,7 +8,7 @@ function nav_sections(): array
     return [
         'Start' => ['/docs/', '/docs/how-it-works/', '/docs/requirements/', '/docs/installation/'],
         'Code' => ['/docs/projects/', '/docs/repositories/', '/docs/git/', '/docs/tokens/', '/docs/code/', '/docs/editor/', '/docs/pull-requests/', '/docs/security-scans/', '/docs/notifications/'],
-        'Automation' => ['/docs/pipelines/', '/docs/deployments/', '/docs/cipi/', '/docs/webhooks/', '/docs/api/'],
+        'Automation' => ['/docs/pipelines/', '/docs/deployments/', '/docs/cipi/', '/docs/webhooks/', '/docs/github/', '/docs/api/'],
         'Packages' => ['/docs/packages/', '/docs/mirror/'],
         'Your server' => ['/docs/production/', '/docs/people/', '/docs/updates/', '/docs/backups/', '/docs/configuration/', '/docs/security/'],
         'Project' => ['/docs/changelog/', '/docs/roadmap/', '/docs/testing/', '/docs/code-map/'],
@@ -429,7 +429,8 @@ function table(array $head, array $rows): string
     $h = '<tr>'.implode('', array_map(static fn (string $c): string => '<th>'.$c.'</th>', $head)).'</tr>';
     $b = implode('', array_map(static fn (array $r): string => '<tr>'.implode('', array_map(static fn (string $c): string => '<td>'.$c.'</td>', $r)).'</tr>', $rows));
 
-    return '<div class="table-wrap"><table><thead>'.$h.'</thead><tbody>'.$b.'</tbody></table></div>';
+    // The tables of the API have long first cells: each row becomes a small block, or its text would have no room
+    return '<div class="table-wrap'.(($head[0] ?? '') === 'Request' ? ' stack' : '').'"><table><thead>'.$h.'</thead><tbody>'.$b.'</tbody></table></div>';
 }
 
 /** @param list<array{0:string,1:string,2:string,3?:string}> $items  [href, title, text, icon] */

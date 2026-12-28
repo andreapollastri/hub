@@ -32,7 +32,7 @@
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <link rel="sitemap" type="application/xml" href="/sitemap.xml">
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=b129b86819">
+<link rel="stylesheet" href="/assets/site.css?v=02f2ccaaf2">
 <script>(function(){try{var t=localStorage.getItem('hub-docs-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hub.web.ap.it/#website","url":"https://hub.web.ap.it/","name":"Hub","description":"A private, self-hosted Git platform for PHP teams: projects, repositories, Git over HTTPS and SSH, a code browser and a web editor.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Webhooks and deploy tokens","description":"How a server reads one repository, and how Hub tells it that the code changed.","url":"https://hub.web.ap.it/docs/webhooks/","image":"https://hub.web.ap.it/og/webhooks.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://hub.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Hub"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hub","item":"https://hub.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://hub.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Webhooks and deploy tokens","item":"https://hub.web.ap.it/docs/webhooks/"}]}]}</script></head>
 <body class="layout-docs">
@@ -57,7 +57,7 @@
           <h5>Code</h5>
       <ul><li><a href="/docs/projects/">Projects and roles</a></li><li><a href="/docs/repositories/">Repositories</a></li><li><a href="/docs/git/">Clone and push</a></li><li><a href="/docs/tokens/">Access tokens</a></li><li><a href="/docs/code/">Code browser and ZIP downloads</a></li><li><a href="/docs/editor/">Web editor</a></li><li><a href="/docs/pull-requests/">Pull requests</a></li><li><a href="/docs/security-scans/">Security scans</a></li><li><a href="/docs/notifications/">Notifications</a></li></ul>
           <h5>Automation</h5>
-      <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/deployments/">Deployments</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li><li><a href="/docs/webhooks/" aria-current="page">Webhooks and deploy tokens</a></li><li><a href="/docs/api/">API</a></li></ul>
+      <ul><li><a href="/docs/pipelines/">Pipelines</a></li><li><a href="/docs/deployments/">Deployments</a></li><li><a href="/docs/cipi/">Deploying with Cipi</a></li><li><a href="/docs/webhooks/" aria-current="page">Webhooks and deploy tokens</a></li><li><a href="/docs/github/">A copy on GitHub</a></li><li><a href="/docs/api/">API</a></li></ul>
           <h5>Packages</h5>
       <ul><li><a href="/docs/packages/">Packages</a></li><li><a href="/docs/mirror/">Mirror and proxy</a></li></ul>
           <h5>Your server</h5>
@@ -72,7 +72,7 @@
       <p class="lead">How a server reads one repository, and how Hub tells it that the code changed.</p>    </header>
     <article class="prose">
 <p>Two things connect a repository to a server that deploys it: a <strong>deploy token</strong>, with which the server reads the code, and a <strong>webhook</strong>, with which Hub tells the server that the code changed. Owners and maintainers find both under <strong>Integrations</strong>, on the page of the repository.</p>
-<p>A server with <a href="/docs/cipi/">Cipi</a> adds them by itself.</p>
+<p>A server with <a href="/docs/cipi/">Cipi</a> adds them by itself. The same page keeps a <a href="/docs/github/">copy of the repository on GitHub</a>.</p>
 <h2 id="deploy-tokens">Deploy tokens<a class="anchor" href="#deploy-tokens" aria-label="Link to this section">#</a></h2>
 <p>A deploy token clones and fetches one repository, and installs the <a href="/docs/packages/#on-a-server">packages</a> its code needs: the private ones of the project, and the mirrored ones. It does not push or publish, it does not open the other repositories of the project, and it does not work with the <a href="/docs/api/">API</a>.</p>
 <p><strong>Integrations › Create a deploy token</strong>: a name that says which server will use it, and whether it installs packages too. The token starts with <code>hub_dep_</code> and is shown once; Hub stores only its hash. Use it as the password, with any user name:</p>
@@ -169,7 +169,7 @@ abort_unless(hash_equals($expected, (string) $request-&gt;header(&#039;X-Hub-Sig
 <h2 id="settings">Settings<a class="anchor" href="#settings" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Setting</th><th>Default</th><th>What it is</th></tr></thead><tbody><tr><td><code>HUB_WEBHOOKS_ALLOW_PRIVATE</code></td><td><code>false</code></td><td>Whether webhooks may call private addresses, and <code>http://</code> ones</td></tr><tr><td><code>HUB_WEBHOOKS_TIMEOUT</code></td><td><code>10</code></td><td>Seconds a call may take</td></tr></tbody></table></div>    </article>
     <nav class="pager" aria-label="Next and previous">
-      <a class="prev" href="/docs/cipi/"><small>← Previous</small>Deploying with Cipi</a>      <a class="next" href="/docs/api/"><small>Next →</small>API</a>    </nav>
+      <a class="prev" href="/docs/cipi/"><small>← Previous</small>Deploying with Cipi</a>      <a class="next" href="/docs/github/"><small>Next →</small>A copy on GitHub</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>

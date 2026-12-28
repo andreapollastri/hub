@@ -11,7 +11,7 @@ Hub is a Laravel application and runs wherever one runs. On a fresh Ubuntu serve
 | The repositories | `/var/lib/hub/repositories` |
 | The packages: mirrored documents and archives, private npm packages | `/var/lib/hub/packages` |
 | What the pipelines leave to be downloaded | `/var/lib/hub/pipelines` |
-| The worker | The `hub-worker` service: webhooks, mail, deployments, and what runs by the clock. `journalctl -u hub-worker -n 50` says what it has been doing |
+| The worker | The `hub-worker` service: webhooks, mail, deployments, the copies on GitHub, and what runs by the clock. `journalctl -u hub-worker -n 50` says what it has been doing |
 | Backups | `/var/backups/hub` |
 | Git over SSH | `/etc/ssh/sshd_config.d/60-hub.conf`, `/usr/local/lib/hub`, `/etc/sudoers.d/hub-ssh` and the user `git` |
 | What `hub-admin` needs to know | `/etc/hub/hub.conf` |

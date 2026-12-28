@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AuditAction;
 use App\Enums\FindingKind;
 use App\Enums\FindingState;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\SecurityFinding;
-use App\Services\Audit\AuditLog;
 use App\Services\Packages\Severity;
 use App\Services\Security\SecurityScans;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,16 +62,11 @@ class SecurityController extends Controller
         return back();
     }
 
-    public function update(Request $request, Project $project, Repository $repository, AuditLog $audit): RedirectResponse
+    public function update(Request $request, Project $project, Repository $repository): RedirectResponse
     {
         $this->projectRole($request, $project, 'manage');
-        $data = $request->validate(['refuse_secrets' => ['required', 'boolean']]);
-        $repository->refuse_secrets = $data['refuse_secrets'];
-
-        if ($repository->isDirty()) {
-            $repository->save();
-            $audit->record(AuditAction::SecretsRuleChanged, $request->user(), $repository, $repository->refuse_secrets ? 'Pushes with a secret are refused' : 'Pushes with a secret are taken');
-        }
+        $request->validate(['refuse_secrets' => ['required', 'boolean']]);
+        $this->scans->refuseSecrets($repository, $request->boolean('refuse_secrets'), $request->user());
 
         return back();
     }
@@ -104,15 +97,13 @@ class SecurityController extends Controller
     {
         $state = FindingState::tryFrom((string) $request->query('state')) ?? FindingState::Open;
         $kind = FindingKind::tryFrom((string) $request->query('kind'));
-        // One that is only in a pull request is there, until it comes in
-        $query->where(fn (Builder $query) => $query->whereNotNull('seen_at')->orWhere('state', FindingState::Dismissed));
+        $query = SecurityScans::listed($query);
         $open = (clone $query)->where('state', FindingState::Open);
-        $severities = (clone $open)->toBase()->selectRaw('severity, count(*) as total')->groupBy('severity')->pluck('total', 'severity');
-        $kinds = (clone $query)->where('state', $state)->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind');
+        $severities = (clone $open)->reorder()->toBase()->selectRaw('severity, count(*) as total')->groupBy('severity')->pluck('total', 'severity');
+        $kinds = (clone $query)->where('state', $state)->reorder()->toBase()->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind');
 
         $page = $query->where('state', $state)->when($kind !== null, fn (Builder $query) => $query->where('kind', $kind))
             ->with(['repository.project:id,name,slug', 'decidedBy:id,name'])
-            ->orderByRaw("case severity when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end")->orderByDesc('seen_at')->orderBy('id')
             ->simplePaginate(self::PER_PAGE)->withQueryString();
 
         return [

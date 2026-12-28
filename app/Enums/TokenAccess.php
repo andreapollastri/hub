@@ -12,6 +12,7 @@ enum TokenAccess: string
     case Read = 'read';
     case Git = 'git';
     case Api = 'api';
+    case Full = 'full';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum TokenAccess: string
             self::Read => 'Read only',
             self::Git => 'Git',
             self::Api => 'Git and API',
+            self::Full => 'Everything',
         };
     }
 
@@ -30,6 +32,7 @@ enum TokenAccess: string
             self::Read => 'A server or a script that only takes code and packages',
             self::Git => 'Git on your computer',
             self::Api => 'A tool that uses the API too, like Studio or Cipi',
+            self::Full => 'A script that manages projects, people or the server',
         };
     }
 
@@ -39,13 +42,14 @@ enum TokenAccess: string
             self::Packages => 'Composer and npm: install, all the packages or the ones you name. It does not open Git.',
             self::Read => 'Clone, fetch, and install packages. It cannot push or publish.',
             self::Git => 'Clone, fetch and push. Composer and npm: install and publish.',
-            self::Api => 'All of the above, and the API: list and create repositories, run pipelines, add webhooks.',
+            self::Api => 'All of the above, and the API: what you do in your projects with the browser, without the browser.',
+            self::Full => 'All of the above, and what the pages ask your password for: the people of a project, its settings, deleting it. For an administrator, the whole server too.',
         };
     }
 
     public function canPush(): bool
     {
-        return $this === self::Git || $this === self::Api;
+        return in_array($this, [self::Git, self::Api, self::Full], true);
     }
 
     public function opensGit(): bool
@@ -55,7 +59,13 @@ enum TokenAccess: string
 
     public function opensApi(): bool
     {
-        return $this === self::Api;
+        return $this === self::Api || $this === self::Full;
+    }
+
+    /** Whether it is for everyday work: it does nothing that the pages ask the password for, and an administrator is not one with it. */
+    public function isEveryday(): bool
+    {
+        return $this !== self::Full;
     }
 
     /**
@@ -68,6 +78,6 @@ enum TokenAccess: string
             'label' => $access->label(),
             'purpose' => $access->purpose(),
             'description' => $access->description(),
-        ], [self::Git, self::Read, self::Packages, self::Api]);
+        ], [self::Git, self::Read, self::Packages, self::Api, self::Full]);
     }
 }

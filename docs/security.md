@@ -4,7 +4,7 @@ What Hub protects today, how, and what it does not protect yet. The last section
 
 ## Your code stays on your server
 
-Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); and the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add.
+Repositories are bare Git repositories in a directory you choose, and everything else is one database. Hub sends nothing anywhere by itself: no telemetry, no font or script loaded from somebody else's server. The only outgoing traffic is the email of a password reset, an invitation or a [notification](notifications.md), through the mailer you configure; a server's [nightly look](updates.md) at the public repository of Hub, for updates, which says nothing about you; what the [package registry](packages.md) mirrors; the names of the public packages in your lock files, to know [which have a problem](security-scans.md#what-leaves-the-server); the [webhooks](#webhooks-and-deploy-tokens) that the owners and the maintainers of a repository add; and the [copies on GitHub](#a-copy-on-github) they set up.
 
 ## Accounts
 
@@ -42,7 +42,7 @@ There is no single sign-on yet.
 - A token is 40 random characters after the `hub_pat_` prefix. It is shown once.
 - Only its SHA-256 hash is stored: a copy of the database does not contain a single usable token.
 - A token can expire after 7, 30, 90 or 365 days, and can be revoked at any moment.
-- A token has one of four levels: *Packages only* installs packages, all of them or some names, *Read only* also clones and fetches, *Git* also pushes and publishes, *Git and API* also opens the [API](api.md). None of them signs in to the web interface. A token for one project opens no other one, and goes away with it.
+- A token has one of five levels: *Packages only* installs packages, all of them or some names, *Read only* also clones and fetches, *Git* also pushes and publishes, *Git and API* also opens the [API](api.md) for the everyday work, *Everything* opens all of the API. None of them signs in to the web interface. A token for one project opens no other one, and goes away with it.
 - The list of your tokens says when each one was last used.
 
 ## SSH keys
@@ -89,7 +89,13 @@ A line never holds a secret: a token, a key or a secret is there with its name, 
 
 ## The API
 
-The API asks every request for a token of the level *Git and API*, checks the same roles as the browser, and takes 300 requests a minute from each person.
+The API asks every request for a token of the level *Git and API* or *Everything*, checks the same roles as the browser, and takes 300 requests a minute from each person.
+
+What the pages ask the password for again (who gets in, what is renamed, moved or deleted, the whole server) asks here for a token for *Everything*. With any other one an administrator is a person like the others, so the token of a tool that leaks lets nobody in and deletes nothing. And no token at all changes a password, a second factor, a key or another token, or touches the destinations of the backups: [what stays in the browser](api.md#what-stays-in-the-browser).
+
+## A copy on GitHub
+
+A [copy](github.md) sends the code, with its whole history, to the place that an owner or a maintainer wrote. Who can open the repository there, Hub does not know. The token is stored encrypted with the key of the application, never shown again, and sent only to the address it was given for: a new address asks for a token again, and redirects are not followed. Hub connects over HTTPS, to public addresses, at the address it checked. What somebody else pushed there is overwritten only when a person says so, and that is in the security log.
 
 ## How Hub runs Git
 
@@ -154,7 +160,7 @@ Hub is software you run: you are the controller of the data in it, and Hub adds 
 | SSH keys and passkeys: name, public key, last use | The database | Deleted, or the account is deleted |
 | The key of the authenticator app (encrypted) and the hashes of the recovery codes | The database | The second factor is turned off, or the account is deleted |
 | The security log: name, action, IP address, browser | The database | A year, or `HUB_AUDIT_DAYS` |
-| Who added a webhook or a deploy token | The database | It is deleted, or the account is |
+| Who added a webhook, a deploy token or a copy on GitHub | The database | It is deleted, or the account is |
 | What they want to hear of by email, and the emails that wait to leave | The database | The account is deleted; an email, when it leaves or after a day |
 | Membership and role in each project | The database | The account is deleted |
 | An invitation: email address, projects, who made it | The database | It is accepted or withdrawn |

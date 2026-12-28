@@ -29,7 +29,8 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 - [Deployments](https://hub.web.ap.it/docs/deployments/): Environments, approvals, health checks, rollbacks and a preview for each pull request.
 - [Deploying with Cipi](https://hub.web.ap.it/docs/cipi/): Connect a server with a token, and a push deploys.
 - [Webhooks and deploy tokens](https://hub.web.ap.it/docs/webhooks/): How a server reads one repository, and how Hub tells it that the code changed.
-- [API](https://hub.web.ap.it/docs/api/): Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts.
+- [A copy on GitHub](https://hub.web.ap.it/docs/github/): Every push on Hub is on GitHub a few seconds later, and what somebody else did there is never lost.
+- [API](https://hub.web.ap.it/docs/api/): What the browser does, for your scripts: code, pull requests, pipelines, deployments, packages, people and the server.
 
 ## Packages
 
@@ -48,7 +49,7 @@ Install: `wget -qO- https://raw.githubusercontent.com/andreapollastri/hub/refs/h
 ## Project
 
 - [Changelog](https://hub.web.ap.it/docs/changelog/): What each release of Hub brought. Servers on the stable channel install them by themselves.
-- [Roadmap](https://hub.web.ap.it/docs/roadmap/): What works today, what comes next, and what is still a design.
+- [Roadmap](https://hub.web.ap.it/docs/roadmap/): What works today, what comes next, and what Hub does not do.
 - [Testing](https://hub.web.ap.it/docs/testing/): Terminalphp artisan test # feature tests, the Git layer against real repositories included vendor/bin/pint --test # PHP code style npx tsc --noEmit # TypeS…
 - [Where things live](https://hub.web.ap.it/docs/code-map/): A map of the code, for whoever wants to read or change it.
 

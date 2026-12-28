@@ -1,6 +1,6 @@
 # Roadmap
 
-Hub is being built in the open, one block at a time. This page is the plain list: what works today, what comes next, and what is still a design.
+Hub is being built in the open, one block at a time. This page is the plain list: what works today, what comes next, and what Hub does not do.
 
 ## Built
 
@@ -10,7 +10,7 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **[People](people.md)**: invitations, a table of who reaches what, accounts suspended or deleted, registration opened and closed from the browser, and everything about a person in one file
 - Projects and repositories **renamed, moved and deleted**, with the old addresses still working
 - **Repositories** created from the browser, stored as bare Git repositories on your server
-- **Git over HTTPS** with personal access tokens: hashed, with an expiration, and with a level (read only, Git, Git and API)
+- **Git over HTTPS** with personal access tokens: hashed, with an expiration, and with a level, from packages only to everything
 - **Git over SSH** with keys
 - **Code browser** with syntax highlighting and the last commit of every entry
 - **ZIP downloads** of any branch, tag or commit
@@ -24,7 +24,8 @@ Hub is being built in the open, one block at a time. This page is the plain list
 - **Secrets** for pipelines, per project, encrypted and hidden in the logs
 - **Webhooks**, signed, in the format of GitHub, for pushes, pipelines, deployments and pull requests
 - **Deploy tokens**, which read one repository, for the servers that deploy it
-- **An [API](api.md)** for projects, repositories, branches, commits, pipelines, webhooks and deploy tokens
+- **[A copy on GitHub](github.md)**, or on any Git server, that follows every push and never overwrites the work of somebody else
+- **An [API](api.md)** for what the interface does: code, pull requests, pipelines, deployments, packages, people and the server
 - **[Deployments](deployments.md)** through [Cipi](cipi.md): environments in the `.hub.yml`, a commit that goes out when its pipeline and its scan are good, approvals, a health check with the release of before back if it fails, a preview for each pull request. Or simply [on every push](cipi.md#create-an-application), with a webhook
 - A [security log](security.md#the-security-log) of accounts, projects and code, for each person, each project and the server, with a retention period
 - **[Updates](updates.md)** by itself every night, from the releases or from the main branch, with the previous version back if the new one does not work
@@ -35,14 +36,20 @@ Hub is being built in the open, one block at a time. This page is the plain list
 
 All of it is covered by tests, the Git transport, the pipelines and the registry included.
 
-## Planned
+## Next
 
-What follows is designed, not built. The pictures come from the [design preview](https://hub.web.ap.it/preview/), a navigable mock with sample data.
+The list that was here is built: people, protected branches, pull requests, pipelines by the clock with their results, security scans, notifications, deployments, the copy on GitHub and the rest of the API. What comes next is not decided. If something is missing for your team, [open an issue](https://github.com/andreapollastri/hub/issues) and say what you would do with it.
 
-#### GitHub sync, and the rest of the API
+## What Hub does not do
 
-A mirror towards GitHub, to keep open-source projects there while working here. An API for everything the interface does.
+- **Issues, boards, wikis.** Hub is for the code and what happens to it.
+- **Forks.** Whoever may write to a repository works on a branch of it. For contributions from outside, a [copy on GitHub](github.md#when-somebody-pushes-on-github).
+- **Single sign-on**, with LDAP, SAML or OpenID Connect.
+- **Rules about tags**, and rules that ask for the review of a certain person for certain files.
+- **Runners on other machines**: the pipelines run on the server of Hub.
+- **Git LFS.** Large files go into the repository like the others, or somewhere else.
+- **Databases other than SQLite** have not been tried.
 
 ## The design preview
 
-The [design preview](https://hub.web.ap.it/preview/) is the whole platform as a navigable page with sample data. It is the reference for the screens that are not built yet, and it lives in `prototype/` in the repository. Nothing in it is connected to anything: it is a drawing you can click.
+The [design preview](https://hub.web.ap.it/preview/) is a navigable page with sample data, drawn before Hub was built. What was built follows it in the main, and differs where the real thing asked for something else: the screens to look at are the ones in these docs. It lives in `prototype/` in the repository, and nothing in it is connected to anything.

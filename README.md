@@ -1,6 +1,6 @@
 # Hub
 
-A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, pull requests, and releases to your [Cipi](https://cipi.sh) servers with approvals, health checks and previews.
+A private, self-hosted Git platform for PHP teams. Today: projects with roles, repositories, Git over HTTPS and SSH, a code browser, a web editor, pipelines that run in Docker on your server, a private registry for Composer and npm that mirrors the public packages your projects depend on and scans them before it serves them, pull requests, releases to your [Cipi](https://cipi.sh) servers with approvals, health checks and previews, a copy of your repositories on GitHub, and an API for all of it.
 
 Documentation: **[hub.web.ap.it](https://hub.web.ap.it/)**. It is built from this file and from `docs/*.md`: see [tools/docs-site](tools/docs-site/README.md).
 
@@ -30,7 +30,8 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 | **Mirror and proxy of the public registries** | Composer and npm ask Hub instead of Packagist and npm. A public package is copied to your server the first time a project asks for it. New releases wait three days, or as long as you decide for a package, known advisories and malware are refused, and every archive is scanned before it is served. A list names the packages that go direct. | [Mirror and proxy](docs/mirror.md) |
 | **Webhooks** | Hub calls an address, signed, when a branch or a tag moves, a pipeline ends, a deployment or a pull request changes. The format is the one of GitHub. | [Webhooks and deploy tokens](docs/webhooks.md) |
 | **Deploy tokens** | A key for a server: it reads one repository, and installs the packages the code needs. | [Webhooks and deploy tokens](docs/webhooks.md#deploy-tokens) |
-| **API** | Projects, repositories, commits, pipelines, webhooks and deploy tokens, for your scripts. | [API](docs/api.md) |
+| **A copy on GitHub** | Every push here is there a few seconds later, for the projects that live in both places. Work somebody else did there is never overwritten by itself. | [A copy on GitHub](docs/github.md) |
+| **API** | What the browser does, for your scripts: code, pull requests, pipelines, deployments, packages, people and the server. | [API](docs/api.md) |
 | **Backups** | Every night, encrypted, to S3 and SFTP: a zip for each repository, and one with the projects, the people and the database. A repository comes back from the browser, a whole server with one command. | [Backups](docs/backups.md) |
 | **Updates** | Every night or when you ask, from the releases or from the main branch. The previous version comes back if the new one does not work. | [Updates](docs/updates.md) |
 | **Deployments** | A commit goes to its environment when the pipeline and the scan are good. Production can wait for a yes, a release that does not answer is taken back, a pull request gets a preview. | [Deployments](docs/deployments.md) |
@@ -38,9 +39,9 @@ Hub is one Laravel application on a server you own. People sign in, group their 
 
 ![The code browser of Hub: the shop-api repository on its main branch, with the last commit of every file and folder](docs/img/shots/code-1080.webp)
 
-### What is not built yet
+### What Hub does not do
 
-GitHub sync is planned, not built. The [roadmap](docs/roadmap.md) says in which order, and the [design preview](https://hub.web.ap.it/preview/) shows how they are meant to look.
+There are no issues, no wiki, no forks and no single sign-on. The [roadmap](docs/roadmap.md) has the whole list, and [Security](docs/security.md#known-gaps) has the gaps to know about before you rely on it.
 
 ## How it works
 
@@ -269,16 +270,17 @@ An access token is a password for a program: Git on your laptop, a deploy script
 
 ### What a token opens
 
-You choose one of four levels when you create it. Each one includes the one before:
+You choose one of five levels when you create it. Each one includes the one before:
 
 | Level | What it is for | What it does |
 | --- | --- | --- |
 | **Packages only** | A machine that installs packages and never sees the code | Installs [packages](docs/packages.md): all the ones you can, or the names you write |
 | **Read only** | A script or a server that only reads | Clones, fetches, installs [packages](docs/packages.md) |
 | **Git** | Your computer | Clones, fetches and pushes, installs and publishes packages |
-| **Git and API** | Another application, such as [Studio](https://studio.web.ap.it/) | All of that, and the [API](docs/api.md) |
+| **Git and API** | Another application, such as [Studio](https://studio.web.ap.it/) | All of that, and the [API](docs/api.md) for the everyday work |
+| **Everything** | A script of yours that manages projects, people or the server | All of that, and [what the pages ask your password for](docs/api.md#two-kinds-of-token). For an administrator, the whole server |
 
-Within its level a token does what you can do in your projects: it reads where you are a member and pushes where you are a developer or more. A token can also be for **one project**: the others do not exist for it, and an administrator with such a token is not one. None of them signs in to the web interface. The tokens made before there were levels are *Git*.
+Within its level a token does what you can do in your projects: it reads where you are a member and pushes where you are a developer or more. A token can also be for **one project**: the others do not exist for it. An administrator is one only with a token for *Everything* that is not limited to a project. No token signs in to the web interface. The tokens made before there were levels are *Git*.
 
 ### Creating a token
 
@@ -358,7 +360,7 @@ Everything is in `.env`. Besides the settings of every Laravel application (`APP
 | `HUB_SSH` | `false` | Whether Hub answers [over SSH](docs/git.md#over-ssh). `hub-admin ssh enable` sets it, with what the server needs |
 | `HUB_SSH_HOST`, `HUB_SSH_PORT`, `HUB_SSH_USER` | the host of `APP_URL`, `22`, `git` | What the SSH addresses are made of |
 | `HUB_API_PER_MINUTE` | `300` | How many requests a minute a person can make to the [API](docs/api.md) |
-| `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether [webhooks](docs/webhooks.md#addresses-hub-does-not-call) may call private addresses |
+| `HUB_WEBHOOKS_ALLOW_PRIVATE` | `false` | Whether [webhooks](docs/webhooks.md#addresses-hub-does-not-call) may call private addresses, and a [copy](docs/github.md#somewhere-else-than-github) go to one |
 | `HUB_WEBHOOKS_TIMEOUT` | `10` | Seconds the call of a webhook may take |
 | `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it, with Docker and the runner. The [other settings of pipelines](docs/pipelines.md#settings) are with them. |
 | `HUB_PACKAGES` | `true` | Whether the package registry answers. The [other settings of packages](docs/packages.md#settings) are with them. |
@@ -398,6 +400,7 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Ssh/`, `app/Console/Commands/SshServe.php`, `installer/ssh/` | Git over SSH: the keys, what a key may ask for, and what sshd runs |
 | `app/Services/Git/PushRecorder.php` | What happens after a push, whichever way it came |
 | `app/Http/Controllers/Api/`, `app/Http/Resources/`, `routes/api.php` | The API |
+| `app/Services/Mirrors/`, `app/Jobs/SyncMirror.php` | The copy on GitHub: what is sent, and what is left alone |
 | `app/Services/Webhooks/`, `app/Jobs/CallWebhooks.php` | What Hub sends when a branch moves, the addresses it does not call, and the calls after a push over SSH |
 | `app/Services/Git/BranchRules.php`, `resources/git-hooks/update` | Protected branches: the rules, and the hook with which Git refuses a push |
 | `app/Services/PullRequests/`, `app/Services/Git/Diff.php` | Pull requests: what happens to them, what a merge waits for, and how the changes are read |
@@ -427,7 +430,7 @@ To try pipelines on your computer without Docker, set `HUB_PIPELINES=true` and `
 | `app/Services/Backups/` | The backups to S3 and SFTP: what goes in a zip, what is kept, and how it comes back |
 | `installer/hub-admin`, `app/Services/Server/` | What looks after a server: updates, backups, certificate; and how the web pages ask for them |
 | `VERSION`, `CHANGELOG.md`, `tools/release-notes.sh` | The version of Hub, what each release brought, and the check that they agree |
-| `prototype/` | The design preview: a navigable, single-file mock of the whole platform with sample data |
+| `prototype/` | The design preview: a navigable, single-file mock with sample data, from before Hub was built |
 | `tools/docs-site/`, `docs/` | The documentation site: its sources, and what Netlify publishes |
 
 To change the design preview, edit the parts in `prototype/src/` and run `sh prototype/build.sh`.

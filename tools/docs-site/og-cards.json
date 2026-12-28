@@ -120,6 +120,12 @@
         "path": "/docs/webhooks/"
     },
     {
+        "slug": "github",
+        "title": "A copy on GitHub",
+        "kicker": "Docs · Automation",
+        "path": "/docs/github/"
+    },
+    {
         "slug": "api",
         "title": "API",
         "kicker": "Docs · Automation",

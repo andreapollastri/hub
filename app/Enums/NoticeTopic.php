@@ -14,6 +14,7 @@ enum NoticeTopic: string
     case DefaultBranch = 'default_branch';
     case Deployments = 'deployments';
     case Security = 'security';
+    case Mirrors = 'mirrors';
     case Membership = 'membership';
 
     public function label(): string
@@ -26,6 +27,7 @@ enum NoticeTopic: string
             self::DefaultBranch => 'The pipelines of the default branch',
             self::Deployments => 'Deployments',
             self::Security => 'Problems of security',
+            self::Mirrors => 'Copies on GitHub',
             self::Membership => 'My place in a project',
         };
     }
@@ -40,6 +42,7 @@ enum NoticeTopic: string
             self::DefaultBranch => 'One fails or works again, whoever started it.',
             self::Deployments => 'One waits for an approval, for the owners and the maintainers. One of yours fails, is rejected or is rolled back.',
             self::Security => 'The default branch has a new one, high or critical. For the owners and the maintainers.',
+            self::Mirrors => 'One no longer follows its repository here. For the owners and the maintainers.',
             self::Membership => 'Somebody adds you, changes your role or removes you.',
         };
     }

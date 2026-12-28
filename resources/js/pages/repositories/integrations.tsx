@@ -1,5 +1,6 @@
 import { CopyButton } from '@/components/copy-button';
 import InputError from '@/components/input-error';
+import { Mirror } from '@/components/mirror';
 import { repositoryBreadcrumbs, RepositoryTitle } from '@/components/repository';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, timeAgo, urls } from '@/lib/hub';
-import { type DeployTokenInfo, type RepositoryPageProps, type WebhookEvent, type WebhookInfo } from '@/types/hub';
+import { type DeployTokenInfo, type MirrorInfo, type RepositoryPageProps, type WebhookEvent, type WebhookInfo } from '@/types/hub';
 import { Head, router, useForm } from '@inertiajs/react';
 import { KeyRound, Webhook } from 'lucide-react';
 import { useState, type FormEventHandler } from 'react';
@@ -19,9 +20,10 @@ interface Props extends RepositoryPageProps {
     deploy_tokens: DeployTokenInfo[];
     webhooks: WebhookInfo[];
     new_deploy_token: string | null;
+    mirror: MirrorInfo | null;
 }
 
-export default function RepositoryIntegrations({ project, repository, can, deploy_tokens, webhooks, new_deploy_token }: Props) {
+export default function RepositoryIntegrations({ project, repository, can, deploy_tokens, webhooks, new_deploy_token, mirror }: Props) {
     const base = urls.integrations(project.slug, repository.slug);
     const breadcrumbs = [...repositoryBreadcrumbs(project, repository), { title: 'Integrations', href: base }];
 
@@ -35,12 +37,14 @@ export default function RepositoryIntegrations({ project, repository, can, deplo
                 <DeployTokens base={base} tokens={deploy_tokens} created={new_deploy_token} />
 
                 <p className="text-muted-foreground text-sm">
-                    A server with Cipi adds both by itself, once it has an access token for “Git and API”:{' '}
+                    A server with Cipi adds its webhook and its deploy token by itself, once it has an access token for “Git and API”:{' '}
                     <a href={urls.docs('webhooks')} className="text-foreground font-medium underline underline-offset-4">
                         how to connect it
                     </a>
                     .
                 </p>
+
+                <Mirror base={base} mirror={mirror} />
             </div>
         </AppLayout>
     );

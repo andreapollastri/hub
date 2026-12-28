@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
 use App\Services\People\PeopleSettings;
+use App\Services\ProjectEditor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Validator;
 
 class ProjectController extends Controller
 {
@@ -29,14 +32,36 @@ class ProjectController extends Controller
 
     public function show(Request $request, Project $project): ProjectResource
     {
-        $this->projectRole($request, $project);
+        $this->knowsProject($request, $project);
 
         return $this->resource($request, $project);
+    }
+
+    /** What is not named stays as it is. */
+    public function update(Request $request, Project $project, ProjectEditor $editor): ProjectResource
+    {
+        $this->ownsProject($request, $project);
+        $now = ['name' => $project->name, 'slug' => $project->slug, 'description' => $project->description, 'stack' => $project->stack->value];
+        $data = Validator::make($request->only(array_keys($now)) + $now, ProjectEditor::rules($project), ProjectEditor::messages())->validate();
+        $editor->update($project, $data, $request->user());
+
+        return $this->resource($request, $project);
+    }
+
+    /** With everything in it, so its address has to be repeated: ?confirmation=. */
+    public function destroy(Request $request, Project $project, ProjectEditor $editor): Response
+    {
+        $this->ownsProject($request, $project);
+        $editor->delete($project, (string) $request->input('confirmation'), $request->user());
+
+        return response()->noContent();
     }
 
     /** The project as the list gives it, with the role of the person in it. */
     private function resource(Request $request, Project $project): ProjectResource
     {
-        return new ProjectResource($request->user()->projects()->withCount(['repositories', 'members'])->findOrFail($project->id));
+        $mine = $request->user()->projects()->withCount(['repositories', 'members'])->find($project->id);
+
+        return new ProjectResource($mine ?? Project::withCount(['repositories', 'members'])->findOrFail($project->id));
     }
 }

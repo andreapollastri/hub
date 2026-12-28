@@ -8,6 +8,7 @@ use App\Models\DeployToken;
 use App\Models\Project;
 use App\Models\Repository;
 use App\Models\Webhook;
+use App\Services\Mirrors\GitMirrors;
 use App\Services\Webhooks\WebhookSender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,8 +17,8 @@ use Inertia\Response;
 
 /**
  * What connects a repository to the rest: the deploy tokens that let a
- * server read it, and the webhooks Hub calls when it changes. Owners and
- * maintainers only.
+ * server read it, the webhooks Hub calls when it changes, and its copy on
+ * GitHub. Owners and maintainers only.
  */
 class IntegrationController extends Controller
 {
@@ -46,6 +47,7 @@ class IntegrationController extends Controller
                 'status' => $webhook->status,
                 'error' => $webhook->error,
             ]),
+            'mirror' => ($mirror = $repository->mirror()->with('createdBy:id,name')->first()) === null ? null : GitMirrors::present($mirror),
             // Shown once, right after creation. Only the hash is stored.
             'new_deploy_token' => $request->session()->get('new_deploy_token'),
         ]);
@@ -91,6 +93,33 @@ class IntegrationController extends Controller
         $this->projectRole($request, $project, 'manage');
 
         $sender->ping($repository->webhooks()->whereKey($webhook)->firstOrFail());
+
+        return to_route('integrations.index', [$project, $repository]);
+    }
+
+    /** Start a copy on GitHub, or change where it is and what it holds. */
+    public function saveMirror(Request $request, Project $project, Repository $repository, GitMirrors $mirrors): RedirectResponse
+    {
+        $this->projectRole($request, $project, 'manage');
+        $mirrors->save($repository, $request->only('url', 'token', 'branches', 'tags'), $request->user());
+
+        return to_route('integrations.index', [$project, $repository]);
+    }
+
+    /** Do it now, and with "overwrite" also where somebody else pushed. */
+    public function syncMirror(Request $request, Project $project, Repository $repository, GitMirrors $mirrors): RedirectResponse
+    {
+        $this->projectRole($request, $project, 'manage');
+        $mirror = $repository->mirror()->firstOrFail();
+        $request->boolean('overwrite') ? $mirrors->overwrite($mirror, $request->user()) : $mirrors->ask($mirror);
+
+        return to_route('integrations.index', [$project, $repository]);
+    }
+
+    public function destroyMirror(Request $request, Project $project, Repository $repository, GitMirrors $mirrors): RedirectResponse
+    {
+        $this->projectRole($request, $project, 'manage');
+        $mirrors->remove($repository->mirror()->firstOrFail(), $request->user());
 
         return to_route('integrations.index', [$project, $repository]);
     }

@@ -2,7 +2,7 @@
 
 Two things connect a repository to a server that deploys it: a **deploy token**, with which the server reads the code, and a **webhook**, with which Hub tells the server that the code changed. Owners and maintainers find both under **Integrations**, on the page of the repository.
 
-A server with [Cipi](cipi.md) adds them by itself.
+A server with [Cipi](cipi.md) adds them by itself. The same page keeps a [copy of the repository on GitHub](github.md).
 
 ## Deploy tokens
 

@@ -2,8 +2,12 @@
 
 namespace App\Services\People;
 
+use App\Enums\AuditAction;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Audit\AuditLog;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /**
  * Who can come in and who can bring others: decided by an administrator
@@ -47,6 +51,24 @@ final readonly class PeopleSettings
         Setting::write(self::KEY, $values + Setting::read(self::KEY));
     }
 
+    /**
+     * What an administrator decides, all of it at once.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public static function save(array $input, User $by): void
+    {
+        $data = Validator::make($input, [
+            'registration' => ['required', 'boolean'],
+            'invitations' => ['required', Rule::in([self::ADMINS, self::OWNERS])],
+            'projects' => ['required', Rule::in([self::ADMINS, self::EVERYONE])],
+        ])->validate();
+        $data['registration'] = (bool) $data['registration'];
+
+        self::change($data);
+        app(AuditLog::class)->record(AuditAction::PeopleRulesChanged, $by, subject: 'Registration '.($data['registration'] ? 'open' : 'closed').', invitations by '.$data['invitations'].', projects by '.$data['projects']);
+    }
+
     /** Where registration is open an invitation gives nothing a person could not take. */
     public function mayInvite(User $user): bool
     {
@@ -55,7 +77,7 @@ final readonly class PeopleSettings
 
     public function mayCreateProjects(User $user): bool
     {
-        // An access token for one project makes no other
-        return $user->onlyProject === null && ($user->isAdmin() || $this->projects === self::EVERYONE);
+        // An access token for one project makes no other. An administrator does it with any other token: it gives them nothing of anybody else's
+        return $user->onlyProject === null && ($user->is_admin || $this->projects === self::EVERYONE);
     }
 }

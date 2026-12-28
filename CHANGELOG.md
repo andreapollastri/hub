@@ -50,9 +50,19 @@ The numbers follow [Semantic Versioning](https://semver.org/). The first one gro
 - **Cipi servers**, for administrators: their tokens, and the projects that may deploy there.
 - **To know before updating**: a `.hub.yml` that has a `deploy:` section goes on deploying nothing until an administrator adds its server. From then on it does, and its applications follow a branch of Hub, `hub/<environment>`, that nobody else writes to.
 
+### A copy on GitHub
+
+- **[GitHub sync](docs/github.md)**: a repository here, and its copy on GitHub or on another Git server, up to date a few seconds after every push. All the branches or some of them, with or without the tags.
+- What somebody else pushes there is never overwritten by itself: the page and an email say which branch is behind, and a person decides.
+
+### API
+
+- **[Everything the interface does](docs/api.md)**: files and commits, pull requests from the proposal to the merge, protected branches, deployments, security problems, packages and their rules, members, secrets, notifications, and for administrators people, servers, updates and backups.
+- **A new level for access tokens, *Everything***, for what the pages ask the password for: who gets in, what is deleted, the whole server. The tokens for *Git and API* that are there open the new parts of the everyday work and none of this.
+
 ### The server
 
-- **A worker**, `hub-worker`, does what nobody should wait for: webhooks, mail, and what runs by the clock. An update installs it. Who looks after Hub by hand runs `php artisan hub:worker` as a service: [Production](docs/production.md#by-hand).
+- **A worker**, `hub-worker`, does what nobody should wait for: webhooks, mail, and what runs by the clock, such as the copies on GitHub. An update installs it. Who looks after Hub by hand runs `php artisan hub:worker` as a service: [Production](docs/production.md#by-hand).
 
 ### Packages
 

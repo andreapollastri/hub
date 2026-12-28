@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\ProjectRole;
 use App\Models\Project;
 use App\Models\Repository;
-use App\Models\User;
 use App\Services\Git\BranchRules;
 use App\Services\RepositoryEditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,7 +27,7 @@ class RepositorySettingsController extends Controller
 
         return Inertia::render('repositories/settings', RepositoryController::shared($project, $repository, $role) + [
             'branches' => $repository->branches(),
-            'targets' => $this->targets($request->user(), $project)->map(fn (Project $target) => ['value' => $target->slug, 'label' => $target->name])->values(),
+            'targets' => $this->editor->targets($request->user(), $project)->map(fn (Project $target) => ['value' => $target->slug, 'label' => $target->name])->values(),
             'rules' => $repository->branchRules->map(BranchRules::present(...)),
             'counts' => [
                 'pipelines' => $repository->pipelineRuns()->count(),
@@ -56,7 +54,7 @@ class RepositorySettingsController extends Controller
     public function move(Request $request, Project $project, Repository $repository): RedirectResponse
     {
         $this->ownsProject($request, $project);
-        $target = $this->targets($request->user(), $project)->firstWhere('slug', $request->input('project'))
+        $target = $this->editor->targets($request->user(), $project)->firstWhere('slug', $request->input('project'))
             ?? throw ValidationException::withMessages(['project' => 'Choose a project you are an owner or a maintainer of.']);
         $this->editor->move($repository, $target, $request->user());
 
@@ -91,17 +89,5 @@ class RepositorySettingsController extends Controller
     private function allowed(Request $request, Project $project): ?ProjectRole
     {
         return $request->user()->isAdmin() ? $project->roleOf($request->user()) : $this->projectRole($request, $project, 'manage');
-    }
-
-    /**
-     * Where a person can bring a repository: where they could create one.
-     *
-     * @return Collection<int, Project>
-     */
-    public static function targets(User $user, Project $from): Collection
-    {
-        $projects = $user->isAdmin() ? Project::query() : $user->projects()->wherePivotIn('role', [ProjectRole::Owner->value, ProjectRole::Maintainer->value]);
-
-        return $projects->where('projects.id', '!=', $from->id)->orderBy('name')->get();
     }
 }

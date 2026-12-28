@@ -8,9 +8,7 @@ use App\Enums\TokenAccess;
 use App\Models\AccessToken;
 use App\Models\Project;
 use App\Models\User;
-use App\Models\Webhook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\WithPipelines;
 use Tests\TestCase;
 
@@ -49,7 +47,7 @@ class BrowseAndRunTest extends TestCase
         }
 
         [$token, $plain] = AccessToken::issue($user, 'api', null, TokenAccess::Api);
-        $this->withToken($plain)->get('/api/v1/user')->assertOk()->assertExactJson(['data' => ['name' => $user->name, 'email' => $user->email, 'project' => null, 'pipelines' => true]]);
+        $this->withToken($plain)->get('/api/v1/user')->assertOk()->assertExactJson(['data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'administrator' => false, 'project' => null, 'pipelines' => true]]);
         $this->assertNotNull($token->fresh()->last_used_at);
     }
 

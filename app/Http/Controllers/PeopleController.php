@@ -35,7 +35,7 @@ class PeopleController extends Controller
         $settings = PeopleSettings::current();
 
         return Inertia::render('server/people', [
-            'people' => User::with(['projects' => fn ($query) => $query->orderBy('name')])->withExists('passkeys')->orderBy('name')->get()->map(fn (User $user) => $this->summary($user) + [
+            'people' => User::with(['projects' => fn ($query) => $query->orderBy('name')])->withExists('passkeys')->orderBy('name')->get()->map(fn (User $user) => self::summary($user) + [
                 'projects' => $user->projects->map(fn (Project $project) => ['slug' => $project->slug, 'name' => $project->name, 'role' => $project->pivot->role]),
             ]),
             'projects' => Project::withCount(['repositories', 'members'])->withMax('repositories', 'pushed_at')->orderBy('name')->get()->map(fn (Project $project) => [
@@ -58,7 +58,7 @@ class PeopleController extends Controller
         $user->loadExists('passkeys');
 
         return Inertia::render('server/person', [
-            'person' => $this->summary($user) + [
+            'person' => self::summary($user) + [
                 'created_at' => $user->created_at?->timestamp,
                 'tokens' => $user->accessTokens()->orderBy('name')->get()->map(fn ($token) => ['name' => $token->name, 'detail' => $token->access->label(), 'last_used_at' => $token->last_used_at?->timestamp]),
                 'ssh_keys' => $user->sshKeys()->orderBy('name')->get()->map(fn ($key) => ['name' => $key->name, 'detail' => $key->fingerprint, 'last_used_at' => $key->last_used_at?->timestamp]),
@@ -160,13 +160,7 @@ class PeopleController extends Controller
 
     public function settings(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'registration' => ['required', 'boolean'],
-            'invitations' => ['required', Rule::in([PeopleSettings::ADMINS, PeopleSettings::OWNERS])],
-            'projects' => ['required', Rule::in([PeopleSettings::ADMINS, PeopleSettings::EVERYONE])],
-        ]);
-        PeopleSettings::change($data);
-        $this->audit->record(AuditAction::PeopleRulesChanged, $request->user(), subject: 'Registration '.($data['registration'] ? 'open' : 'closed').', invitations by '.$data['invitations'].', projects by '.$data['projects']);
+        PeopleSettings::save($request->only('registration', 'invitations', 'projects'), $request->user());
 
         return back();
     }
@@ -232,7 +226,7 @@ class PeopleController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function summary(User $user): array
+    public static function summary(User $user): array
     {
         return [
             'id' => $user->id,

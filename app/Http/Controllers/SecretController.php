@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AuditAction;
 use App\Models\Project;
 use App\Models\Secret;
-use App\Services\Audit\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -33,40 +31,18 @@ class SecretController extends Controller
         ]);
     }
 
-    /**
-     * Add a secret, or give a new value to the one that has this name.
-     */
-    public function store(Request $request, Project $project, AuditLog $audit): RedirectResponse
+    public function store(Request $request, Project $project): RedirectResponse
     {
         $this->projectRole($request, $project, 'manage');
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'regex:'.Secret::NAME_PATTERN, function (string $attribute, mixed $value, \Closure $fail) {
-                if (Secret::isReservedName((string) $value)) {
-                    $fail('This name is used by Hub or by the system. Choose another.');
-                }
-            }],
-            'value' => ['required', 'string', 'max:16384'],
-        ], [
-            'name.regex' => 'Use capital letters, digits and underscores, starting with a letter: STRIPE_KEY.',
-        ]);
-
-        $secret = $project->secrets()->firstOrNew(['name' => $data['name']]);
-        $secret->value = $data['value'];
-        $secret->updated_by = $request->user()->id;
-        $secret->save();
-        $audit->record(AuditAction::SecretSet, $request->user(), $project, $secret->name);
+        Secret::put($project, $request->only('name', 'value'), $request->user());
 
         return back();
     }
 
-    public function destroy(Request $request, Project $project, int $secret, AuditLog $audit): RedirectResponse
+    public function destroy(Request $request, Project $project, int $secret): RedirectResponse
     {
         $this->projectRole($request, $project, 'manage');
-
-        $deleted = $project->secrets()->whereKey($secret)->firstOrFail();
-        $deleted->delete();
-        $audit->record(AuditAction::SecretDeleted, $request->user(), $project, $deleted->name);
+        $project->secrets()->findOrFail($secret)->forget($request->user());
 
         return back();
     }

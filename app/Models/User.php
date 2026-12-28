@@ -25,6 +25,12 @@ class User extends Authenticatable implements PasskeyUser
     public ?int $onlyProject = null;
 
     /**
+     * Whether they came with an access token for everyday work. With it an
+     * administrator is a person like the others. It is not stored.
+     */
+    public bool $everydayToken = false;
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -90,7 +96,7 @@ class User extends Authenticatable implements PasskeyUser
      */
     public function isAdmin(): bool
     {
-        return $this->is_admin && $this->onlyProject === null;
+        return $this->is_admin && $this->onlyProject === null && ! $this->everydayToken;
     }
 
     /** An account that stays, and opens nothing: no page, no token, no key. */

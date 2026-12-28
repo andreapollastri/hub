@@ -7,6 +7,7 @@ use App\Services\Git\GitRepository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Repository extends Model
@@ -111,6 +112,16 @@ class Repository extends Model
     public function deployments(): HasMany
     {
         return $this->hasMany(Deployment::class);
+    }
+
+    /**
+     * Its copy on GitHub.
+     *
+     * @return HasOne<GitMirror, $this>
+     */
+    public function mirror(): HasOne
+    {
+        return $this->hasOne(GitMirror::class);
     }
 
     /**

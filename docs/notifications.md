@@ -13,6 +13,7 @@ Hub writes an email when something waits for you or concerns what you did: a rev
 | **The pipelines of the default branch** | The same, whoever started them | No |
 | **Deployments** | One [waits for an approval](deployments.md#what-happens-to-a-commit), for the owners and the maintainers of the project. One you sent fails, is rejected or is taken back: the owners and the maintainers hear of that too, unless it is a preview | Yes |
 | **Problems of security** | A [scan](security-scans.md) finds a new one in the default branch, high or critical. For the owners and the maintainers of the project | Yes |
+| **Copies on GitHub** | [One](github.md#when-it-stops) no longer follows its repository here. For the owners and the maintainers of the project | Yes |
 | **My place in a project** | Somebody adds you, changes your role or removes you | Yes |
 
 Below, each of your projects has a mark: without it the project stays quiet, whatever the list says. Only the news about your own role still arrives.

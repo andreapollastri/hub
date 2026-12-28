@@ -164,6 +164,10 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('integrations/webhooks/{webhook}', [IntegrationController::class, 'destroyWebhook'])->whereNumber('webhook')->name('integrations.webhooks.destroy');
         Route::post('integrations/webhooks/{webhook}/ping', [IntegrationController::class, 'pingWebhook'])->whereNumber('webhook')->name('integrations.webhooks.ping');
 
+        Route::put('integrations/mirror', [IntegrationController::class, 'saveMirror'])->middleware('throttle:20,1')->name('integrations.mirror.save');
+        Route::post('integrations/mirror/sync', [IntegrationController::class, 'syncMirror'])->middleware('throttle:20,1')->name('integrations.mirror.sync');
+        Route::delete('integrations/mirror', [IntegrationController::class, 'destroyMirror'])->name('integrations.mirror.destroy');
+
         Route::get('commits/{ref}', [CommitController::class, 'index'])->where('ref', '.*')->name('commits.index');
         Route::get('commit/{sha}', [CommitController::class, 'show'])->where('sha', '[0-9a-f]{7,64}')->name('commits.show');
 

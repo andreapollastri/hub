@@ -6,6 +6,7 @@ use App\Models\Repository;
 use App\Models\User;
 use App\Services\Audit\AuditLog;
 use App\Services\Deployments\Environments;
+use App\Services\Mirrors\GitMirrors;
 use App\Services\Packages\Composer\ComposerPackages;
 use App\Services\Pipelines\PipelineTrigger;
 use App\Services\Pipelines\Schedules;
@@ -16,7 +17,7 @@ use App\Services\Webhooks\WebhookSender;
 /**
  * What Hub does when a push is over, whatever door it came through: the
  * default branch, the security log, the pull requests, the versions of a
- * Composer package, the pipelines and the webhooks.
+ * Composer package, the pipelines, the copy on GitHub and the webhooks.
  */
 final class PushRecorder
 {
@@ -54,6 +55,7 @@ final class PushRecorder
 
         rescue(fn () => app(SecurityScans::class)->pushed($repository, $before, $after));
         rescue(fn () => $this->pipelines->pushed($repository, $user, $before, $after, $trigger));
+        rescue(fn () => app(GitMirrors::class)->pushed($repository));
         rescue(fn () => $this->webhooks->pushedAfterResponse($repository, $user, $before, $after));
     }
 }
