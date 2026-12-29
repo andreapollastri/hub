@@ -90,6 +90,6 @@ of `helpers.php`; `docs_clip()` adds the interactive clip of a page of the docs 
 
 ## The family band
 
-`family.php` is the same file on every site of the family, sixteen products in two rows of eight. To add one, change it
-here, copy it to the others and build each of them; with another number of products, change `repeat(8, …)` in
-`.family-tabs` (`assets/site.css`), or the last row stays short.
+`family.php` is the same file on every site of the family, eighteen products in two rows of nine. To add one, change it
+here, copy it to the others and build each of them; with another number of products, change `repeat(9, …)` in
+`.family-tabs` (`assets/site.css`, and `repeat(6, …)` for tablets), or the last row stays short.
