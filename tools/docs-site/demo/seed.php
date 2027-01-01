@@ -253,7 +253,7 @@ $shopApi = static function (string $dir) use ($commit, $git, $andrea, $sara, $ma
         '.gitignore' => "/vendor\n/node_modules\n.env\n.phpunit.cache\n",
         'composer.json' => json_encode([
             'name' => 'acme/shop-api', 'description' => 'The REST API of the Acme shop.', 'type' => 'project', 'license' => 'proprietary',
-            'require' => ['php' => '^8.3', 'laravel/framework' => '^12.0', 'acme/invoice-pdf' => '^2.1'],
+            'require' => ['php' => '^8.3', 'laravel/framework' => '^13.0', 'acme/invoice-pdf' => '^2.1'],
             'require-dev' => ['phpunit/phpunit' => '^11.5', 'laravel/pint' => '^1.18'],
             'autoload' => ['psr-4' => ['App\\' => 'app/']],
             'scripts' => ['test' => 'phpunit'],
@@ -332,9 +332,9 @@ $small = static fn (string $package, string $about, User $a, User $b, int $ago):
 /** The back office, with what a scan finds in one: a query, a certificate, two dependencies, and a key in a file. */
 $admin = static function (string $dir) use ($commit, $marco, $sara): void {
     $lock = static fn (string $pdf): string => json_encode(['packages' => [
-        ['name' => 'example/pdf-renderer', 'version' => $pdf], ['name' => 'laravel/framework', 'version' => 'v12.43.1'],
+        ['name' => 'example/pdf-renderer', 'version' => $pdf], ['name' => 'laravel/framework', 'version' => 'v13.49.0'],
     ], 'packages-dev' => [['name' => 'pestphp/pest', 'version' => 'v4.2.0']]], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
-    $commit($dir, $marco, 40 * 1440, 'Initial commit', ['README.md' => "# shop-admin\n\nThe back office of the Acme shop.\n", 'composer.json' => json_encode(['name' => 'acme/shop-admin', 'require' => ['php' => '^8.3', 'laravel/framework' => '^12.0', 'example/pdf-renderer' => '^2.0']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n"]);
+    $commit($dir, $marco, 40 * 1440, 'Initial commit', ['README.md' => "# shop-admin\n\nThe back office of the Acme shop.\n", 'composer.json' => json_encode(['name' => 'acme/shop-admin', 'require' => ['php' => '^8.3', 'laravel/framework' => '^13.0', 'example/pdf-renderer' => '^2.0']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n"]);
     $commit($dir, $sara, 20 * 1440, 'Search in the list of the customers', ['app/Http/Controllers/CustomerController.php' => "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\Customer;\nuse Illuminate\\Http\\Request;\n\nclass CustomerController extends Controller\n{\n    public function index(Request \$request)\n    {\n        return Customer::query()\n            ->whereRaw(\"name like '%{\$request->search}%'\")\n            ->paginate();\n    }\n\n    public function store(Request \$request)\n    {\n        return Customer::create(\$request->all());\n    }\n}\n"]);
     $commit($dir, $marco, 11 * 1440, 'Send the parcels to the courier', ['app/Services/Courier.php' => "<?php\n\nnamespace App\\Services;\n\nuse Illuminate\\Support\\Facades\\Http;\n\nclass Courier\n{\n    public function send(array \$parcel): array\n    {\n        return Http::withoutVerifying()\n            ->post('https://api.courier.example/parcels', \$parcel)\n            ->json();\n    }\n}\n",
         'config/services.php' => "<?php\n\nreturn [\n    'stripe' => [\n        'secret' => '".'sk_'."live_Zt4Qm8Lw2Xr6Vb9Kc3Hn7Pd5',\n    ],\n];\n", 'composer.lock' => $lock('2.1.3')]);
@@ -653,7 +653,7 @@ $mirror = static function (Ecosystem $ecosystem, string $name, string $about, Us
     return $package;
 };
 
-$mirror(Ecosystem::Composer, 'laravel/framework', 'The Laravel Framework.', $andrea, 742, ['v12.44.0' => [2], 'v12.43.1' => [9, true], 'v12.42.0' => [16, true], 'v12.41.1' => [23]], 412, 6);
+$mirror(Ecosystem::Composer, 'laravel/framework', 'The Laravel Framework.', $andrea, 742, ['v13.50.0' => [2], 'v13.49.0' => [9, true], 'v13.48.0' => [16, true], 'v13.47.0' => [23]], 412, 6);
 $mirror(Ecosystem::Composer, 'pestphp/pest', 'The elegant PHP Testing Framework.', $sara, 181, ['v4.2.0' => [12, true], 'v4.1.6' => [40, true]], 188, 6);
 $mirror(Ecosystem::Composer, 'spatie/laravel-pdf', 'Create PDFs in Laravel apps', $marco, 57, ['2.14.1' => [1], '2.14.0' => [84, true], '2.13.1' => [118]], 64, 14);
 $mirror(Ecosystem::Composer, 'symfony/console', 'Eases the creation of beautiful and testable command line interfaces', $andrea, 811, ['v7.4.3' => [6, true], 'v7.4.2' => [30, true]], 371, 6);
