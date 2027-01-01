@@ -4,6 +4,18 @@ What changes in Hub, release by release. A version is a tag, `1.2.3`, and the fi
 
 The numbers follow [Semantic Versioning](https://semver.org/). The first one grows when an update asks something of you: a step by hand on the server, or a change in a `.hub.yml`, in a script that uses the API or in a `hub-admin` command. The second one grows with new features, the third one with fixes.
 
+## 1.1.1 — 2027-01-01
+
+A security update of one package. There is nothing to do but update.
+
+### Security
+
+- **`spomky-labs/cbor-php` 3.5.2**: it reads what a passkey sends at sign-in, and the version before had a known vulnerability (the advisory is public).
+
+### Changed
+
+- Hub has the MIT license.
+
 ## 1.1.0 — 2026-12-29
 
 From the push to production, with the people around it: pull requests, protected branches, scans of your own code, deployments, single sign-on, and an API for all of it.

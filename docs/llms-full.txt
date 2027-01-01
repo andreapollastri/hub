@@ -1,4 +1,4 @@
-# Hub 1.1.0 — the documentation
+# Hub 1.1.1 — the documentation
 
 Source: https://hub.web.ap.it/
 
@@ -8,7 +8,7 @@ URL: https://hub.web.ap.it/
 
 Hub is an open-source, self-hosted Git platform for PHP teams, built with Laravel: projects with roles, repositories over HTTPS and SSH, two-factor sign-in and passkeys, a security log, a code browser, a web editor, pull requests with reviews and protected branches, pipelines for PHP that run in Docker on your server, deployments to Cipi servers with approvals and a way back, security scans of every push, a private registry for Composer and npm that scans what it mirrors, a copy on GitHub, and an API for all of it.
 
-v1.1.0From the first push to production: reviews, pipelines, releases, scans
+v1.1.1From the first push to production: reviews, pipelines, releases, scans
  Your code.On your server.
 
  Hub is a private Git platform for PHP teams, on a server you own: projects with roles, pull requests and protected branches, pipelines for PHP, releases to your Cipi servers with a way back, security scans of every push, and a private registry for Composer and npm that checks what it mirrors.
@@ -3381,6 +3381,18 @@ What each release of Hub brought. Servers on the stable channel install them by 
 What changes in Hub, release by release. A version is a tag, 1.2.3, and the file VERSION holds the same number. Servers on the stable channel install it by themselves the night after it is pushed.
 
 The numbers follow Semantic Versioning. The first one grows when an update asks something of you: a step by hand on the server, or a change in a .hub.yml, in a script that uses the API or in a hub-admin command. The second one grows with new features, the third one with fixes.
+
+1.1.1 — 2027-01-01
+
+A security update of one package. There is nothing to do but update.
+
+Security
+
+spomky-labs/cbor-php 3.5.2: it reads what a passkey sends at sign-in, and the version before had a known vulnerability (the advisory is public).
+
+Changed
+
+Hub has the MIT license.
 
 1.1.0 — 2026-12-29
 
