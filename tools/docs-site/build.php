@@ -17,9 +17,9 @@ const SITE = 'https://hub.web.ap.it';
 const REPO = 'https://github.com/andreapollastri/hub';
 /** The branch of the repository: "Edit this page" and file links point here. */
 const BRANCH = 'main';
-/** The licence, once a LICENSE file says which one: its name ('MIT') and address. Empty until then. */
-const LICENSE_NAME = '';
-const LICENSE_URL = '';
+/** The licence of the LICENSE file: its name, in the footer, and its address, in the structured data. */
+const LICENSE_NAME = 'MIT';
+const LICENSE_URL = REPO.'/blob/'.BRANCH.'/LICENSE';
 
 $src = __DIR__;
 $root = dirname(__DIR__, 2);

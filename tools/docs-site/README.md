@@ -43,8 +43,8 @@ reads, checks every link between the pages, and reports each one that leads nowh
 raw HTML blocks (`<details>`, `<table>`): the site does not draw them.
 
 Three constants at the top of `build.php` are worth knowing: `SITE` (the address of the site), `BRANCH` (where
-"Edit this page" points) and `LICENSE_NAME` (empty until the repository has a `LICENSE` file: the footer then says
-only "Open source"). The number in the header comes from the `VERSION` file at the root: build the site again in the commit of a release.
+"Edit this page" points) and `LICENSE_NAME` (the licence of the `LICENSE` file, in the footer; empty, the footer
+says only "Open source"). The number in the header comes from the `VERSION` file at the root: build the site again in the commit of a release.
 
 ## Only what is built
 
