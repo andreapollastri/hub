@@ -23,9 +23,24 @@ COPY --from=extensions /usr/bin/install-php-extensions /usr/local/bin/install-ph
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git openssh-client unzip zip \
-    && install-php-extensions bcmath exif gd intl pcntl pcov pdo_mysql pdo_pgsql redis sockets zip \
+    && install-php-extensions bcmath exif gd intl pcntl pdo_mysql pdo_pgsql sockets zip \
     && rm -rf /var/lib/apt/lists/* /tmp/* \
     && { echo 'memory_limit = 2G'; echo 'error_reporting = E_ALL'; echo 'display_errors = stderr'; } > /usr/local/etc/php/conf.d/zz-hub.ini
+
+# The two extensions that are not part of PHP, from their own repositories: the images of PHP 8.6 have no pecl.
+# pcov 1.0.12 does not load on PHP 8.6: until its next release, the commit that does.
+RUN set -e; \
+    apt-get update; apt-get install -y --no-install-recommends $PHPIZE_DEPS; \
+    for extension in phpredis/phpredis:6.4.0:redis krakjoe/pcov:3795c08561d69ca7f55f693492de59a65a6a182d:pcov; do \
+        repository=${extension%%:*}; name=${extension##*:}; ref=${extension#*:}; ref=${ref%:*}; \
+        mkdir -p /tmp/extension; \
+        curl -fsSL "https://codeload.github.com/$repository/tar.gz/$ref" | tar -xz -C /tmp/extension --strip-components=1; \
+        (cd /tmp/extension && phpize && ./configure && make -j"$(nproc)" && make install) > /dev/null; \
+        docker-php-ext-enable "$name"; \
+        rm -rf /tmp/extension; \
+    done; \
+    rm -rf /var/lib/apt/lists/*; \
+    php -r 'exit(extension_loaded("redis") && extension_loaded("pcov") ? 0 : 1);'
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

@@ -4,17 +4,30 @@ What changes in Hub, release by release. A version is a tag, `1.2.3`, and the fi
 
 The numbers follow [Semantic Versioning](https://semver.org/). The first one grows when an update asks something of you: a step by hand on the server, or a change in a `.hub.yml`, in a script that uses the API or in a `hub-admin` command. The second one grows with new features, the third one with fixes.
 
-## 1.1.1 — 2027-01-01
+## 1.2.0 — 2027-01-01
 
-A security update of one package. There is nothing to do but update.
+Hub moves to Laravel 13 and runs on PHP 8.6, and so do your pipelines.
+
+### To know before updating
+
+- **Hub needs PHP 8.3 or newer.** The installer's servers have it already: Ubuntu 24.04 comes with 8.3 and 26.04 with 8.5. If you set Hub up yourself on PHP 8.2, whose security fixes ended on 31 December 2026, move PHP first.
+
+### New
+
+- **PHP 8.6 in the pipelines**: `php: 8.6` in a `.hub.yml`. A file that names no version stays on 8.4; `HUB_PIPELINES_DEFAULT_PHP` changes it. The list in `HUB_PIPELINES_PHP_VERSIONS`, if you set one, is yours: add 8.6 to it.
+
+### Changed
+
+- **Laravel 13**, with Guzzle 8. Hub itself runs on PHP 8.3 to 8.6.
+- The image of the jobs takes `redis` and `pcov` from their own repositories: PHP 8.6 no longer has `pecl`.
 
 ### Security
 
 - **`spomky-labs/cbor-php` 3.5.2**: it reads what a passkey sends at sign-in, and the version before had a known vulnerability (the advisory is public).
 
-### Changed
+### Fixed
 
-- Hub has the MIT license.
+- Hub has the MIT license in its repository.
 
 ## 1.1.0 — 2026-12-29
 

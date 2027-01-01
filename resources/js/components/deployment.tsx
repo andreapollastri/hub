@@ -494,7 +494,7 @@ function ApplicationForm({ environment, url, onDone }: { environment: Environmen
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="grid content-start gap-2">
                         <Label htmlFor="php">PHP (optional)</Label>
-                        <Input id="php" value={form.data.php} onChange={(event) => form.setData('php', event.target.value)} placeholder="8.4" />
+                        <Input id="php" value={form.data.php} onChange={(event) => form.setData('php', event.target.value)} placeholder="8.6" />
                         <InputError message={form.errors.php} />
                     </div>
                     <div className="grid content-start gap-2">

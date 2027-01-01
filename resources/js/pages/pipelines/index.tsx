@@ -25,7 +25,7 @@ interface Props extends RepositoryPageProps {
     runs: PipelineRunSummary[];
 }
 
-const example = `php: 8.4
+const example = `php: 8.6
 
 stages:
   build:

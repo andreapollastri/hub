@@ -79,7 +79,7 @@ The web editor makes a commit without a working copy. It stores the new file as 
 ## Requirements
 
 - A server running Ubuntu 24.04 or 26.04, amd64 or arm64, with 1 GB of memory or more (a small server gets a swap file for the build), and a domain with an A record that points to it. The installer does the rest.
-- Or, to set it up yourself: PHP 8.2 or newer with the extensions Laravel asks for, Git 2.28 or newer with `git http-backend` (on Debian and Ubuntu it is part of the `git` package), Composer, and Node 20 or newer to build the interface
+- Or, to set it up yourself: PHP 8.3 or newer, 8.6 included, with the extensions Laravel asks for, Git 2.28 or newer with `git http-backend` (on Debian and Ubuntu it is part of the `git` package), Composer, and Node 20 or newer to build the interface
 - A database. SQLite is the default and needs no setup. The migrations use nothing specific to SQLite, but the other databases Laravel supports have not been tested yet.
 - HTTPS in production: an access token travels with every Git request
 - For [pipelines](docs/pipelines.md), which are optional: Docker, and room for it. Count 2 GB of memory and 2 processors for the job that is running, on top of what Hub itself uses.

@@ -168,9 +168,14 @@ final class Upstream
         } catch (UpstreamException $e) {
             throw $e;
         } catch (Throwable $e) {
-            $previous = $e->getPrevious();
+            // What a callback threw is further down since Guzzle 8, which wraps it once more.
+            for ($cause = $e->getPrevious(); $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof UpstreamException) {
+                    throw $cause;
+                }
+            }
 
-            throw $previous instanceof UpstreamException ? $previous : new UpstreamException($this->host($url).' could not be reached: '.$e->getMessage(), 0, $e);
+            throw new UpstreamException($this->host($url).' could not be reached: '.$e->getMessage(), 0, $e);
         }
     }
 

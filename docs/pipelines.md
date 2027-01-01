@@ -9,7 +9,7 @@ A repository with a `.hub.yml` file at its root gets a pipeline on every push. I
 ## A first file
 
 ```yaml
-php: 8.4
+php: 8.6
 
 stages:
   build:
@@ -30,7 +30,7 @@ The format is Hub's own, and it is made for PHP: a stage is a list of steps, and
 
 | Key | What it is | Example |
 | --- | --- | --- |
-| `php` | The PHP version of the jobs, or a list of versions: every stage then runs once per version. Without it, 8.4. | `php: [8.3, 8.4]` |
+| `php` | The PHP version of the jobs, or a list of versions: every stage then runs once per version. Without it, 8.4. | `php: [8.5, 8.6]` |
 | `services` | What runs beside every job: `mariadb`, `mysql`, `postgres`, `redis`. One database at most. | `services: [mariadb, redis]` |
 | `secrets` | The [secrets](#secrets) of the project the steps get as environment variables | `secrets: [STRIPE_KEY]` |
 | `env` | Variables of your own, for every step | `env: { APP_ENV: testing }` |
@@ -210,7 +210,7 @@ A job runs in `hub-runner:php<version>`, an image Hub builds on your server from
 The image of a version is built the first time a pipeline asks for it, which takes a few minutes, once. To build it beforehand:
 
 ```sh
-sudo hub-admin pipelines build 8.3 8.4
+sudo hub-admin pipelines build 8.5 8.6
 ```
 
 For what your projects need beyond that (another extension, a system package), change `runner/Dockerfile` and build again, or set `HUB_PIPELINES_IMAGE` to an image of your own.
@@ -222,7 +222,7 @@ In `.env`, followed by `sudo hub-admin artisan optimize` and `sudo systemctl res
 | Setting | Default | What it is |
 | --- | --- | --- |
 | `HUB_PIPELINES` | `false` | Whether pipelines run. `hub-admin pipelines enable` sets it. |
-| `HUB_PIPELINES_PHP_VERSIONS` | `8.2,8.3,8.4,8.5` | The versions a `.hub.yml` may ask for |
+| `HUB_PIPELINES_PHP_VERSIONS` | `8.2,8.3,8.4,8.5,8.6` | The versions a `.hub.yml` may ask for |
 | `HUB_PIPELINES_DEFAULT_PHP` | `8.4` | The version of a file that names none |
 | `HUB_PIPELINES_IMAGE` | `hub-runner:php%s` | The image of a job; `%s` is the PHP version. An image that is not Hub's own is pulled, not built. |
 | `HUB_PIPELINES_MEMORY`, `HUB_PIPELINES_CPUS` | `2g`, `2` | The memory and the processors of a job |

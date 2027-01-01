@@ -212,16 +212,21 @@ class WebhookSender
             }
         }
 
+        // Guzzle 8 wraps what a callback throws, and Laravel gives the answer so far as if it were whole.
+        $cut = collect();
+
         $outcomes += Http::pool(fn (Pool $pool) => $webhooks->filter(fn (Webhook $webhook) => isset($targets[$webhook->id]))->map(
             fn (Webhook $webhook) => $pool->as((string) $webhook->id)
                 ->withHeaders($this->headers($event, $body, $webhook->secret))
-                ->withOptions($this->options($targets[$webhook->id]))
+                ->withOptions($this->options($targets[$webhook->id], function (WebhookException $e) use ($cut, $webhook): void {
+                    $cut->put($webhook->id, $e);
+                }))
                 ->withBody($body, 'application/json')
                 ->post($webhook->url)
         )->all());
 
         foreach ($webhooks as $webhook) {
-            $outcome = $outcomes[$webhook->id] ?? null;
+            $outcome = $cut->get($webhook->id) ?? $outcomes[$webhook->id] ?? null;
 
             // A webhook deleted in the meantime is not brought back: this is an update, never an insert.
             Webhook::whereKey($webhook->id)->update([
@@ -251,9 +256,10 @@ class WebhookSender
 
     /**
      * @param  array{host: string, port: int, addresses: list<string>}  $target
+     * @param  callable(WebhookException): void  $cut
      * @return array<string, mixed>
      */
-    private function options(array $target): array
+    private function options(array $target, callable $cut): array
     {
         $addresses = array_map(fn (string $address) => str_contains($address, ':') ? '['.$address.']' : $address, $target['addresses']);
 
@@ -267,9 +273,11 @@ class WebhookSender
                 CURLOPT_RESOLVE => [$target['host'].':'.$target['port'].':'.implode(',', $addresses)],
             ],
             // Only the status of the answer counts. One that never ends must not fill the memory.
-            'progress' => function (int $size, int $received) {
+            'progress' => function (int $size, int $received) use ($cut) {
                 if ($received > self::MAX_ANSWER_BYTES) {
-                    throw new WebhookException('The answer was too long.');
+                    $cut($e = new WebhookException('The answer was too long.'));
+
+                    throw $e;
                 }
             },
         ];

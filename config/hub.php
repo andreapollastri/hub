@@ -210,7 +210,7 @@ return [
         'path' => env('HUB_PIPELINES_PATH', storage_path('app/pipelines')),
 
         // The PHP versions a .hub.yml may ask for, and the one used when it asks for none.
-        'php_versions' => array_values(array_filter(array_map('trim', explode(',', (string) env('HUB_PIPELINES_PHP_VERSIONS', '8.2,8.3,8.4,8.5'))))),
+        'php_versions' => array_values(array_filter(array_map('trim', explode(',', (string) env('HUB_PIPELINES_PHP_VERSIONS', '8.2,8.3,8.4,8.5,8.6'))))),
         'default_php' => env('HUB_PIPELINES_DEFAULT_PHP', '8.4'),
 
         // The image of a job: %s is the PHP version. The default one is built on
